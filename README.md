@@ -23,7 +23,14 @@ Blockium-web/
 
 Kurulum dosyası (`Blockium-Launcher-Setup-1.0.0.exe`) boyutu Cloudflare Pages'in
 25 MiB dosya limitini aştığı için repoda tutulmaz; GitHub Releases üzerinden
-yayınlanır ve sitedeki indirme butonu oraya bağlanır.
+yayınlanır ve sitedeki indirme butonu oraya bağlanır:
+
+```
+https://github.com/burkydev/blockium-web/releases/download/v1.0.0/Blockium-Launcher-Setup-1.0.0.exe
+```
+
+Yeni sürüm çıkınca `gh release create v1.1.0 ...` ile yükle ve `index.html`
+içindeki bağlantıyı, sürüm numarasını, dosya boyutunu ve SHA-256'yı güncelle.
 
 ## Yerelde açma
 
@@ -39,12 +46,28 @@ Sonra `http://localhost:8080` adresini aç.
 
 ## Yayına alma
 
-Cloudflare Pages, GitHub deposuna bağlanır. Build komutu gerekmez; çıktı dizini
-kök dizindir (`/`). Her `main` dalı güncellemesinde site otomatik yenilenir.
+Site şu an `https://blockium-web.pages.dev/` adresinde, Cloudflare Pages'in
+**Direct Upload** projesi olarak yayında. Build adımı yok; çıktı dizini kök
+dizindir (`/`).
+
+Direct Upload projeleri sonradan Git entegrasyonuna çevrilemez (Cloudflare API
+`You cannot update the source object in a Direct Uploads project` hatası verir).
+Bu yüzden `main` dalına push tek başına siteyi güncellemez. Güncelleme:
+
+```powershell
+cd "$env:USERPROFILE\AppData\Local\Temp\opencode"
+node node_modules\wrangler\bin\wrangler.js pages deploy "$env:USERPROFILE\Desktop\Blockium-web" `
+  --project-name blockium-web --branch main --commit-dirty=true
+```
+
+Otomatik deploy istiyorsan Cloudflare panelinde **yeni** bir Pages projesi
+oluşturup bu GitHub deposuna bağla (framework "None", build komutu boş, çıktı
+dizini `/`), sonra `blockium-web.pages.dev` adresini o projeye taşı.
 
 | Ortam | Yapılacak |
 | --- | --- |
-| Cloudflare Pages | GitHub deposunu bağla, framework "None", build komutu boş, çıktı dizini `/`. `_headers` otomatik okunur. |
+| Cloudflare Pages (mevcut) | `wrangler pages deploy` ile elle yükle. `_headers` otomatik okunur. |
+| Cloudflare Pages (yeni, Git'li) | Depoyu bağla, framework "None", build komutu boş, çıktı dizini `/`. Her `main` push'unda otomatik yayınlanır. |
 | Netlify | Klasörü sürükle bırak. `_headers` otomatik okunur. |
 | Vercel | `vercel --prod`. `vercel.json` başlıkları uygular. |
 | GitHub Pages | Dosyaları `gh-pages` dalına at. CSP meta etiketi zaten devrede. |
