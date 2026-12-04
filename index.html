@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Blockium Launcher — Minecraft başlatıcı</title>
+		<meta
+			name="description"
+			content="Blockium Launcher: modpack kurulumu, sürüm yönetimi ve skin seçimi tek pencerede. Fabric, Forge, NeoForge ve Quilt desteği, Türkçe arayüz, Windows 10/11."
+		/>
+		<meta name="theme-color" content="#111114" />
+		<meta name="color-scheme" content="dark" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+		/>
+		<meta name="referrer" content="strict-origin-when-cross-origin" />
+		<link rel="icon" href="assets/img/logo-64.png" type="image/png" />
+		<link rel="stylesheet" href="assets/fonts/fonts.css" />
+		<link rel="stylesheet" href="assets/css/style.css" />
+	</head>
+	<body>
+		<a class="skip" href="#main">İçeriğe geç</a>
+
+		<header class="topbar" id="topbar">
+			<div class="wrap topbar-inner">
+				<a class="brand" href="#top">
+					<img class="brand-logo" src="assets/img/logo.png" alt="" width="40" height="40" />
+					<span class="brand-name">Blockium<small>Launcher</small></span>
+				</a>
+
+				<nav class="nav" id="nav" aria-label="Ana menü">
+					<a href="#ozellikler">Özellikler</a>
+					<a href="#ekranlar">Ekranlar</a>
+					<a href="#indir">İndir</a>
+					<a href="#sss">SSS</a>
+				</nav>
+
+				<div class="topbar-actions">
+					<a class="btn btn--ghost" href="https://discord.gg/aCd65HjyZ" target="_blank" rel="noopener noreferrer">Discord</a>
+					<a class="btn btn--primary" href="#indir">İndir</a>
+					<button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menü">
+						<span></span><span></span><span></span>
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="hero" id="top">
+				<div class="wrap hero-inner">
+					<div class="hero-text">
+						<h1>Minecraft'ı<br />tek tıkla<br /><em>aç.</em></h1>
+						<p class="hero-lead">
+							Modpack kur, sürüm seç, skini değiştir. Blockium bunları tek pencerede
+							yapar; reklam göstermez, seni hesap açmaya zorlamaz.
+						</p>
+
+						<div class="hero-buttons">
+							<a class="btn btn--primary btn--big" href="#indir">
+								<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v7h3l-4 4-4-4h3z" /><path d="M2 13h12v2H2z" /></svg>
+								Windows için indir
+							</a>
+							<a class="btn btn--ghost btn--big" href="#ekranlar">Ekranlara bak</a>
+						</div>
+
+						<dl class="specs">
+							<div><dt>Sürüm</dt><dd>1.0.0</dd></div>
+							<div><dt>Dosya</dt><dd>32,2 MB</dd></div>
+							<div><dt>Ücret</dt><dd>Yok</dd></div>
+						</dl>
+					</div>
+
+					<div class="hero-shot">
+						<div class="shot-frame">
+							<img
+								src="assets/img/home.png"
+								alt="Blockium Launcher ana ekranı: kütüphane ve hızlı katıl listesi"
+								width="1228"
+								height="610"
+								decoding="async"
+							/>
+						</div>
+						<p class="shot-note">ana ekran · kütüphane</p>
+					</div>
+				</div>
+			</section>
+
+			<section class="band" id="ozellikler">
+				<div class="wrap">
+					<div class="band-head">
+						<h2>Launcher'ın işi bu.</h2>
+					</div>
+
+					<ul class="cards">
+						<li class="card">
+							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" />
+							</svg>
+							<h3>Modpack kurulumu</h3>
+							<p>
+								Modrinth kataloğu launcher'ın içinde. Paketi seçiyorsun; bağımlılıklar
+								ve doğru sürüm kendiliğinden geliyor.
+							</p>
+							<p class="tags"><span>tek tık</span><span>güncelleme</span></p>
+						</li>
+
+						<li class="card">
+							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M2 3h12v3H2zM4 8h8v3H4zM6 13h4v2H6z" />
+							</svg>
+							<h3>Ayrı kurulumlar</h3>
+							<p>
+								Her kurulumun kendi sürümü, mod klasörü ve ayarları var. Birini
+								bozduğunda diğerleri etkilenmiyor.
+							</p>
+							<p class="tags"><span>izole</span><span>kopyalama</span></p>
+						</li>
+
+						<li class="card">
+							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M8 1 3 6v8h4V9h2v5h4V6z" />
+							</svg>
+							<h3>Skin seçici</h3>
+							<p>
+								Hazır skinlerden seç ya da kendi PNG'ni bırak. Modeli döndürüp
+								bakıyorsun, kaydettiğinde profile yazılıyor.
+							</p>
+							<p class="tags"><span>3b önizleme</span><span>png</span></p>
+						</li>
+
+						<li class="card">
+							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M8 1 14 4v5c0 3-3 5-6 6-3-1-6-3-6-6V4z" />
+							</svg>
+							<h3>Çevrimdışı profil</h3>
+							<p>
+								Microsoft hesabı istemiyor. Bir kullanıcı adı yeter. Skin ve pelerin
+								bu yüzden sadece sende görünür, arayüz bunu söylüyor.
+							</p>
+							<p class="tags"><span>kurulum yok</span><span>nick</span></p>
+						</li>
+					</ul>
+				</div>
+			</section>
+
+			<section class="band band--alt" id="ekranlar">
+				<div class="wrap">
+					<div class="band-head band-head--row">
+						<div>
+							<h2>Uygulamanın içi.</h2>
+						</div>
+						<p class="band-note">Hepsi çalışan sürümden alındı, mockup yok.</p>
+					</div>
+
+					<div class="tabs" id="tabs" role="tablist" aria-label="Ekran görüntüleri">
+						<button class="tab is-on" type="button" role="tab" aria-selected="true" aria-controls="p-home" id="t-home">Ana ekran</button>
+						<button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p-discover" id="t-discover">Keşfet</button>
+						<button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p-create" id="t-create">Kurulum</button>
+						<button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p-skins" id="t-skins">Skin</button>
+						<button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p-settings" id="t-settings">Ayarlar</button>
+						<button class="tab" type="button" role="tab" aria-selected="false" aria-controls="p-splash" id="t-splash">Açılış</button>
+					</div>
+
+					<div class="stage" id="stage">
+						<figure class="panel is-on" id="p-home" role="tabpanel" aria-labelledby="t-home">
+							<button class="zoom" type="button" data-img="assets/img/home.png" data-name="Ana ekran">
+								<img src="assets/img/home.png" alt="Ana ekran" width="1228" height="610" decoding="async" />
+							</button>
+						</figure>
+						<figure class="panel" id="p-discover" role="tabpanel" aria-labelledby="t-discover" hidden>
+							<button class="zoom" type="button" data-img="assets/img/discover.png" data-name="Keşfet">
+								<img src="assets/img/discover.png" alt="Keşfet ekranı" width="1228" height="610" loading="lazy" decoding="async" />
+							</button>
+						</figure>
+						<figure class="panel" id="p-create" role="tabpanel" aria-labelledby="t-create" hidden>
+							<button class="zoom" type="button" data-img="assets/img/create.png" data-name="Kurulum oluştur">
+								<img src="assets/img/create.png" alt="Kurulum oluşturma" width="1228" height="610" loading="lazy" decoding="async" />
+							</button>
+						</figure>
+						<figure class="panel" id="p-skins" role="tabpanel" aria-labelledby="t-skins" hidden>
+							<button class="zoom" type="button" data-img="assets/img/skins.png" data-name="Dış görünüm seçici">
+								<img src="assets/img/skins.png" alt="Skin seçici" width="1228" height="610" loading="lazy" decoding="async" />
+							</button>
+						</figure>
+						<figure class="panel" id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+							<button class="zoom" type="button" data-img="assets/img/settings.png" data-name="Ayarlar">
+								<img src="assets/img/settings.png" alt="Ayarlar" width="1228" height="610" loading="lazy" decoding="async" />
+							</button>
+						</figure>
+						<figure class="panel" id="p-splash" role="tabpanel" aria-labelledby="t-splash" hidden>
+							<button class="zoom" type="button" data-img="assets/img/splash.png" data-name="Açılış animasyonu">
+								<img src="assets/img/splash.png" alt="Açılış animasyonu" width="1382" height="744" loading="lazy" decoding="async" />
+							</button>
+						</figure>
+					</div>
+				</div>
+			</section>
+
+			<section class="band">
+				<div class="wrap rows">
+					<article class="row">
+						<div class="row-text">
+							<h3>Aradığını bul, gerisini bırak.</h3>
+							<p>
+								Mod, modpack, kaynak paketi, shader ve sunucu tek listede. Filtreler
+								sağda duruyor, listeyi kapatmıyor.
+							</p>
+						</div>
+						<div class="shot-frame shot-frame--sm">
+							<img src="assets/img/discover.png" alt="Keşfet ekranı" width="1228" height="610" loading="lazy" decoding="async" />
+						</div>
+					</article>
+
+					<article class="row row--flip">
+						<div class="row-text">
+							<h3>Yeni kurulum, üç seçenek.</h3>
+							<p>
+								Sıfırdan başla, hazır bir paketten türet ya da elindeki
+								<code>.mrpack</code> dosyasını bırak. Üçü de aynı pencere.
+							</p>
+						</div>
+						<div class="shot-frame shot-frame--sm">
+							<img src="assets/img/create.png" alt="Kurulum oluştur" width="1228" height="610" loading="lazy" decoding="async" />
+						</div>
+					</article>
+
+					<article class="row">
+						<div class="row-text">
+							<h3>Skin, oyunu açmadan.</h3>
+							<p>
+								Varsayılan skinler ve kendi yüklediklerin aynı rafta. Seçtiğin an
+								profile yazılıyor.
+							</p>
+						</div>
+						<div class="shot-frame shot-frame--sm">
+							<img src="assets/img/skins.png" alt="Skin seçici" width="1228" height="610" loading="lazy" decoding="async" />
+						</div>
+					</article>
+				</div>
+			</section>
+
+			<section class="band band--alt" id="indir">
+				<div class="wrap">
+					<div class="band-head">
+						<h2>Windows sürümü</h2>
+					</div>
+
+					<div class="download">
+						<div class="download-main">
+							<div class="file">
+								<span class="file-ext">EXE</span>
+								<div class="file-info">
+									<strong>Blockium-Launcher-Setup-1.0.0.exe</strong>
+									<span>32,2 MB · Windows 10 / 11 · 64 bit</span>
+								</div>
+								<a class="btn btn--primary" href="https://github.com/REPLACE_OWNER/blockium-web/releases/download/v1.0.0/Blockium-Launcher-Setup-1.0.0.exe" rel="noopener noreferrer">
+									<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v7h3l-4 4-4-4h3z" /><path d="M2 13h12v2H2z" /></svg>
+									İndir
+								</a>
+							</div>
+
+							<p class="warn">
+								Dosya imzasız olduğu için Windows ilk açılışta &ldquo;bilinmeyen
+								yayıncı&rdquo; uyarısı verebilir. Aşağıdaki özetle doğrulayabilirsin.
+							</p>
+
+							<div class="hash">
+								<div class="hash-top">
+									<span>SHA-256</span>
+									<button class="hash-btn" type="button" id="copyHash" data-hash="a85a441471938fe1a782c81ed50105631637d99583c646924533e8e36c2ecf91">Kopyala</button>
+								</div>
+								<code id="hashText">a85a441471938fe1a782c81ed50105631637d99583c646924533e8e36c2ecf91</code>
+							</div>
+						</div>
+
+						<aside class="download-side">
+							<h3>Gereksinimler</h3>
+							<ul class="req">
+								<li><span>Sistem</span><b>Windows 10 1809+ / 11</b></li>
+								<li><span>İşlemci</span><b>x86-64, 2 çekirdek</b></li>
+								<li><span>Bellek</span><b>4 GB</b></li>
+								<li><span>Disk</span><b>300 MB + kurulumlar</b></li>
+								<li><span>Java</span><b>Kendisi indirir</b></li>
+							</ul>
+							<p class="side-note">
+								Çevrimdışı profil kullanılır; Microsoft hesabı gerekmez.
+							</p>
+						</aside>
+					</div>
+				</div>
+			</section>
+
+			<section class="band" id="sss">
+				<div class="wrap sss">
+					<div class="sss-head">
+						<h2>Sık sorulanlar</h2>
+						<p class="band-note">Cevap yoksa Discord'a yaz.</p>
+					</div>
+
+					<div class="faq">
+						<details open>
+							<summary>Windows &ldquo;bilinmeyen yayıncı&rdquo; diyor, güvenli mi?</summary>
+							<p>
+								Uyarı, dosyanın dijital sertifikayla imzalanmamış olmasından çıkıyor.
+								Zararlı yazılım işareti değil. Kurmadan önce SHA-256 özetini bu
+								sayfadaki değerle karşılaştır, istersen VirusTotal'e yükleyip tarat.
+							</p>
+						</details>
+						<details>
+							<summary>Microsoft hesabıyla giriş var mı?</summary>
+							<p>
+								Yok. Bu sürüm sadece çevrimdışı profille çalışır; ilk açılışta bir
+								kullanıcı adı belirlersin. Bu yüzden sadece offline-mode sunuculara
+								bağlanabilirsin.
+							</p>
+						</details>
+						<details>
+							<summary>Modpack'ler nereden geliyor?</summary>
+							<p>
+								Modrinth kataloğundan. Launcher paketi indirir, bağımlılıkları çözer
+								ve kurulumun kendi klasörüne yazar.
+							</p>
+						</details>
+						<details>
+							<summary>Skinim oyunda görünmüyor.</summary>
+							<p>
+								Çevrimdışı profilde skin sunucuya gönderilmez, sadece senin
+								istemcinde görünür. Bu hesap doğrulaması olmadığı için böyle.
+							</p>
+						</details>
+						<details>
+							<summary>Güncelleme nasıl geliyor?</summary>
+							<p>
+								Otomatik güncelleme kapalı. Yeni sürümü bu sayfadan indirip üzerine
+								kurabilirsin; kurulumlar ve ayarlar korunur.
+							</p>
+						</details>
+						<details>
+							<summary>Minecraft'ı ayrıca kurmam gerekiyor mu?</summary>
+							<p>
+								Hayır. Oyun dosyalarını ve Java'yı launcher kendisi indirir. İlk
+								kurulumda internet gerekir.
+							</p>
+						</details>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="foot">
+			<div class="wrap foot-inner">
+				<div class="foot-brand">
+					<a class="brand" href="#top">
+						<img class="brand-logo" src="assets/img/logo.png" alt="" width="36" height="36" />
+						<span class="brand-name">Blockium<small>Launcher</small></span>
+					</a>
+					<p>
+						Minecraft için bağımsız masaüstü başlatıcı. Mojang Studios veya Microsoft
+						ile bağlantılı değil.
+					</p>
+					<p class="credit">Tasarım ve geliştirme — Xploit, oxygen</p>
+				</div>
+
+				<nav class="foot-links" aria-label="Alt menü">
+					<div>
+						<h3>Ürün</h3>
+						<a href="#ozellikler">Özellikler</a>
+						<a href="#ekranlar">Ekranlar</a>
+						<a href="#indir">İndir</a>
+					</div>
+					<div>
+						<h3>Destek</h3>
+						<a href="#sss">SSS</a>
+						<a href="https://discord.gg/aCd65HjyZ" target="_blank" rel="noopener noreferrer">Discord</a>
+					</div>
+					<div>
+						<h3>Yasal</h3>
+						<a href="#indir">Dosya özeti</a>
+						<a href="#sss">Güvenlik notu</a>
+					</div>
+				</nav>
+			</div>
+
+			<div class="wrap foot-bottom">
+				<span>© 2026 Blockium</span>
+				<span>v1.0.0 · 04.12.2026</span>
+			</div>
+		</footer>
+
+		<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Ekran görüntüsü" hidden>
+			<button class="lightbox-x" id="lightboxClose" type="button" aria-label="Kapat">✕</button>
+			<img id="lightboxImg" alt="" />
+			<p id="lightboxName"></p>
+		</div>
+
+		<script src="assets/js/main.js" defer></script>
+	</body>
+</html>

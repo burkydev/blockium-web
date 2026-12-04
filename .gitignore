@@ -1,0 +1,13 @@
+# .DS_Store ve Windows kabuk dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Kurulum dosyası GitHub Releases'te barındırılır, repo'ya girmez
+*.exe
+download/
+
+# Yerel araçlar
+node_modules/
+.wrangler/
+.vercel/
