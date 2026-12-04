@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Hesabım — Blockium</title>
+		<meta name="theme-color" content="#111114" />
+		<meta name="color-scheme" content="dark" />
+		<meta name="robots" content="noindex" />
+		<link rel="icon" href="/assets/img/logo-64.png" type="image/png" />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css" />
+		<link rel="stylesheet" href="/assets/css/style.css" />
+		<link rel="stylesheet" href="/assets/css/account.css" />
+		<link rel="stylesheet" href="/assets/css/hesap.css" />
+	</head>
+	<body>
+		<header class="topbar is-scrolled">
+			<div class="wrap topbar-inner">
+				<a class="brand" href="/">
+					<img class="brand-logo" src="/assets/img/logo.png" alt="" width="40" height="40" />
+					<span class="brand-name">Blockium<small>Hesap</small></span>
+				</a>
+				<div class="topbar-actions">
+					<a class="btn btn--ghost" href="/">Siteye dön</a>
+				</div>
+			</div>
+		</header>
+
+		<main class="hesap-main wrap">
+			<section class="hesap-gate" id="gate" hidden>
+				<h1>Önce giriş yap.</h1>
+				<p class="hesap-note">
+					Hesabını ve pelerinlerini görmek için Discord ile giriş yapman gerekiyor.
+				</p>
+				<a class="btn btn--primary" href="/api/auth/login">
+					<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3v2H4v6h2v2H2V3zM10 3h4v10h-4v-2h2V5h-2z" /></svg>
+					Discord ile giriş
+				</a>
+			</section>
+
+			<div id="panel" hidden>
+				<section class="hesap-card hesap-profile">
+					<span class="hesap-avatar-slot">
+						<img class="hesap-avatar" id="avatar" alt="" width="72" height="72" hidden />
+						<span class="hesap-avatar-fallback" id="avatarFallback" aria-hidden="true" hidden></span>
+					</span>
+					<div class="hesap-profile-info">
+						<h1 id="displayName">—</h1>
+						<p class="hesap-handle" id="handle"></p>
+						<p class="hesap-meta">
+							<span class="badge" id="statusBadge">Aktif</span>
+							<span id="joinedAt"></span>
+						</p>
+					</div>
+					<div class="hesap-profile-actions">
+						<a class="btn btn--ghost" id="adminLink" href="/admin" hidden>Yönetim paneli</a>
+						<button class="btn btn--ghost hesap-danger" id="logout" type="button">Çıkış yap</button>
+					</div>
+				</section>
+
+				<section class="hesap-capes">
+					<div class="hesap-head">
+						<div>
+							<h2>Pelerinler</h2>
+							<p class="hesap-note">
+								Hepsi ücretsiz. Birini seçtiğinde launcher'a otomatik geçer.
+							</p>
+						</div>
+						<button class="btn btn--ghost" id="clearCape" type="button" hidden>Pelerini çıkar</button>
+					</div>
+
+					<p class="hesap-empty" id="capesEmpty" hidden>
+						Henüz pelerin eklenmemiş. Yakında burada olacak.
+					</p>
+
+					<ul class="cape-grid" id="capeGrid"></ul>
+					<div class="cape-status" id="capeStatus" role="status"></div>
+				</section>
+			</div>
+		</main>
+
+		<script src="/assets/js/hesap.js" defer></script>
+	</body>
+</html>

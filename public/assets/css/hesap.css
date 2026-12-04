@@ -1,0 +1,276 @@
+.hesap-main {
+	padding-top: 2.4rem;
+	padding-bottom: 4rem;
+	max-width: 980px;
+}
+
+/* [hidden] her zaman kazanmalı: display kuralları özniteliği ezmesin */
+.hesap-main [hidden] {
+	display: none !important;
+}
+
+.hesap-gate {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1rem;
+	padding: 2rem;
+	border: 1px solid var(--edge);
+	border-radius: var(--r);
+	background: var(--bg-2);
+}
+
+.hesap-gate h1 {
+	margin: 0;
+}
+
+.hesap-note {
+	margin: 0;
+	color: var(--text-2);
+	font-size: 0.95rem;
+}
+
+.hesap-card {
+	display: flex;
+	align-items: center;
+	gap: 1.1rem;
+	padding: 1.3rem 1.4rem;
+	border: 1px solid var(--edge);
+	border-radius: var(--r);
+	background: var(--bg-2);
+}
+
+.hesap-avatar-slot {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 72px;
+	height: 72px;
+	flex-shrink: 0;
+}
+
+.hesap-avatar {
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--bg-4);
+}
+
+.hesap-avatar-fallback {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	border: 1px solid var(--acc-dark);
+	background: var(--acc-bg);
+	color: var(--acc-2);
+	font-family: var(--font-label);
+	font-size: 1.6rem;
+	font-weight: 700;
+	line-height: 1;
+	user-select: none;
+}
+
+.hesap-avatar-slot [hidden] {
+	display: none !important;
+}
+
+.hesap-profile-info {
+	min-width: 0;
+	flex: 1;
+}
+
+.hesap-profile-info h1 {
+	margin: 0;
+	font-size: 1.5rem;
+	line-height: 1.2;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.hesap-handle {
+	margin: 0.15rem 0 0.55rem;
+	color: var(--text-3);
+	font-size: 0.92rem;
+}
+
+.hesap-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.55rem;
+	margin: 0;
+	color: var(--text-3);
+	font-size: 0.85rem;
+}
+
+.hesap-profile-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	flex-shrink: 0;
+}
+
+.hesap-danger:hover {
+	color: #ff8b8b;
+	border-color: rgba(255, 107, 107, 0.5);
+}
+
+.hesap-capes {
+	margin-top: 2.2rem;
+}
+
+.hesap-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.8rem;
+	margin-bottom: 1.1rem;
+}
+
+.hesap-head h2 {
+	margin: 0 0 0.25rem;
+}
+
+.cape-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 0.9rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cape-card {
+	position: relative;
+	border: 1px solid var(--edge);
+	border-radius: var(--r);
+	background: var(--bg-2);
+	overflow: hidden;
+	transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.cape-card:hover {
+	border-color: var(--edge-2);
+}
+
+.cape-card.is-equipped {
+	border-color: var(--acc);
+}
+
+.cape-pick {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	text-align: left;
+}
+
+.cape-preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 132px;
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 12px 12px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 12px 12px,
+		var(--bg-3);
+}
+
+/* Cape textures are 64x32; the visible back is x 12-22, y 1-17. */
+.cape-crop {
+	position: relative;
+	width: 60px;
+	height: 96px;
+	overflow: hidden;
+	filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+.cape-crop img {
+	position: absolute;
+	top: -6px;
+	left: -72px;
+	width: 384px;
+	max-width: none;
+	height: auto;
+	image-rendering: pixelated;
+}
+
+.cape-name {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4rem;
+	padding: 0.6rem 0.75rem;
+	border-top: 1px solid var(--edge);
+	font-size: 0.94rem;
+}
+
+.cape-check {
+	font-size: 0.72rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--acc-2);
+}
+
+.cape-card.is-equipped .cape-name {
+	color: var(--text);
+}
+
+.hesap-empty {
+	padding: 1.4rem;
+	border: 1px dashed var(--edge-2);
+	border-radius: var(--r);
+	color: var(--text-3);
+	text-align: center;
+}
+
+.cape-status {
+	min-height: 1.4rem;
+	margin-top: 0.8rem;
+	color: var(--text-2);
+	font-size: 0.9rem;
+}
+
+.cape-status.is-error {
+	color: #ff9b9b;
+}
+
+.hesap-toast {
+	position: fixed;
+	right: 1.2rem;
+	bottom: 1.2rem;
+	z-index: 95;
+	padding: 0.65rem 0.95rem;
+	border: 1px solid var(--edge-2);
+	border-radius: var(--r);
+	background: var(--bg-2);
+	color: var(--text);
+	font-size: 0.92rem;
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 620px) {
+	.hesap-card {
+		flex-wrap: wrap;
+	}
+
+	.hesap-profile-actions {
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.hesap-profile-actions .btn {
+		flex: 1;
+		text-align: center;
+	}
+}

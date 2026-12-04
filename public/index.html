@@ -19,6 +19,7 @@
 		<link rel="stylesheet" href="assets/fonts/fonts.css" />
 		<link rel="stylesheet" href="assets/css/style.css" />
 		<link rel="stylesheet" href="assets/css/account.css" />
+		<link rel="stylesheet" href="assets/css/announcements.css" />
 	</head>
 	<body>
 		<a class="skip" href="#main">İçeriğe geç</a>
@@ -68,6 +69,7 @@
 								</div>
 							</div>
 							<a class="account-menu-item" id="accountAdminLink" href="/admin" role="menuitem" hidden>Yönetim paneli</a>
+							<a class="account-menu-item" href="/hesap" role="menuitem">Hesabım</a>
 							<button class="account-menu-item account-menu-item--danger" id="accountLogout" type="button" role="menuitem">
 								Çıkış yap
 							</button>
@@ -86,8 +88,8 @@
 					<div class="hero-text">
 						<h1>Minecraft'ı<br />tek tıkla<br /><em>aç.</em></h1>
 						<p class="hero-lead">
-							Modpack kur, sürüm seç, skini değiştir. Blockium bunları tek pencerede
-							yapar; reklam göstermez, seni hesap açmaya zorlamaz.
+							Modpack kur, sürüm seç, skini ve pelerinini değiştir. Blockium bunları
+							tek pencerede yapar; reklam göstermez, kullanmadığın özelliği dayatmaz.
 						</p>
 
 						<div class="hero-buttons">
@@ -120,6 +122,17 @@
 				</div>
 			</section>
 
+			<section class="band" id="duyurular" hidden>
+				<div class="wrap">
+					<div class="band-head band-head--row">
+						<div>
+							<h2>Duyurular</h2>
+						</div>
+						<p class="band-note">Hesabım sayfasından ücretsiz pelerin seçebilirsin.</p>
+					</div>
+					<ul class="announce-list" id="announceList"></ul>
+				</div>
+			</section>
 			<section class="band" id="ozellikler">
 				<div class="wrap">
 					<div class="band-head">
@@ -155,24 +168,24 @@
 							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
 								<path d="M8 1 3 6v8h4V9h2v5h4V6z" />
 							</svg>
-							<h3>Skin seçici</h3>
+							<h3>Skin ve pelerin</h3>
 							<p>
-								Hazır skinlerden seç ya da kendi PNG'ni bırak. Modeli döndürüp
-								bakıyorsun, kaydettiğinde profile yazılıyor.
+								Hazır skinlerden seç ya da kendi PNG'ni bırak. Ücretsiz pelerin
+								galerisinden beğendiğini kuşan, launcher'a otomatik geçsin.
 							</p>
-							<p class="tags"><span>3b önizleme</span><span>png</span></p>
+							<p class="tags"><span>3b önizleme</span><span>ücretsiz</span></p>
 						</li>
 
 						<li class="card">
 							<svg class="card-ico" viewBox="0 0 16 16" aria-hidden="true">
 								<path d="M8 1 14 4v5c0 3-3 5-6 6-3-1-6-3-6-6V4z" />
 							</svg>
-							<h3>Çevrimdışı profil</h3>
+							<h3>Discord hesabı</h3>
 							<p>
-								Microsoft hesabı istemiyor. Bir kullanıcı adı yeter. Skin ve pelerin
-								bu yüzden sadece sende görünür, arayüz bunu söylüyor.
+								Oynamak için Discord ile giriş yeter; e-posta ve şifre istemiyor.
+								Skin ve pelerin hesabına bağlı kalıyor, her cihazda aynı görünüyor.
 							</p>
-							<p class="tags"><span>kurulum yok</span><span>nick</span></p>
+							<p class="tags"><span>discord</span><span>tek hesap</span></p>
 						</li>
 					</ul>
 				</div>
@@ -318,12 +331,13 @@
 								<li><span>Java</span><b>Kendisi indirir</b></li>
 							</ul>
 							<p class="side-note">
-								Çevrimdışı profil kullanılır; Microsoft hesabı gerekmez.
+								İlk açılışta Discord ile giriş yaparsın; e-posta ve şifre istenmez.
 							</p>
 						</aside>
 					</div>
 				</div>
 			</section>
+
 
 			<section class="band" id="sss">
 				<div class="wrap sss">
@@ -342,11 +356,25 @@
 							</p>
 						</details>
 						<details>
-							<summary>Microsoft hesabıyla giriş var mı?</summary>
+							<summary>Oynamak için ne gerekiyor?</summary>
 							<p>
-								Yok. Bu sürüm sadece çevrimdışı profille çalışır; ilk açılışta bir
-								kullanıcı adı belirlersin. Bu yüzden sadece offline-mode sunuculara
-								bağlanabilirsin.
+								Sadece bir Discord hesabı. Launcher ilk açılışta Discord ile giriş
+								yaptırır; e-posta, şifre veya Microsoft hesabı istemez. Skin ve
+								pelerin bu hesaba bağlanır.
+							</p>
+						</details>
+						<details>
+							<summary>Discord sunucusuna katılmak zorunlu mu?</summary>
+							<p>
+								Hayır. Giriş yapmak için sunucuya katılman gerekmiyor; ikisi ayrı
+								şeyler. Sunucu sadece duyuru ve destek için var.
+							</p>
+						</details>
+						<details>
+							<summary>Pelerinler gerçekten ücretsiz mi?</summary>
+							<p>
+								Evet. Hesap sayfasından galerideki pelerinlerden birini seçiyorsun,
+								launcher'a otomatik geçiyor. Satın alma veya ek ücret yok.
 							</p>
 						</details>
 						<details>
@@ -359,8 +387,9 @@
 						<details>
 							<summary>Skinim oyunda görünmüyor.</summary>
 							<p>
-								Çevrimdışı profilde skin sunucuya gönderilmez, sadece senin
-								istemcinde görünür. Bu hesap doğrulaması olmadığı için böyle.
+								Skin ve pelerin hesabına bağlıdır. Launcher'da giriş yaptığından ve
+								hesap sayfasından bir pelerin seçtiğinden emin ol; seçim anında
+								launcher'a yansır.
 							</p>
 						</details>
 						<details>
@@ -430,5 +459,6 @@
 
 		<script src="assets/js/main.js" defer></script>
 		<script src="assets/js/account.js" defer></script>
+		<script src="assets/js/announcements.js" defer></script>
 	</body>
 </html>

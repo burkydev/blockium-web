@@ -121,7 +121,7 @@ logoutButton?.addEventListener('click', async () => {
 
 const params = new URLSearchParams(window.location.search)
 const loginResult = params.get('login')
-if (loginResult && loginResult !== 'ok') {
+if (loginResult) {
 	const messages = {
 		cancelled: 'Discord girişi iptal edildi.',
 		state: 'Giriş doğrulanamadı, tekrar dene.',
@@ -130,7 +130,8 @@ if (loginResult && loginResult !== 'ok') {
 		banned: 'Bu hesap yasaklandı.',
 		unconfigured: 'Discord girişi henüz ayarlanmadı.',
 	}
-	showLoginNotice(messages[loginResult] || 'Giriş tamamlanamadı.')
+	if (loginResult === 'ok') showLoginNotice('Discord ile giriş yapıldı.')
+	else showLoginNotice(messages[loginResult] || 'Giriş tamamlanamadı.')
 }
 
 if (loginResult) {
