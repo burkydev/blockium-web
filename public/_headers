@@ -6,7 +6,19 @@
   Cross-Origin-Opener-Policy: same-origin
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
-/assets/*
+# Stil ve betikler her dağıtımda tazelenmeli; HTML ile aynı sürümü görmeleri
+# gerekir, aksi halde yeni sayfa eski CSS ile eşleşip bozuk görünür.
+/assets/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Yazı tipleri ve görseller nadiren değişir.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/img/*
   Cache-Control: public, max-age=604800
 
 /index.html

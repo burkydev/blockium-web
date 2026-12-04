@@ -15,6 +15,11 @@
 	display: none;
 }
 
+/* hidden özniteliği, display kuran kuralların altında kalmasın */
+.admin-body [hidden] {
+	display: none !important;
+}
+
 .admin-layout {
 	display: grid;
 	grid-template-columns: 232px minmax(0, 1fr);
@@ -22,6 +27,7 @@
 	min-height: 100vh;
 	padding: 0.9rem;
 	align-items: start;
+	align-content: start;
 }
 
 /* ---------- sol menü ---------- */
@@ -954,10 +960,11 @@
 	.admin-side {
 		position: static;
 		gap: 0.7rem;
+		padding: 0.9rem 0.7rem;
 	}
 
 	.admin-brand {
-		padding-bottom: 0.7rem;
+		padding: 0.1rem 0.35rem 0.8rem;
 	}
 
 	.admin-nav {
@@ -977,8 +984,8 @@
 	}
 
 	.admin-side-user {
-		border-top: 0;
-		padding-top: 0.2rem;
+		margin-top: 0.4rem;
+		padding: 0.5rem 0.35rem 0;
 	}
 
 	.admin-form--split {
