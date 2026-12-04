@@ -1200,7 +1200,7 @@ code {
 		display: block;
 	}
 
-	.topbar-actions .btn--ghost {
+	.topbar-actions > .btn--ghost:not(.account-login) {
 		display: none;
 	}
 

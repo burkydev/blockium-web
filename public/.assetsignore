@@ -1,0 +1,19 @@
+# wrangler.toml yalnızca build/test araçları için; siteye yüklenmez
+vercel.json
+
+# Gizli değerler
+.dev.vars
+.env
+.env.*
+
+# Yerel durum
+.wrangler/
+node_modules/
+
+# Backend ve veritabanı kaynakları
+functions/
+migrations/
+
+# Proje dosyaları
+.gitignore
+README.md

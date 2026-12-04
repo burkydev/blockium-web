@@ -1,0 +1,11 @@
+name = "blockium-web"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-04"
+
+[vars]
+DISCORD_CLIENT_ID = "1577945413674336258"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "blockium-db"
+database_id = "3aa1afa8-c655-4ab7-9e60-37a38d7d3173"

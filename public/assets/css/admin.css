@@ -1,0 +1,277 @@
+.admin-body {
+	min-height: 100vh;
+}
+
+.admin-body .topbar {
+	position: sticky;
+}
+
+.admin-main {
+	padding-top: 2.2rem;
+	padding-bottom: 4rem;
+	min-height: 60vh;
+}
+
+.nav-tab {
+	padding: 0.42rem 0.72rem;
+	border: 0;
+	border-radius: var(--r);
+	background: none;
+	color: var(--text-2);
+	font: inherit;
+	font-size: 0.94rem;
+	cursor: pointer;
+}
+
+.nav-tab:hover,
+.nav-tab.is-current {
+	background: var(--bg-3);
+	color: var(--text);
+}
+
+.admin-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.6rem 1rem;
+	margin-bottom: 1.6rem;
+}
+
+.admin-head h1 {
+	margin: 0;
+}
+
+.admin-head .band-note {
+	margin: 0;
+}
+
+.admin-refresh {
+	margin-left: auto;
+}
+
+.stat-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 0.9rem;
+	margin-bottom: 2rem;
+}
+
+.stat {
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--edge);
+	border-radius: var(--r);
+	background: var(--bg-2);
+}
+
+.stat span {
+	display: block;
+	font-size: 0.82rem;
+	color: var(--text-3);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.stat strong {
+	display: block;
+	margin-top: 0.3rem;
+	font-family: var(--font-head);
+	font-size: 1.9rem;
+	line-height: 1;
+	color: var(--acc-2);
+}
+
+.admin-view h2 {
+	margin: 1.8rem 0 0.8rem;
+	font-size: 1.1rem;
+}
+
+.table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--edge);
+	border-radius: var(--r);
+	background: var(--bg-2);
+}
+
+.admin-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.94rem;
+}
+
+.admin-table th,
+.admin-table td {
+	padding: 0.7rem 0.9rem;
+	text-align: left;
+	border-bottom: 1px solid var(--edge);
+	white-space: nowrap;
+}
+
+.admin-table th {
+	font-size: 0.78rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-3);
+}
+
+.admin-table tr:last-child td {
+	border-bottom: 0;
+}
+
+.member {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+}
+
+.member-avatar {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	flex-shrink: 0;
+}
+
+.member img {
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var(--bg-4);
+}
+
+.member-avatar-fallback {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	border: 1px solid var(--edge-2);
+	background: var(--bg-4);
+	color: var(--acc-2);
+	font-size: 0.66rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.member-avatar [hidden] {
+	display: none !important;
+}
+
+.member small {
+	color: var(--text-3);
+}
+
+.badge {
+	display: inline-block;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	border: 1px solid var(--edge-2);
+	color: var(--text-2);
+}
+
+.badge--ok {
+	border-color: rgba(34, 211, 238, 0.4);
+	color: var(--acc-2);
+}
+
+.badge--banned {
+	border-color: rgba(255, 107, 107, 0.45);
+	color: #ff9b9b;
+}
+
+.row-actions {
+	display: flex;
+	gap: 0.4rem;
+}
+
+.btn--tiny {
+	padding: 0.25rem 0.6rem;
+	font-size: 0.85rem;
+}
+
+.admin-search {
+	display: flex;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.admin-search input,
+.admin-form input,
+.admin-form textarea {
+	width: 100%;
+	padding: 0.6rem 0.7rem;
+	border: 1px solid var(--edge-2);
+	border-radius: var(--r);
+	background: var(--bg-2);
+	color: var(--text);
+	font: inherit;
+}
+
+.admin-search input {
+	max-width: 26rem;
+}
+
+.admin-form {
+	display: grid;
+	gap: 0.8rem;
+	max-width: 34rem;
+	margin-bottom: 1.6rem;
+}
+
+.admin-form label {
+	display: grid;
+	gap: 0.35rem;
+	font-size: 0.9rem;
+	color: var(--text-2);
+}
+
+.admin-form button {
+	justify-self: start;
+}
+
+.admin-hint {
+	color: var(--text-2);
+	margin-bottom: 1rem;
+}
+
+.admin-empty {
+	padding: 1.2rem;
+	color: var(--text-3);
+	text-align: center;
+}
+
+.admin-gate {
+	padding: 3rem 0;
+}
+
+.admin-toast {
+	position: fixed;
+	right: 1.2rem;
+	bottom: 1.2rem;
+	z-index: 95;
+	padding: 0.65rem 0.95rem;
+	border: 1px solid var(--edge-2);
+	border-radius: var(--r);
+	background: var(--bg-2);
+	color: var(--text);
+	font-size: 0.92rem;
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+.admin-toast--error {
+	border-color: rgba(255, 107, 107, 0.5);
+	color: #ffb3b3;
+}
+
+@media (max-width: 760px) {
+	.admin-body .nav {
+		display: none;
+	}
+
+	.admin-refresh {
+		margin-left: 0;
+	}
+}

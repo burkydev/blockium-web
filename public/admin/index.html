@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Yönetim paneli — Blockium</title>
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="theme-color" content="#111114" />
+		<meta name="color-scheme" content="dark" />
+		<link rel="icon" href="/assets/img/logo-64.png" type="image/png" />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css" />
+		<link rel="stylesheet" href="/assets/css/style.css" />
+		<link rel="stylesheet" href="/assets/css/account.css" />
+		<link rel="stylesheet" href="/assets/css/admin.css" />
+	</head>
+	<body class="admin-body">
+		<header class="topbar is-scrolled">
+			<div class="wrap topbar-inner">
+				<a class="brand" href="/">
+					<img class="brand-logo" src="/assets/img/logo.png" alt="" width="40" height="40" />
+					<span class="brand-name">Blockium<small>Yönetim</small></span>
+				</a>
+
+				<nav class="nav" aria-label="Paneller">
+					<button class="nav-tab is-current" data-view="overview" type="button">Genel</button>
+					<button class="nav-tab" data-view="users" type="button">Kullanıcılar</button>
+					<button class="nav-tab" data-view="discord" type="button">Discord</button>
+					<button class="nav-tab" data-view="announcements" type="button">Duyurular</button>
+					<button class="nav-tab" data-view="audit" type="button">Kayıtlar</button>
+				</nav>
+
+				<div class="topbar-actions">
+					<div class="account">
+						<button class="account-user" id="accountButton" type="button" aria-haspopup="menu" aria-expanded="false">
+							<span class="account-avatar-slot">
+								<img class="account-avatar" id="accountAvatar" alt="" width="28" height="28" hidden decoding="async" />
+								<span class="account-avatar-fallback" id="accountAvatarFallback" aria-hidden="true" hidden></span>
+							</span>
+							<span class="account-name" id="accountName"></span>
+						</button>
+						<div class="account-menu" id="accountMenu" role="menu" hidden>
+							<a class="account-menu-item" href="/" role="menuitem">Siteye dön</a>
+							<button class="account-menu-item account-menu-item--danger" id="accountLogout" type="button" role="menuitem">
+								Çıkış yap
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<main class="admin-main wrap">
+			<div class="admin-gate" id="gate" hidden>
+				<h1>Burada bir şey yok.</h1>
+				<p>Aradığın sayfa mevcut değil.</p>
+				<a class="btn btn--primary" href="/">Ana sayfaya dön</a>
+			</div>
+
+			<div id="panel" hidden>
+				<div class="admin-head">
+					<h1 id="viewTitle">Genel</h1>
+					<p id="viewSubtitle" class="band-note">Sunucu tarafında yetki her istekte yeniden doğrulanır.</p>
+					<button class="btn btn--ghost admin-refresh" id="refresh" type="button">Yenile</button>
+				</div>
+
+				<section class="admin-view" id="view-overview" data-view="overview">
+					<div class="stat-grid" id="statGrid"></div>
+					<h2>Son girişler</h2>
+					<div class="table-wrap">
+						<table class="admin-table">
+							<thead>
+								<tr><th>Kullanıcı</th><th>ID</th><th>Son giriş</th></tr>
+							</thead>
+							<tbody id="recentRows"></tbody>
+						</table>
+					</div>
+				</section>
+
+				<section class="admin-view" id="view-users" data-view="users" hidden>
+					<form class="admin-search" id="userSearch">
+						<input type="search" id="userQuery" placeholder="Kullanıcı adı veya Discord ID" autocomplete="off" />
+						<button class="btn btn--primary" type="submit">Ara</button>
+					</form>
+					<div class="table-wrap">
+						<table class="admin-table">
+							<thead>
+								<tr><th>Kullanıcı</th><th>ID</th><th>Durum</th><th>İşlem</th></tr>
+							</thead>
+							<tbody id="userRows"></tbody>
+						</table>
+					</div>
+				</section>
+
+				<section class="admin-view" id="view-discord" data-view="discord" hidden>
+					<p class="admin-hint" id="discordHint"></p>
+					<div class="table-wrap">
+						<table class="admin-table">
+							<thead>
+								<tr><th>Üye</th><th>ID</th><th>Katılım</th></tr>
+							</thead>
+							<tbody id="memberRows"></tbody>
+						</table>
+					</div>
+				</section>
+
+				<section class="admin-view" id="view-announcements" data-view="announcements" hidden>
+					<form class="admin-form" id="announceForm">
+						<label>Başlık<input type="text" id="announceTitle" maxlength="120" required /></label>
+						<label>Metin<textarea id="announceBody" rows="5" maxlength="4000" required></textarea></label>
+						<button class="btn btn--primary" type="submit">Yayınla</button>
+					</form>
+					<div class="table-wrap">
+						<table class="admin-table">
+							<thead>
+								<tr><th>Başlık</th><th>Yazan</th><th>Tarih</th><th></th></tr>
+							</thead>
+							<tbody id="announceRows"></tbody>
+						</table>
+					</div>
+				</section>
+
+				<section class="admin-view" id="view-audit" data-view="audit" hidden>
+					<div class="table-wrap">
+						<table class="admin-table">
+							<thead>
+								<tr><th>Tarih</th><th>Yönetici</th><th>Eylem</th><th>Hedef</th></tr>
+							</thead>
+							<tbody id="auditRows"></tbody>
+						</table>
+					</div>
+				</section>
+			</div>
+		</main>
+
+		<script src="/assets/js/admin.js" defer></script>
+	</body>
+</html>

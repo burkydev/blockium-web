@@ -12,12 +12,13 @@
 		<meta name="color-scheme" content="dark" />
 		<meta
 			http-equiv="Content-Security-Policy"
-			content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+			content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
 		/>
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<link rel="icon" href="assets/img/logo-64.png" type="image/png" />
 		<link rel="stylesheet" href="assets/fonts/fonts.css" />
 		<link rel="stylesheet" href="assets/css/style.css" />
+		<link rel="stylesheet" href="assets/css/account.css" />
 	</head>
 	<body>
 		<a class="skip" href="#main">İçeriğe geç</a>
@@ -39,6 +40,39 @@
 				<div class="topbar-actions">
 					<a class="btn btn--ghost" href="https://discord.gg/aCd65HjyZ" target="_blank" rel="noopener noreferrer">Discord</a>
 					<a class="btn btn--primary" href="#indir">İndir</a>
+					<div class="account" id="account">
+						<a class="btn btn--ghost account-login" id="accountLogin" href="/api/auth/login"><span class="account-login-full">Discord ile giriş</span><span class="account-login-short">Giriş</span></a>
+						<button
+							class="account-user"
+							id="accountButton"
+							type="button"
+							aria-haspopup="menu"
+							aria-expanded="false"
+							hidden
+						>
+							<span class="account-avatar-slot">
+								<img class="account-avatar" id="accountAvatar" alt="" width="28" height="28" hidden />
+								<span class="account-avatar-fallback" id="accountAvatarFallback" aria-hidden="true" hidden></span>
+							</span>
+							<span class="account-name" id="accountName"></span>
+						</button>
+						<div class="account-menu" id="accountMenu" role="menu" hidden>
+							<div class="account-menu-head">
+								<span class="account-avatar-slot account-avatar-slot--lg">
+									<img class="account-avatar" id="accountMenuAvatar" alt="" width="40" height="40" hidden />
+									<span class="account-avatar-fallback" id="accountMenuAvatarFallback" aria-hidden="true" hidden></span>
+								</span>
+								<div class="account-menu-id">
+									<strong id="accountMenuName"></strong>
+									<span id="accountMenuHandle"></span>
+								</div>
+							</div>
+							<a class="account-menu-item" id="accountAdminLink" href="/admin" role="menuitem" hidden>Yönetim paneli</a>
+							<button class="account-menu-item account-menu-item--danger" id="accountLogout" type="button" role="menuitem">
+								Çıkış yap
+							</button>
+						</div>
+					</div>
 					<button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menü">
 						<span></span><span></span><span></span>
 					</button>
@@ -395,5 +429,6 @@
 		</div>
 
 		<script src="assets/js/main.js" defer></script>
+		<script src="assets/js/account.js" defer></script>
 	</body>
 </html>

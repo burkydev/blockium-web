@@ -7,7 +7,12 @@ desktop.ini
 *.exe
 download/
 
-# Yerel araçlar
+# Gizli anahtarlar (yerel ve dağıtım): asla commit edilmez
+.dev.vars
+.env
+.env.*
+
+# Yerel araçlar ve durum
 node_modules/
 .wrangler/
 .vercel/
