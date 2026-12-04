@@ -15,9 +15,9 @@ export async function onRequestGet({ request, env }) {
 	const url = new URL(request.url);
 	const clientId = env.DISCORD_CLIENT_ID;
 	if (!clientId || !env.DISCORD_CLIENT_SECRET) {
-		return new Response('Discord login is not configured yet.', {
-			status: 503,
-			headers: { 'content-type': 'text/plain; charset=utf-8' },
+		return new Response(null, {
+			status: 302,
+			headers: { Location: `${origin(request)}/?login=unconfigured` },
 		});
 	}
 
