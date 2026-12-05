@@ -94,11 +94,19 @@ Bu yüzden `main` dalına push tek başına siteyi güncellemez. Güncelleme:
 ```powershell
 cd "$env:USERPROFILE\Desktop\Blockium-web"
 node "$env:USERPROFILE\AppData\Local\Temp\opencode\node_modules\wrangler\bin\wrangler.js" `
-  pages deploy . --project-name blockium-web --branch main --commit-dirty=true
+  pages deploy --project-name blockium-web --branch main --commit-dirty=true
 ```
 
-`public/` klasörü statik çıktı, `functions/` ise API'dir; `wrangler pages deploy .`
-komutu ikisini birlikte yükler. Şema değiştiyse önce migrasyonu uygula:
+`public/` klasörü statik çıktı, `functions/` ise API'dir. Dizin **verilmez**;
+`wrangler.toml` içindeki `pages_build_output_dir = "public"` okunur ve yalnızca
+`public/` yüklenir.
+
+> **Önemli:** `wrangler pages deploy .` yazmayın. O biçim depo kökünü yükler ve
+> `.dev.vars`, `wrangler.toml`, `functions/` gibi dosyaları herkese açık hale
+> getirir. Böyle bir dağıtım yapıldıysa hemen silinmeli ve
+> `DISCORD_CLIENT_SECRET` değeri Discord panelinden yenilenmelidir.
+
+Şema değiştiyse önce migrasyonu uygula:
 
 ```powershell
 npx wrangler d1 migrations apply blockium-db --remote
