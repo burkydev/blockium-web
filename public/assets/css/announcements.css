@@ -26,20 +26,24 @@
 
 .announce h3 {
 	margin: 0;
-	font-size: 1.1rem;
+	font-size: 1.15rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 }
 
 .announce time {
 	color: var(--text-3);
-	font-size: 0.82rem;
-	letter-spacing: 0.04em;
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }
 
 .announce p {
 	margin: 0;
 	color: var(--text-2);
 	font-size: 0.95rem;
-	line-height: 1.65;
+	line-height: 1.68;
 	white-space: pre-wrap;
 }
 
@@ -57,7 +61,8 @@
 	color: var(--text-2);
 	font: inherit;
 	font-family: var(--font-label);
-	font-size: 0.86rem;
+	font-size: 0.84rem;
+	font-weight: 700;
 	cursor: pointer;
 	transition: border-color 0.15s ease, color 0.15s ease;
 }

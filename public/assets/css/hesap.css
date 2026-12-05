@@ -70,7 +70,7 @@
 	color: var(--acc-2);
 	font-family: var(--font-label);
 	font-size: 1.6rem;
-	font-weight: 700;
+	font-weight: 800;
 	line-height: 1;
 	user-select: none;
 }
@@ -86,7 +86,9 @@
 
 .hesap-profile-info h1 {
 	margin: 0;
-	font-size: 1.5rem;
+	font-size: 1.7rem;
+	font-weight: 800;
+	letter-spacing: -0.025em;
 	line-height: 1.2;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -106,6 +108,7 @@
 	margin: 0;
 	color: var(--text-3);
 	font-size: 0.85rem;
+	font-weight: 500;
 }
 
 .hesap-profile-actions {
@@ -213,11 +216,13 @@
 	padding: 0.6rem 0.75rem;
 	border-top: 1px solid var(--edge);
 	font-size: 0.94rem;
+	font-weight: 600;
 }
 
 .cape-check {
-	font-size: 0.72rem;
-	letter-spacing: 0.06em;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.07em;
 	text-transform: uppercase;
 	color: var(--acc-2);
 }

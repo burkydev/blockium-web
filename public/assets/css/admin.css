@@ -9,6 +9,8 @@
 	color: #e6ecf7;
 	font-family: var(--font-ui);
 	font-size: 0.95rem;
+	font-weight: 500;
+	letter-spacing: -0.004em;
 }
 
 .admin-body::before {
@@ -65,17 +67,18 @@
 	display: flex;
 	flex-direction: column;
 	font-family: var(--font-label);
-	font-size: 0.95rem;
-	font-weight: 700;
+	font-size: 0.98rem;
+	font-weight: 800;
 	line-height: 1.1;
+	letter-spacing: -0.01em;
 }
 
 .admin-brand small {
 	margin-top: 2px;
 	font-family: var(--font-ui);
-	font-size: 0.62rem;
-	font-weight: 500;
-	letter-spacing: 0.08em;
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: #7d8daa;
 }
@@ -98,6 +101,8 @@
 	color: #9fb0cc;
 	font: inherit;
 	font-size: 0.92rem;
+	font-weight: 600;
+	letter-spacing: -0.005em;
 	text-align: left;
 	cursor: pointer;
 	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -213,8 +218,9 @@
 .admin-topbar h1 {
 	margin: 0;
 	font-family: var(--font-label);
-	font-size: 1.45rem;
-	font-weight: 700;
+	font-size: 1.55rem;
+	font-weight: 800;
+	letter-spacing: -0.03em;
 	line-height: 1.15;
 	color: #f2f7ff;
 }
@@ -265,6 +271,7 @@
 	color: #dbe9ff;
 	font: inherit;
 	font-size: 0.88rem;
+	font-weight: 600;
 	line-height: 1.2;
 	cursor: pointer;
 	text-decoration: none;
@@ -281,7 +288,7 @@
 	border-color: #2563eb;
 	background: linear-gradient(180deg, #3b82f6, #2563eb);
 	color: #ffffff;
-	font-weight: 600;
+	font-weight: 700;
 	box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
 }
 
@@ -362,8 +369,9 @@
 .admin-card-head h2 {
 	margin: 0;
 	font-family: var(--font-label);
-	font-size: 1.02rem;
-	font-weight: 700;
+	font-size: 1.08rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 	color: #f0f6ff;
 }
 
@@ -449,7 +457,8 @@
 	margin-top: 0.15rem;
 	font-family: var(--font-label);
 	font-size: 1.6rem;
-	font-weight: 700;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 	line-height: 1;
 	color: #eaf2ff;
 	font-variant-numeric: tabular-nums;
@@ -584,9 +593,9 @@
 .admin-table th {
 	padding: 0.62rem 0.85rem;
 	text-align: left;
-	font-size: 0.74rem;
-	font-weight: 600;
-	letter-spacing: 0.04em;
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.07em;
 	text-transform: uppercase;
 	color: #7f8ead;
 	background: rgba(23, 33, 56, 0.7);
@@ -652,8 +661,8 @@
 	border: 1px solid rgba(96, 165, 250, 0.35);
 	background: #1a2540;
 	color: #9ec9ff;
-	font-size: 0.7rem;
-	font-weight: 700;
+	font-size: 0.68rem;
+	font-weight: 800;
 }
 
 .member-avatar [hidden] {
@@ -669,7 +678,9 @@
 	padding: 0.14rem 0.5rem;
 	border-radius: 999px;
 	border: 1px solid rgba(148, 163, 184, 0.3);
-	font-size: 0.76rem;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
 	color: #c3cfe4;
 }
 
@@ -734,6 +745,7 @@
 
 .field label {
 	font-size: 0.84rem;
+	font-weight: 600;
 	color: #a9b8d3;
 }
 
@@ -753,6 +765,7 @@
 	color: #e8f0ff;
 	font: inherit;
 	font-size: 0.9rem;
+	font-weight: 500;
 }
 
 .admin-search input::placeholder,
@@ -816,7 +829,9 @@
 .admin-gate h2 {
 	margin: 0 0 0.4rem;
 	font-family: var(--font-label);
-	font-size: 1.2rem;
+	font-size: 1.25rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 }
 
 .admin-gate p {
@@ -917,7 +932,7 @@
 
 .cape-admin-info strong {
 	color: #eef4ff;
-	font-weight: 600;
+	font-weight: 700;
 }
 
 .cape-admin-info small {
