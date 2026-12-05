@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Launcher girişi — Blockium</title>
+		<meta name="theme-color" content="#111114" />
+		<meta name="color-scheme" content="dark" />
+		<meta name="robots" content="noindex" />
+		<link rel="icon" href="/assets/img/logo-64.png" type="image/png" />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css" />
+		<link rel="stylesheet" href="/assets/css/style.css" />
+		<link rel="stylesheet" href="/assets/css/hesap.css" />
+	</head>
+	<body>
+		<header class="topbar is-scrolled">
+			<div class="wrap topbar-inner">
+				<a class="brand" href="/">
+					<img class="brand-logo" src="/assets/img/logo.png" alt="" width="40" height="40" />
+					<span class="brand-name">Blockium<small>Launcher</small></span>
+				</a>
+				<div class="topbar-actions">
+					<a class="btn btn--ghost" href="/">Siteye dön</a>
+				</div>
+			</div>
+		</header>
+
+		<main class="hesap-main wrap">
+			<section class="hesap-gate" id="statusPanel">
+				<h1 id="statusTitle">Launcher'a bağlanılıyor…</h1>
+				<p class="hesap-note" id="statusNote">
+					Blockium Launcher'a geri dönmek için bu pencereyi kapatabilirsin.
+				</p>
+				<a class="btn btn--primary" id="retry" href="/api/auth/login" hidden>
+					Discord ile giriş yap
+				</a>
+			</section>
+		</main>
+
+		<script src="/assets/js/launcher.js" defer></script>
+	</body>
+</html>

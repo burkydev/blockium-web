@@ -7,6 +7,11 @@ export const SESSION_COOKIE = 'blockium_session';
 export const STATE_COOKIE = 'blockium_oauth_state';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
+/** Where to send the browser after a sign-in that started from the launcher. */
+export const LAUNCHER_RETURN_COOKIE = 'blockium_launcher_return';
+export const LAUNCHER_CODE_TTL_SECONDS = 60 * 5;
+export const LAUNCHER_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+
 /** Discord accounts allowed to open the admin panel. */
 export const ADMIN_IDS = ['1506993245547270184', '1546553370473402560'];
 
@@ -90,19 +95,49 @@ export function isSecureRequest(url) {
 
 export async function currentUser(request, env) {
 	const raw = readCookie(request, SESSION_COOKIE);
-	if (!raw) return null;
+	if (raw) {
+		const tokenHash = await sha256Hex(raw);
+		const now = Math.floor(Date.now() / 1000);
+		const row = await env.DB.prepare(
+			`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason
+			 FROM sessions s JOIN users u ON u.discord_id = s.discord_id
+			 WHERE s.token_hash = ? AND s.expires_at > ?`,
+		)
+			.bind(tokenHash, now)
+			.first();
 
-	const tokenHash = await sha256Hex(raw);
+		if (row) return row;
+	}
+
+	return bearerUser(request, env);
+}
+
+/**
+ * Resolves a launcher bearer token to its account. The launcher has no cookies,
+ * so it sends `Authorization: Bearer <token>` on every request.
+ */
+export async function bearerUser(request, env) {
+	const header = request.headers.get('Authorization') || '';
+	const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+	if (!match) return null;
+
+	const tokenHash = await sha256Hex(match[1]);
 	const now = Math.floor(Date.now() / 1000);
 	const row = await env.DB.prepare(
 		`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason
-		 FROM sessions s JOIN users u ON u.discord_id = s.discord_id
-		 WHERE s.token_hash = ? AND s.expires_at > ?`,
+		 FROM launcher_tokens t JOIN users u ON u.discord_id = t.discord_id
+		 WHERE t.token_hash = ? AND t.expires_at > ?`,
 	)
 		.bind(tokenHash, now)
 		.first();
 
-	return row ?? null;
+	if (!row) return null;
+
+	await env.DB.prepare('UPDATE launcher_tokens SET last_used_at = ? WHERE token_hash = ?')
+		.bind(now, tokenHash)
+		.run();
+
+	return row;
 }
 
 export async function createSession(request, env, discordId) {

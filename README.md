@@ -1,25 +1,57 @@
-# Blockium Launcher — tanıtım sitesi
+# Blockium Launcher — tanıtım sitesi ve API
 
-Tek sayfalık, tamamen statik site. Sunucu tarafı kod, veritabanı veya dış servis
-çağrısı yoktur. Cloudflare Pages üzerinde yayınlanır, tüm dosyalar kendi alan
-adından servis edilir.
+Cloudflare Pages üzerinde yayınlanır. İki katman var:
 
-## Sayfa yapısı
+- **Statik site** (`public/`): tanıtım sayfası, launcher giriş sayfası. CDN'den
+  servis edilir, dış istek yapmaz.
+- **API** (`functions/`): Discord OAuth girişi, launcher sürümü, VIP kaydı,
+  Discord hesap eşleştirmesi ve duyuru kuyruğu. Veri deposu **Cloudflare D1**
+  (`blockium-db`).
 
-```
+``` 
 Blockium-web/
-├─ index.html
-├─ assets/
-│  ├─ css/style.css          arayüz (pixel teması)
-│  ├─ js/main.js             sekmeler, galeri, kopyalama, imleç efekti
-│  ├─ fonts/                 Silkscreen, Pixelify Sans, Jersey 15 (woff2)
-│  └─ img/                   ekran görüntüleri, logo, favicon
-├─ 404.html
-├─ robots.txt
-├─ sitemap.xml
-├─ _headers                  Cloudflare Pages / Netlify başlıkları
-└─ vercel.json               Vercel başlıkları
+├─ public/                   statik çıktı (Pages "build output" dizini)
+│  ├─ index.html
+│  ├─ launcher/              launcher giriş sayfası
+│  ├─ assets/                css, js, fonts, img
+│  └─ _headers               Cloudflare Pages başlıkları
+├─ functions/                Pages Functions (API)
+│  ├─ _lib/                  oturum, imza, servis anahtarı yardımcıları
+│  └─ api/
+│     ├─ auth/               Discord OAuth2 girişi ve geri dönüşü
+│     ├─ discord/vip/        bot için VIP okuma-yazma
+│     ├─ discord/link-code/  Discord ↔ Blockium hesap eşleştirmesi
+│     ├─ discord/profile/    bot için profil okuma
+│     ├─ discord/launcher/   bot için launcher sürümü
+│     └─ discord/announcements/  bot için duyuru kuyruğu
+├─ migrations/               D1 şeması (0001–0004)
+└─ wrangler.toml             D1 bağlantısı ve ortam değişkenleri
 ```
+
+## Bot entegrasyonu (servis anahtarı)
+
+Bot, `/api/discord/*` uçlarına `Authorization: Bearer <BLOCKIUM_API_TOKEN>`
+başlığıyla erişir. Anahtar **hiçbir zaman** depoya yazılmaz; yalnızca Cloudflare
+ortam değişkeninde durur ve D1'de kopyası tutulmaz.
+
+Kurulum (bir kez):
+
+```powershell
+npx wrangler d1 migrations apply blockium-db --remote
+npx wrangler pages secret put BLOCKIUM_API_TOKEN --project-name blockium-web
+```
+
+Aynı değeri botun `.env` dosyasındaki `BLOCKIUM_API_TOKEN` alanına yaz. Botun
+`BLOCKIUM_API_URL` değeri ise bu projenin adresi olmalı:
+
+```
+BLOCKIUM_API_URL=https://blockium-web.pages.dev
+BLOCKIUM_API_TOKEN=<Cloudflare'e girilen anahtarın aynısı>
+```
+
+Anahtar tanımlı değilse uçlar `503 server_misconfigured`, yanlışsa
+`401 unauthorized` döner. Bot bu iki durumu birbirinden ayırt edip kullanıcıya
+doğru mesajı gösterir.
 
 Kurulum dosyası (`Blockium-Launcher-Setup-1.0.0.exe`) boyutu Cloudflare Pages'in
 25 MiB dosya limitini aştığı için repoda tutulmaz; GitHub Releases üzerinden
@@ -29,8 +61,13 @@ yayınlanır ve sitedeki indirme butonu oraya bağlanır:
 https://github.com/burkydev/blockium-web/releases/download/v1.0.0/Blockium-Launcher-Setup-1.0.0.exe
 ```
 
-Yeni sürüm çıkınca `gh release create v1.1.0 ...` ile yükle ve `index.html`
-içindeki bağlantıyı, sürüm numarasını, dosya boyutunu ve SHA-256'yı güncelle.
+Yeni sürüm çıkınca `gh release create v1.1.0 ...` ile yükle, `index.html`
+içindeki bağlantıyı güncelle **ve** sürümü D1'e yaz — bot `/version` komutunda
+sabit bağlantı değil, bu kaydı okur:
+
+```powershell
+npx wrangler d1 execute blockium-db --remote --file seed-release.sql
+```
 
 ## Yerelde açma
 
@@ -55,22 +92,29 @@ Direct Upload projeleri sonradan Git entegrasyonuna çevrilemez (Cloudflare API
 Bu yüzden `main` dalına push tek başına siteyi güncellemez. Güncelleme:
 
 ```powershell
-cd "$env:USERPROFILE\AppData\Local\Temp\opencode"
-node node_modules\wrangler\bin\wrangler.js pages deploy "$env:USERPROFILE\Desktop\Blockium-web" `
-  --project-name blockium-web --branch main --commit-dirty=true
+cd "$env:USERPROFILE\Desktop\Blockium-web"
+node "$env:USERPROFILE\AppData\Local\Temp\opencode\node_modules\wrangler\bin\wrangler.js" `
+  pages deploy . --project-name blockium-web --branch main --commit-dirty=true
+```
+
+`public/` klasörü statik çıktı, `functions/` ise API'dir; `wrangler pages deploy .`
+komutu ikisini birlikte yükler. Şema değiştiyse önce migrasyonu uygula:
+
+```powershell
+npx wrangler d1 migrations apply blockium-db --remote
 ```
 
 Otomatik deploy istiyorsan Cloudflare panelinde **yeni** bir Pages projesi
 oluşturup bu GitHub deposuna bağla (framework "None", build komutu boş, çıktı
-dizini `/`), sonra `blockium-web.pages.dev` adresini o projeye taşı.
+dizini `public`), sonra `blockium-web.pages.dev` adresini o projeye taşı.
+Ortam değişkenlerini (`BLOCKIUM_API_TOKEN`, `DISCORD_CLIENT_SECRET`) yeni
+projeye de eklemeyi unutma.
 
 | Ortam | Yapılacak |
 | --- | --- |
-| Cloudflare Pages (mevcut) | `wrangler pages deploy` ile elle yükle. `_headers` otomatik okunur. |
-| Cloudflare Pages (yeni, Git'li) | Depoyu bağla, framework "None", build komutu boş, çıktı dizini `/`. Her `main` push'unda otomatik yayınlanır. |
-| Netlify | Klasörü sürükle bırak. `_headers` otomatik okunur. |
-| Vercel | `vercel --prod`. `vercel.json` başlıkları uygular. |
-| GitHub Pages | Dosyaları `gh-pages` dalına at. CSP meta etiketi zaten devrede. |
+| Cloudflare Pages (mevcut) | `wrangler pages deploy .` ile elle yükle. `public/_headers` otomatik okunur. |
+| Cloudflare Pages (yeni, Git'li) | Depoyu bağla, framework "None", build komutu boş, çıktı dizini `public`. Her `main` push'unda otomatik yayınlanır. |
+| Netlify / Vercel / GitHub Pages | Yalnızca statik site çalışır; API (Functions, D1) yoktur. |
 
 ## Güvenlik
 

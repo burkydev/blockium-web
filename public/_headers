@@ -13,7 +13,6 @@
 
 /assets/js/*
   Cache-Control: public, max-age=0, must-revalidate
-
 # Yazı tipleri ve görseller nadiren değişir.
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -31,5 +30,9 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 /api/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+
+/launcher/*
   Cache-Control: no-store
   X-Robots-Tag: noindex
