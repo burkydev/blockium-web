@@ -16,7 +16,7 @@ export async function onRequestGet({ request, env }) {
 	const { results } = await env.DB.prepare(
 		`SELECT id, kind, title, body, fields, url, version, published_at, ends_at
 		 FROM discord_announcements
-		 WHERE sent = 0 AND published_at > ?
+		 WHERE sent = 0 AND cancelled = 0 AND approved = 1 AND published_at > ?
 		 ORDER BY published_at ASC LIMIT 20`,
 	)
 		.bind(since)

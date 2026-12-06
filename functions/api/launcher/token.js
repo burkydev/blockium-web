@@ -5,6 +5,12 @@ import {
 	randomToken,
 	sha256Hex,
 } from '../../_lib/index.js';
+import {
+	DISCORD_INVITE,
+	guildStatus,
+	isPlayAllowed,
+	membershipMessage,
+} from '../../_lib/discord.js';
 
 /**
  * Second half of the launcher handoff: the launcher swaps the one-time code it
@@ -49,6 +55,22 @@ export async function onRequestPost({ request, env }) {
 
 	if (!account) return json({ error: 'invalid_code' }, 400);
 	if (account.banned) return json({ error: 'banned', reason: account.ban_reason }, 403);
+
+	// Oyun kapısı: Discord sunucusunda olmayan launcher tokeni alamaz. Bu
+	// yüzden üyelik şartı token üretilmeden önce uygulanır.
+	const membership = await guildStatus(env, account.discord_id);
+	if (!isPlayAllowed(membership)) {
+		const message = membershipMessage(membership);
+		return json(
+			{
+				error: 'discord_required',
+				code: message.code,
+				message: message.message,
+				invite: DISCORD_INVITE,
+			},
+			403,
+		);
+	}
 
 	const token = randomToken(32);
 	const expiresAt = now + LAUNCHER_TOKEN_TTL_SECONDS;

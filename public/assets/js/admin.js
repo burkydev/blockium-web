@@ -4,52 +4,76 @@
  * Admin panel client. Every request goes through /api/admin, which re-checks the
  * signed-in Discord ID on the server; hiding the nav here is only cosmetic.
  */
-const gate = document.getElementById('gate')
-const panel = document.getElementById('panel')
-const statGrid = document.getElementById('statGrid')
-const recentRows = document.getElementById('recentRows')
-const userRows = document.getElementById('userRows')
-const memberRows = document.getElementById('memberRows')
-const announceRows = document.getElementById('announceRows')
-const auditRows = document.getElementById('auditRows')
-const discordHint = document.getElementById('discordHint')
-const viewTitle = document.getElementById('viewTitle')
-const viewSubtitle = document.getElementById('viewSubtitle')
-const activityChart = document.getElementById('activityChart')
-const activityFeed = document.getElementById('activityFeed')
-const feedEmpty = document.getElementById('feedEmpty')
-const adminStatus = document.getElementById('adminStatus')
+const $ = (id) => document.getElementById(id)
+
+const gate = $('gate')
+const panel = $('panel')
+const viewTitle = $('viewTitle')
+const viewSubtitle = $('viewSubtitle')
+const adminStatus = $('adminStatus')
 
 const titles = {
 	overview: ['Genel Bakış', 'Blockium yönetim paneline hoş geldin.'],
-	users: ['Kullanıcılar', 'Kullanıcıları görüntüle ve yönet.'],
+	users: ['Kullanıcılar', 'Satıra tıkla, kullanıcının tüm kayıtlarını gör.'],
+	user: ['Kullanıcı detayı', 'Oturumlar, tokenler, pelerin, VIP ve denetim geçmişi.'],
+	vip: ['VIP', 'Elle VIP ver, süre belirle, Discord rolünü tetikle.'],
+	membership: ['Üyelik Kapısı', 'Kim sunucuda değil, önbellek ne zaman kontrol edildi.'],
+	releases: ['Sürümler', 'Launcher sürümlerini yayınla veya taslakta tut.'],
+	queue: ['Duyuru Kuyruğu', 'Discord duyurularını onayla, gönder veya iptal et.'],
+	announcements: ['Site Duyuruları', 'Ana sayfada görünen duyurular.'],
 	discord: ['Discord', 'Sunucu üyeleri, bot token üzerinden canlı çekilir.'],
-	announcements: ['Duyurular', 'Kullanıcılara duyuru ve bildirim gönder.'],
 	capes: ['Skin & Pelerin', 'Kullanıcılara özel skin ve pelerinler ekle.'],
-	audit: ['İşlem Geçmişi', 'Yönetici işlemlerinin denetim kaydı.'],
+	audit: ['İşlem Geçmişi', 'Kim, hangi eylemi, ne zaman yaptı.'],
+	health: ['Sağlık', 'Bot, sunucu, rol, kanal ve veritabanı durumu.'],
 }
 
 const ICONS = {
-	users:
-		'M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 15c0-3 2.7-5 6-5s6 2 6 5z',
+	users: 'M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 15c0-3 2.7-5 6-5s6 2 6 5z',
 	sessions: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m0 2v5l3 2',
 	banned: 'M8 1 15 8l-7 7-7-7zM5 8h6',
 	announcements: 'M3 2h10v10l-5 2-5-2z',
 	capes: 'M4 1h8v14l-4-3-4 3z',
 	newUsers: 'M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 15c0-3 2.7-5 6-5s6 2 6 5z',
+	queue: 'M2 2h9v2H2zM2 6h9v2H2zM2 10h6v2H2zM12 9l2 2 2-3',
+	tokens: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m0 3h.01M8 7v4',
 }
 
 const ACTION_LABELS = {
-	ban: ['Yasakla', 'Kullanıcı yasaklandı'],
-	unban: ['Yasak kaldır', 'Yasak kaldırıldı'],
-	'kill-sessions': ['Oturum kes', 'Oturumlar sonlandırıldı'],
-	announce: ['Duyuru', 'Duyuru yayınlandı'],
-	'delete-announcement': ['Duyuru sil', 'Duyuru silindi'],
-	'add-cape': ['Pelerin ekle', 'Pelerin eklendi'],
-	'delete-cape': ['Pelerin sil', 'Pelerin silindi'],
+	ban: ['Yasakla', 'kullanıcı yasaklandı'],
+	unban: ['Yasak kaldır', 'yasak kaldırıldı'],
+	'kill-sessions': ['Oturum kes', 'oturumlar sonlandırıldı'],
+	'kill-tokens': ['Token kes', 'launcher tokenleri silindi'],
+	'bulk-ban': ['Toplu yasak', 'toplu yasaklama'],
+	'bulk-unban': ['Toplu unban', 'toplu yasak kaldırma'],
+	'bulk-kill-sessions': ['Toplu oturum kes', 'toplu oturum sonlandırma'],
+	announce: ['Duyuru', 'duyuru yayınlandı'],
+	'delete-announcement': ['Duyuru sil', 'duyuru silindi'],
+	'add-cape': ['Pelerin ekle', 'pelerin eklendi'],
+	'delete-cape': ['Pelerin sil', 'pelerin silindi'],
+	'release-create': ['Sürüm ekle', 'yeni sürüm eklendi'],
+	'release-update': ['Sürüm düzenle', 'sürüm güncellendi'],
+	'release-publish': ['Sürüm yayınla', 'sürüm yayınlandı'],
+	'release-unpublish': ['Sürüm taslağa al', 'sürüm taslağa alındı'],
+	'release-delete': ['Sürüm sil', 'sürüm silindi'],
+	'membership-refresh': ['Üyelik yenile', 'üyelik önbelleği yenilendi'],
+	'vip-grant': ['VIP ver', 'VIP verildi'],
+	'vip-remove': ['VIP kaldır', 'VIP kaldırıldı'],
+	'vip-role-add': ['VIP rolü ver', 'Discord VIP rolü verildi'],
+	'vip-role-remove': ['VIP rolü al', 'Discord VIP rolü kaldırıldı'],
+	'queue-create': ['Kuyruğa ekle', 'duyuru taslağı oluşturuldu'],
+	'queue-approve': ['Kuyruk onay', 'duyuru onaylandı'],
+	'queue-cancel': ['Kuyruk iptal', 'duyuru iptal edildi'],
+	'queue-send': ['Discord’a gönder', 'duyuru Discord’a gönderildi'],
+	'queue-delete': ['Kuyruk sil', 'duyuru taslağı silindi'],
+	'settings-save': ['Ayar kaydet', 'Discord ayarları kaydedildi'],
 }
 
 let currentView = 'overview'
+let currentUserId = null
+let bulkSelection = new Set()
+let releaseEditing = null
+
+/* ---------------- yardımcılar ---------------- */
 
 function el(tag, className, text) {
 	const node = document.createElement(tag)
@@ -71,15 +95,17 @@ function svgIcon(pathData) {
 function toast(message, isError = false) {
 	const node = el('div', `admin-toast${isError ? ' admin-toast--error' : ''}`, message)
 	document.body.appendChild(node)
-	setTimeout(() => node.remove(), 3200)
+	setTimeout(() => node.remove(), 3800)
 }
 
 function formatDate(seconds) {
 	if (!seconds) return '—'
-	return new Date(seconds * 1000).toLocaleString('tr-TR', {
-		dateStyle: 'short',
-		timeStyle: 'short',
-	})
+	return new Date(seconds * 1000).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+function formatDay(seconds) {
+	if (!seconds) return '—'
+	return new Date(seconds * 1000).toLocaleDateString('tr-TR')
 }
 
 function relativeTime(seconds) {
@@ -89,19 +115,21 @@ function relativeTime(seconds) {
 	if (diff < 3600) return `${Math.floor(diff / 60)} dakika önce`
 	if (diff < 86400) return `${Math.floor(diff / 3600)} saat önce`
 	if (diff < 30 * 86400) return `${Math.floor(diff / 86400)} gün önce`
-	return new Date(seconds * 1000).toLocaleDateString('tr-TR')
+	return formatDay(seconds)
+}
+
+function formatBytes(bytes) {
+	const value = Number(bytes) || 0
+	if (value < 1024) return `${value} B`
+	if (value < 1048576) return `${(value / 1024).toFixed(1)} KB`
+	if (value < 1073741824) return `${(value / 1048576).toFixed(1)} MB`
+	return `${(value / 1073741824).toFixed(2)} GB`
 }
 
 function initialFor(name) {
-	const parts = String(name || '?')
-		.trim()
-		.split(/[\s._-]+/)
-		.filter(Boolean)
+	const parts = String(name || '?').trim().split(/[\s._-]+/).filter(Boolean)
 	if (parts.length > 1) return (parts[0][0] + parts[1][0]).toUpperCase()
-	return String(name || '?')
-		.trim()
-		.slice(0, 1)
-		.toUpperCase() || '?'
+	return String(name || '?').trim().slice(0, 1).toUpperCase() || '?'
 }
 
 function memberCell(user) {
@@ -138,6 +166,73 @@ function memberCell(user) {
 	return wrap
 }
 
+function badge(text, variant = 'ok') {
+	return el('span', `badge badge--${variant}`, text)
+}
+
+function emptyRow(columns, message = 'Kayıt yok.') {
+	const row = el('tr')
+	const cell = el('td', 'admin-empty', message)
+	cell.colSpan = columns
+	row.appendChild(cell)
+	return row
+}
+
+function healthPill(label, ok, note) {
+	const wrap = el('span', `health-pill${ok ? ' is-ok' : ' is-bad'}`)
+	wrap.appendChild(el('i'))
+	const text = el('span')
+	text.appendChild(el('strong', null, label))
+	if (note) text.appendChild(el('small', null, note))
+	wrap.appendChild(text)
+	return wrap
+}
+
+function keyValue(rows) {
+	const list = el('dl', 'kv')
+	for (const [key, value] of rows) {
+		list.appendChild(el('dt', null, key))
+		list.appendChild(el('dd', null, value ?? '—'))
+	}
+	return list
+}
+
+function detailCard(title, subtitle) {
+	const card = el('div', 'admin-card')
+	const head = el('div', 'admin-card-head')
+	const text = el('div')
+	text.appendChild(el('h2', null, title))
+	if (subtitle) text.appendChild(el('p', null, subtitle))
+	head.appendChild(text)
+	card.appendChild(head)
+	return card
+}
+
+function simpleTable(headers, rows, columns) {
+	const wrap = el('div', 'admin-table-wrap')
+	const table = el('table', 'admin-table')
+	const thead = el('thead')
+	const headRow = el('tr')
+	for (const label of headers) headRow.appendChild(el('th', null, label))
+	thead.appendChild(headRow)
+	table.appendChild(thead)
+	const tbody = el('tbody')
+	for (const cells of rows) {
+		const tr = el('tr')
+		for (const cell of cells) {
+			const td = el('td')
+			if (cell instanceof Node) td.appendChild(cell)
+			else td.textContent = cell ?? '—'
+			tr.appendChild(td)
+		}
+		tbody.appendChild(tr)
+	}
+	if (!rows.length) tbody.appendChild(emptyRow(columns ?? headers.length))
+	table.appendChild(tbody)
+	wrap.appendChild(table)
+	return wrap
+}
+
 async function api(path, options = {}) {
 	const response = await fetch(path, {
 		credentials: 'same-origin',
@@ -153,10 +248,34 @@ async function api(path, options = {}) {
 	return data
 }
 
-async function loadViewer() {
-	const data = await api('/api/me')
-	return data.user
+function post(body) {
+	return api('/api/admin', { method: 'POST', body: JSON.stringify(body) })
 }
+
+async function busy(button, work) {
+	const label = button ? button.textContent : null
+	if (button) {
+		button.disabled = true
+		button.textContent = '…'
+	}
+	try {
+		return await work()
+	} finally {
+		if (button) {
+			button.disabled = false
+			if (label !== null) button.textContent = label
+		}
+	}
+}
+
+function button(label, className, onClick) {
+	const node = el('button', className, label)
+	node.type = 'button'
+	if (onClick) node.addEventListener('click', onClick)
+	return node
+}
+
+/* ---------------- oturum ---------------- */
 
 function showGate() {
 	if (gate) gate.hidden = false
@@ -165,14 +284,13 @@ function showGate() {
 }
 
 function renderSideUser(viewer) {
-	const sideUser = document.getElementById('sideUser')
+	const sideUser = $('sideUser')
 	const name = viewer.globalName || viewer.username
-	const nameNode = document.getElementById('sideName')
-	if (nameNode) nameNode.textContent = name
+	if ($('sideName')) $('sideName').textContent = name
 	if (sideUser) sideUser.hidden = false
 
-	const avatar = document.getElementById('sideAvatar')
-	const initial = document.getElementById('sideInitial')
+	const avatar = $('sideAvatar')
+	const initial = $('sideInitial')
 	const showFallback = () => {
 		if (avatar) {
 			avatar.hidden = true
@@ -183,7 +301,6 @@ function renderSideUser(viewer) {
 			initial.hidden = false
 		}
 	}
-
 	if (avatar && viewer.avatarUrl) {
 		avatar.onerror = showFallback
 		if (initial) initial.hidden = true
@@ -194,36 +311,43 @@ function renderSideUser(viewer) {
 	}
 }
 
+function parseHash() {
+	const raw = window.location.hash.replace('#', '')
+	const [view, query] = raw.split('?')
+	const params = new URLSearchParams(query || '')
+	return { view: view || 'overview', id: params.get('id') || null }
+}
+
 async function boot() {
 	let viewer
 	try {
-		viewer = await loadViewer()
+		viewer = await api('/api/me').then((data) => data.user)
 	} catch {
 		showGate()
 		return
 	}
-
 	if (!viewer?.admin) {
 		showGate()
 		return
 	}
-
 	if (gate) gate.hidden = true
 	if (panel) panel.hidden = false
 	if (adminStatus) adminStatus.hidden = false
 
 	renderSideUser(viewer)
-	const initial = window.location.hash.replace('#', '')
-	await switchView(titles[initial] ? initial : 'overview')
+	const initial = parseHash()
+	await switchView(titles[initial.view] ? initial.view : 'overview', initial.id)
 }
 
-async function switchView(view) {
+async function switchView(view, param = null) {
 	currentView = view
-	if (window.location.hash !== `#${view}`) {
-		window.history.replaceState(null, '', `#${view}`)
-	}
+	if (view === 'user') currentUserId = param || currentUserId
+
+	const hash = view === 'user' && currentUserId ? `#user?id=${currentUserId}` : `#${view}`
+	if (window.location.hash !== hash) window.history.replaceState(null, '', hash)
+
 	for (const tab of document.querySelectorAll('.admin-nav-item')) {
-		const active = tab.dataset.view === view
+		const active = tab.dataset.view === view || (view === 'user' && tab.dataset.view === 'users')
 		tab.classList.toggle('is-current', active)
 		tab.setAttribute('aria-current', active ? 'page' : 'false')
 	}
@@ -237,23 +361,30 @@ async function switchView(view) {
 
 	try {
 		if (view === 'overview') await loadOverview()
-		if (view === 'users') await loadUsers()
-		if (view === 'discord') await loadDiscord()
+		if (view === 'users') await loadUsers($('userQuery')?.value || '')
+		if (view === 'user') await loadUserDetail(currentUserId)
+		if (view === 'vip') await loadVip()
+		if (view === 'membership') await loadMembership()
+		if (view === 'releases') await loadReleases()
+		if (view === 'queue') await loadQueue()
 		if (view === 'announcements') await loadAnnouncements()
+		if (view === 'discord') await loadDiscord()
 		if (view === 'capes') await loadCapes()
 		if (view === 'audit') await loadAudit()
+		if (view === 'health') await loadHealth()
 	} catch (error) {
 		if (error.status === 401 || error.status === 403) showGate()
 		else toast(error.message, true)
 	}
 }
 
+/* ---------------- genel bakış ---------------- */
+
 function statCard(icon, label, value, note) {
 	const card = el('div', 'stat')
-	const badge = el('span', 'stat-ico')
-	badge.appendChild(svgIcon(ICONS[icon] || ICONS.users))
-	card.appendChild(badge)
-
+	const badgeNode = el('span', 'stat-ico')
+	badgeNode.appendChild(svgIcon(ICONS[icon] || ICONS.users))
+	card.appendChild(badgeNode)
 	const body = el('div', 'stat-body')
 	body.appendChild(el('span', null, label))
 	body.appendChild(el('strong', null, String(value ?? 0)))
@@ -263,18 +394,16 @@ function statCard(icon, label, value, note) {
 }
 
 function renderChart(activity) {
-	if (!activityChart) return
-
+	const chart = $('activityChart')
+	if (!chart) return
 	const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
 	const counts = new Map(activity.map((item) => [item.month, item.count]))
 
-	// Son 12 ayı, veri olmayan aylar sıfırla birlikte göster.
 	const series = []
 	const cursor = new Date()
 	cursor.setUTCDate(1)
 	cursor.setUTCHours(0, 0, 0, 0)
 	cursor.setUTCMonth(cursor.getUTCMonth() - 11)
-
 	for (let i = 0; i < 12; i += 1) {
 		const key = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`
 		series.push({ month: key, label: months[cursor.getUTCMonth()], count: counts.get(key) ?? 0 })
@@ -282,8 +411,7 @@ function renderChart(activity) {
 	}
 
 	const peak = Math.max(...series.map((item) => item.count), 1)
-
-	activityChart.replaceChildren(
+	chart.replaceChildren(
 		...series.map((item) => {
 			const bar = el('span', 'admin-bar')
 			if (item.count === peak && peak > 1) bar.dataset.peak = '1'
@@ -299,25 +427,24 @@ function renderChart(activity) {
 }
 
 function renderFeed(feed) {
-	if (!activityFeed) return
+	const list = $('activityFeed')
+	const empty = $('feedEmpty')
+	if (!list) return
 	if (!feed.length) {
-		activityFeed.replaceChildren()
-		if (feedEmpty) feedEmpty.hidden = false
+		list.replaceChildren()
+		if (empty) empty.hidden = false
 		return
 	}
-	if (feedEmpty) feedEmpty.hidden = true
+	if (empty) empty.hidden = true
 
-	activityFeed.replaceChildren(
+	list.replaceChildren(
 		...feed.map((entry) => {
 			const item = el('li')
 			const [label] = ACTION_LABELS[entry.action] || [entry.action]
 			item.appendChild(el('span', 'feed-ico', label.slice(0, 2)))
-
 			const text = el('p')
-			text.appendChild(
-				el('strong', null, entry.actor_global_name || entry.actor_username || entry.actor_discord_id),
-			)
-			text.appendChild(document.createTextNode(` ${label.toLowerCase()}`))
+			text.appendChild(el('strong', null, entry.actor_global_name || entry.actor_username || entry.actor_discord_id))
+			text.appendChild(document.createTextNode(` ${(ACTION_LABELS[entry.action] || [null, label])[1]}`))
 			if (entry.target) text.appendChild(document.createTextNode(` · ${entry.target}`))
 			item.appendChild(text)
 			item.appendChild(el('time', null, relativeTime(entry.created_at)))
@@ -330,18 +457,36 @@ async function loadOverview() {
 	const data = await api('/api/admin?view=overview')
 	const stats = data.stats || {}
 
-	statGrid.replaceChildren(
+	$('statGrid').replaceChildren(
 		statCard('users', 'Toplam Kullanıcı', stats.users),
 		statCard('sessions', 'Aktif Oturum', stats.activeSessions),
+		statCard('tokens', 'Launcher Tokeni', stats.activeTokens),
 		statCard('newUsers', 'Bu Hafta Katılan', stats.newThisWeek),
-		statCard('capes', 'Pelerin', stats.capes),
-		statCard('announcements', 'Duyuru', stats.announcements, stats.banned ? `${stats.banned} yasaklı hesap` : ''),
+		statCard('queue', 'Kuyrukta Duyuru', stats.queue, stats.queue ? 'onay bekliyor' : 'boş'),
+		statCard('banned', 'Yasaklı', stats.banned),
 	)
+
+	const badgeNode = $('queueBadge')
+	if (badgeNode) {
+		badgeNode.textContent = String(stats.queue ?? 0)
+		badgeNode.hidden = !stats.queue
+	}
+
+	const health = data.health || {}
+	const lastOk = health.lastOk
+	const strip = $('overviewHealth')
+	if (strip) {
+		strip.replaceChildren(
+			healthPill('Bot tokeni', Boolean(health.bot), health.bot ? 'tanımlı' : 'eksik'),
+			healthPill('Sunucu ID', Boolean(health.guild), health.guild ? 'tanımlı' : 'eksik'),
+			healthPill('Son Discord sorgusu', Boolean(lastOk), lastOk ? relativeTime(lastOk.at) : 'kayıt yok'),
+		)
+	}
 
 	renderChart(data.activity || [])
 	renderFeed(data.feed || [])
 
-	recentRows.replaceChildren(
+	$('recentRows').replaceChildren(
 		...data.recent.map((user) => {
 			const row = el('tr')
 			const cell = el('td')
@@ -352,101 +497,943 @@ async function loadOverview() {
 			return row
 		}),
 	)
+	if (!data.recent.length) $('recentRows').appendChild(emptyRow(3))
+}
 
-	if (!data.recent.length) {
-		recentRows.appendChild(emptyRow(3))
-	}
+/* ---------------- kullanıcılar ---------------- */
+
+function membershipBadge(member) {
+	if (member === null || member === undefined) return badge('Bilinmiyor', 'muted')
+	if (member) return badge('Üye', 'ok')
+	return badge('Değil', 'banned')
+}
+
+function updateBulkBar() {
+	const bar = $('bulkBar')
+	const count = $('bulkCount')
+	if (count) count.textContent = `${bulkSelection.size} seçili`
+	if (bar) bar.hidden = bulkSelection.size === 0
+}
+
+function syncSelectAll() {
+	const all = $('selectAllUsers')
+	if (!all) return
+	const boxes = [...$('userRows').querySelectorAll('input[type="checkbox"]')]
+	all.checked = boxes.length > 0 && boxes.every((box) => box.checked)
+	all.indeterminate = !all.checked && boxes.some((box) => box.checked)
 }
 
 async function loadUsers(query = '') {
 	const suffix = query ? `&q=${encodeURIComponent(query)}` : ''
 	const data = await api(`/api/admin?view=users${suffix}`)
 
-	userRows.replaceChildren(
+	bulkSelection = new Set()
+	updateBulkBar()
+
+	$('userRows').replaceChildren(
 		...data.users.map((user) => {
-			const row = el('tr')
+			const row = el('tr', 'is-clickable')
+
+			const checkCell = el('td', 'col-check')
+			const check = el('input')
+			check.type = 'checkbox'
+			check.dataset.id = user.id
+			check.setAttribute('aria-label', `${user.globalName || user.username} seç`)
+			check.addEventListener('click', (event) => event.stopPropagation())
+			check.addEventListener('change', () => {
+				if (check.checked) bulkSelection.add(user.id)
+				else bulkSelection.delete(user.id)
+				updateBulkBar()
+				syncSelectAll()
+			})
+			checkCell.appendChild(check)
+			row.appendChild(checkCell)
+
 			const cell = el('td')
 			cell.appendChild(memberCell(user))
 			row.appendChild(cell)
-			row.appendChild(el('td', null, user.id))
 
-			const status = el('td')
-			status.appendChild(
-				el(
-					'span',
-					`badge ${user.banned ? 'badge--banned' : 'badge--ok'}`,
-					user.banned ? 'Yasaklı' : 'Aktif',
-				),
-			)
-			row.appendChild(status)
+			const statusCell = el('td')
+			statusCell.appendChild(user.banned ? badge('Yasaklı', 'banned') : badge('Aktif', 'ok'))
+			row.appendChild(statusCell)
+
+			row.appendChild(el('td', null, String(user.sessions ?? 0)))
+
+			const vipCell = el('td')
+			vipCell.appendChild(user.vip ? badge('VIP', 'vip') : el('span', null, '—'))
+			row.appendChild(vipCell)
+
+			const membership = el('td')
+			membership.appendChild(membershipBadge(user.member))
+			row.appendChild(membership)
 
 			const actions = el('td', 'col-actions')
 			const group = el('div', 'row-actions')
-
-			const banButton = el(
-				'button',
-				'admin-btn admin-btn--ghost admin-btn--tiny',
-				user.banned ? 'Yasağı kaldır' : 'Yasakla',
+			group.appendChild(
+				button('Detay', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					event.stopPropagation()
+					switchView('user', user.id)
+				}),
 			)
-			banButton.type = 'button'
-			banButton.addEventListener('click', () => toggleBan(user, banButton))
-			group.appendChild(banButton)
+			group.appendChild(
+				button(user.banned ? 'Yasağı kaldır' : 'Yasakla', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					event.stopPropagation()
+					toggleBan(user, event.currentTarget)
+				}),
+			)
+			group.appendChild(
+				button('Oturumları kes', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					event.stopPropagation()
+					killSessions(user, event.currentTarget)
+				}),
+			)
+			actions.appendChild(group)
+			row.appendChild(actions)
 
-			const killButton = el('button', 'admin-btn admin-btn--ghost admin-btn--tiny', 'Oturumları kes')
-			killButton.type = 'button'
-			killButton.addEventListener('click', () => killSessions(user, killButton))
-			group.appendChild(killButton)
+			row.addEventListener('click', () => switchView('user', user.id))
+			return row
+		}),
+	)
 
+	if (!data.users.length) $('userRows').appendChild(emptyRow(7, 'Kullanıcı bulunamadı.'))
+	syncSelectAll()
+}
+
+async function toggleBan(user, btn) {
+	const reason = user.banned ? null : window.prompt('Yasak gerekçesi (opsiyonel):', '')
+	if (!user.banned && reason === null) return
+	await busy(btn, async () => {
+		try {
+			await post({ action: user.banned ? 'unban' : 'ban', discordId: user.id, reason })
+			toast(user.banned ? 'Yasak kaldırıldı.' : 'Kullanıcı yasaklandı.')
+			await loadUsers($('userQuery')?.value || '')
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+async function killSessions(user, btn) {
+	await busy(btn, async () => {
+		try {
+			await post({ action: 'kill-sessions', discordId: user.id })
+			toast('Oturumlar sonlandırıldı.')
+			await loadUsers($('userQuery')?.value || '')
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+async function runBulk(op, btn) {
+	if (!bulkSelection.size) return
+	const label = op === 'ban' ? 'yasaklamak' : op === 'unban' ? 'yasağını kaldırmak' : 'oturumlarını kesmek'
+	if (!window.confirm(`${bulkSelection.size} kullanıcıyı ${label} istediğine emin misin?`)) return
+
+	let reason = null
+	if (op === 'ban') {
+		reason = window.prompt('Toplu yasak gerekçesi (opsiyonel):', '')
+		if (reason === null) return
+	}
+
+	await busy(btn, async () => {
+		try {
+			const data = await post({ action: 'bulk', op, ids: [...bulkSelection], reason })
+			const extra = data.skipped?.length ? ` ${data.skipped.length} yönetici atlandı.` : ''
+			toast(`${data.affected} kullanıcı için işlem tamamlandı.${extra}`)
+			await loadUsers($('userQuery')?.value || '')
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- kullanıcı detayı ---------------- */
+
+async function loadUserDetail(id) {
+	const host = $('userDetail')
+	if (!host) return
+	if (!id) {
+		host.replaceChildren(el('p', 'admin-empty', 'Kullanıcı seçilmedi.'))
+		return
+	}
+
+	host.replaceChildren(el('p', 'admin-empty', 'Yükleniyor…'))
+	const data = await api(`/api/admin?view=user&id=${encodeURIComponent(id)}`)
+	const user = data.user
+
+	const header = el('div', 'admin-card user-detail-head')
+	const identity = el('div', 'user-detail-identity')
+	const avatarSlot = el('span', 'user-detail-avatar')
+	if (user.avatarUrl) {
+		const avatar = el('img')
+		avatar.alt = ''
+		avatar.src = user.avatarUrl
+		avatarSlot.appendChild(avatar)
+	} else {
+		avatarSlot.appendChild(el('span', 'member-avatar-fallback', initialFor(user.globalName || user.username)))
+	}
+	identity.appendChild(avatarSlot)
+
+	const identityText = el('div', 'user-detail-name')
+	identityText.appendChild(el('h2', null, user.globalName || user.username))
+	identityText.appendChild(el('p', null, `@${user.username} · ${user.id}`))
+	const badges = el('div', 'user-detail-badges')
+	badges.appendChild(user.banned ? badge('Yasaklı', 'banned') : badge('Aktif', 'ok'))
+	if (data.vip?.active) badges.appendChild(badge(`VIP${data.vip.lifetime ? ' · ömür boyu' : ''}`, 'vip'))
+	if (data.membership) {
+		badges.appendChild(data.membership.member ? badge('Discord üyesi', 'ok') : badge('Discord üyesi değil', 'banned'))
+	}
+	if (data.cape) badges.appendChild(badge(`Pelerin: ${data.cape.name}`, 'muted'))
+	if (data.link) badges.appendChild(badge(`Bağlı: ${data.link.blockiumId}`, 'muted'))
+	identityText.appendChild(badges)
+	identity.appendChild(identityText)
+	header.appendChild(identity)
+
+	const headActions = el('div', 'row-actions')
+	headActions.appendChild(
+		button(user.banned ? 'Yasağı kaldır' : 'Yasakla', 'admin-btn admin-btn--tiny', (event) =>
+			busy(event.currentTarget, async () => {
+				const reason = user.banned ? null : window.prompt('Yasak gerekçesi (opsiyonel):', '')
+				if (!user.banned && reason === null) return
+				try {
+					await post({ action: user.banned ? 'unban' : 'ban', discordId: user.id, reason })
+					toast('İşlem tamamlandı.')
+					await loadUserDetail(user.id)
+				} catch (error) {
+					toast(error.message, true)
+				}
+			}),
+		),
+	)
+	headActions.appendChild(
+		button('Oturumları kes', 'admin-btn admin-btn--tiny', (event) =>
+			busy(event.currentTarget, async () => {
+				try {
+					await post({ action: 'kill-sessions', discordId: user.id })
+					toast('Oturumlar kesildi.')
+					await loadUserDetail(user.id)
+				} catch (error) {
+					toast(error.message, true)
+				}
+			}),
+		),
+	)
+	headActions.appendChild(
+		button('Tokenleri sil', 'admin-btn admin-btn--tiny', (event) =>
+			busy(event.currentTarget, async () => {
+				if (!window.confirm('Bu kullanıcının tüm launcher tokenleri silinsin mi?')) return
+				try {
+					await post({ action: 'kill-user-tokens', discordId: user.id })
+					toast('Tokenler silindi.')
+					await loadUserDetail(user.id)
+				} catch (error) {
+					toast(error.message, true)
+				}
+			}),
+		),
+	)
+	header.appendChild(headActions)
+
+	const summary = detailCard('Özet')
+	summary.appendChild(
+		keyValue([
+			['Kayıt', formatDate(user.createdAt)],
+			['Son giriş', formatDate(user.lastLoginAt)],
+			['Aktif oturum', String(data.counts?.sessions ?? 0)],
+			['Aktif token', String(data.counts?.tokens ?? 0)],
+			['Pelerin', data.cape ? data.cape.name : 'Yok'],
+			['Yasak notu', user.banReason || '—'],
+		]),
+	)
+
+	const vipCard = detailCard('VIP', data.vip?.active ? (data.vip.lifetime ? 'Ömür boyu' : 'Süreli') : 'Aktif VIP yok')
+	if (data.vip?.active) {
+		vipCard.appendChild(
+			keyValue([
+				['Paket', data.vip.tier || 'vip'],
+				['Bitiş', data.vip.lifetime ? 'Ömür boyu' : formatDate(Math.floor((data.vip.expiresAt || 0) / 1000))],
+				['Veren', data.vip.grantedBy || '—'],
+				['Not', data.vip.reason || '—'],
+			]),
+		)
+	} else {
+		vipCard.appendChild(el('p', 'admin-empty', 'VIP vermek için VIP sekmesini kullan.'))
+	}
+
+	const membershipCard = detailCard(
+		'Discord üyeliği',
+		data.membership ? `Son kontrol: ${relativeTime(data.membership.checkedAt)}` : 'Hiç kontrol edilmedi',
+	)
+	if (data.membership) {
+		membershipCard.appendChild(
+			keyValue([
+				['Sunucuda', data.membership.member ? 'Evet' : 'Hayır'],
+				['Rol', data.membership.role ? 'Var' : 'Yok'],
+				['Beklemede', data.membership.pending ? 'Evet' : 'Hayır'],
+				['Önbellek', data.membership.stale ? 'Bayat' : 'Taze'],
+			]),
+		)
+	}
+	membershipCard.appendChild(
+		button('Discord’dan yenile', 'admin-btn admin-btn--tiny', (event) =>
+			busy(event.currentTarget, async () => {
+				try {
+					const result = await post({ action: 'refresh-membership', discordId: user.id })
+					toast(result.status?.member ? 'Sunucuda üye.' : 'Sunucuda üye değil.')
+					await loadUserDetail(user.id)
+				} catch (error) {
+					toast(error.message, true)
+				}
+			}),
+		),
+	)
+
+	const grid = el('div', 'admin-detail-grid')
+	grid.append(summary, vipCard, membershipCard)
+
+	const sessionsCard = detailCard('Oturumlar', `${data.sessions.length} kayıt`)
+	sessionsCard.appendChild(
+		simpleTable(
+			['Oluşturma', 'Bitiş', 'Ülke', 'Tarayıcı'],
+			data.sessions.map((session) => [
+				formatDate(session.createdAt),
+				session.active ? formatDate(session.expiresAt) : 'Süresi doldu',
+				session.country || '—',
+				session.userAgent || '—',
+			]),
+		),
+	)
+
+	const tokensCard = detailCard('Launcher tokenleri', `${data.tokens.length} kayıt`)
+	tokensCard.appendChild(
+		simpleTable(
+			['Oluşturma', 'Bitiş', 'Son kullanım'],
+			data.tokens.map((token) => [
+				formatDate(token.createdAt),
+				token.active ? formatDate(token.expiresAt) : 'Süresi doldu',
+				token.lastUsedAt ? relativeTime(token.lastUsedAt) : 'Hiç',
+			]),
+		),
+	)
+
+	const historyCard = detailCard('Denetim geçmişi', `${data.history.length} kayıt`)
+	historyCard.appendChild(
+		simpleTable(
+			['Tarih', 'Yönetici', 'Eylem', 'Not'],
+			data.history.map((entry) => [
+				formatDate(entry.created_at),
+				entry.actor_discord_id,
+				(ACTION_LABELS[entry.action] || [entry.action])[0],
+				entry.detail || '—',
+			]),
+		),
+	)
+
+	host.replaceChildren(header, grid, sessionsCard, tokensCard, historyCard)
+}
+
+/* ---------------- VIP ---------------- */
+
+async function loadVip() {
+	const data = await api('/api/admin?view=vip')
+	const rows = $('vipRows')
+	if (!rows) return
+
+	if ($('vipCount')) $('vipCount').textContent = `${data.entries.length} kayıt`
+	if ($('vipRoleChip')) {
+		$('vipRoleChip').textContent = data.roles?.vipRoleId ? `VIP rolü: ${data.roles.vipRoleId}` : 'VIP rolü ayarlanmadı'
+	}
+
+	rows.replaceChildren(
+		...data.entries.map((entry) => {
+			const row = el('tr')
+			const userCell = el('td')
+			userCell.appendChild(
+				memberCell({ globalName: entry.globalName, username: entry.username, avatarUrl: entry.avatarUrl }),
+			)
+			userCell.appendChild(el('small', 'cell-sub', entry.userId))
+			row.appendChild(userCell)
+
+			const state = el('td')
+			if (entry.expired) state.appendChild(badge('Süresi doldu', 'muted'))
+			else if (!entry.active) state.appendChild(badge('Pasif', 'muted'))
+			else state.appendChild(badge(entry.lifetime ? 'Ömür boyu' : 'Aktif', 'vip'))
+			row.appendChild(state)
+
+			row.appendChild(el('td', null, entry.lifetime ? '∞' : `${entry.remainingDays} gün`))
+
+			const granted = el('td')
+			granted.appendChild(el('span', null, formatDay(entry.startedAt)))
+			granted.appendChild(el('small', 'cell-sub', entry.grantedBy || '—'))
+			row.appendChild(granted)
+
+			const actions = el('td', 'col-actions')
+			const group = el('div', 'row-actions')
+			group.appendChild(
+				button('Rolü ver', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'vip-discord-role', discordId: entry.userId, mode: 'add' })
+							toast('Discord rolü verildi.')
+						} catch (error) {
+							toast(error.message, true)
+						}
+					}),
+				),
+			)
+			group.appendChild(
+				button('Kaldır', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm('VIP kaldırılsın mı? Discord rolü de alınır.')) return
+					busy(event.currentTarget, async () => {
+						try {
+							const result = await post({ action: 'vip-remove', discordId: entry.userId })
+							toast(result.discord === 'ok' ? 'VIP kaldırıldı, rol alındı.' : 'VIP kaldırıldı.')
+							await loadVip()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
 			actions.appendChild(group)
 			row.appendChild(actions)
 			return row
 		}),
 	)
 
-	if (!data.users.length) userRows.appendChild(emptyRow(4))
 }
 
-async function toggleBan(user, button) {
-	const reason = user.banned ? null : window.prompt('Yasak gerekçesi (opsiyonel):', '')
-	if (!user.banned && reason === null) return
+async function grantVip(event) {
+	event.preventDefault()
+	const btn = event.target.querySelector('button[type="submit"]')
+	const body = {
+		action: 'vip-grant',
+		discordId: $('vipUser').value.trim(),
+		lifetime: $('vipLifetime').checked,
+		days: Number($('vipDays').value) || 30,
+		tier: $('vipTier').value.trim() || 'vip',
+		reason: $('vipReason').value.trim(),
+	}
 
-	button.disabled = true
-	try {
-		await api('/api/admin', {
-			method: 'POST',
-			body: JSON.stringify({
-				action: user.banned ? 'unban' : 'ban',
-				discordId: user.id,
-				reason,
+	await busy(btn, async () => {
+		try {
+			const result = await post(body)
+			if (result.discord === 'ok') toast('VIP verildi, Discord rolü eklendi.')
+			else if (result.discord === 'not_configured') toast('VIP verildi. Bot tokeni tanımlı olmadığı için rol eklenmedi.', true)
+			else if (result.discord === 'role_missing') toast('VIP verildi. VIP rolü ayarlanmadığı için Discord atlandı.')
+			else toast(`VIP verildi ama rol eklenemedi: ${result.discord}`, true)
+			$('vipUser').value = ''
+			$('vipReason').value = ''
+			await loadVip()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- üyelik kapısı ---------------- */
+
+async function loadMembership() {
+	const data = await api('/api/admin?view=membership')
+	const rows = $('membershipRows')
+	if (!rows) return
+
+	const stuck = data.rows.filter((row) => !row.member).length
+	const stale = data.rows.filter((row) => row.stale).length
+	if ($('membershipHint')) {
+		$('membershipHint').textContent = `Önbellek ${Math.round(data.staleSeconds / 60)} dakikada bir tazelenir. ${stuck} kişi sunucuda değil.`
+	}
+	if ($('membershipSummary')) {
+		$('membershipSummary').replaceChildren(
+			healthPill('Sunucuda olmayan', stuck === 0, `${stuck} / ${data.rows.length}`),
+			healthPill('Bayat önbellek', stale === 0, `${stale} kayıt`),
+			healthPill('Hiç kontrol edilmedi', data.unchecked.length === 0, `${data.unchecked.length} hesap`),
+		)
+	}
+
+	rows.replaceChildren(
+		...data.rows.map((row) => {
+			const tr = el('tr')
+			const cell = el('td')
+			cell.appendChild(memberCell(row))
+			cell.appendChild(el('small', 'cell-sub', row.id))
+			tr.appendChild(cell)
+
+			const status = el('td')
+			if (row.member) status.appendChild(badge('Üye', 'ok'))
+			else if (row.pending) status.appendChild(badge('Beklemede', 'muted'))
+			else if (row.reason === 'not_member') status.appendChild(badge('Sunucuda değil', 'banned'))
+			else status.appendChild(badge('Hata', 'banned'))
+			tr.appendChild(status)
+
+			tr.appendChild(el('td', null, row.role ? 'Var' : 'Yok'))
+
+			const checked = el('td')
+			checked.appendChild(el('span', null, relativeTime(row.checkedAt)))
+			if (row.stale) checked.appendChild(el('small', 'cell-sub', 'bayat'))
+			tr.appendChild(checked)
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Yenile', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+					busy(event.currentTarget, async () => {
+						try {
+							const result = await post({ action: 'refresh-membership', discordId: row.id })
+							toast(result.status?.member ? 'Sunucuda üye.' : 'Sunucuda üye değil.')
+							await loadMembership()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					}),
+				),
+			)
+			tr.appendChild(actions)
+			return tr
+		}),
+	)
+
+	if (!data.rows.length) rows.appendChild(emptyRow(5, 'Kayıt yok.'))
+
+	const uncheckedRows = $('uncheckedRows')
+	if (uncheckedRows) {
+		uncheckedRows.replaceChildren(
+			...data.unchecked.map((row) => {
+				const tr = el('tr')
+				const cell = el('td')
+				cell.appendChild(memberCell(row))
+				tr.appendChild(cell)
+				tr.appendChild(el('td', null, formatDate(row.lastLoginAt)))
+				const actions = el('td', 'col-actions')
+				actions.appendChild(
+					button('Kontrol et', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								const result = await post({ action: 'refresh-membership', discordId: row.id })
+								toast(result.status?.member ? 'Sunucuda üye.' : 'Sunucuda üye değil.')
+								await loadMembership()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+				tr.appendChild(actions)
+				return tr
 			}),
-		})
-		toast(user.banned ? 'Yasak kaldırıldı.' : 'Kullanıcı yasaklandı.')
-		await loadUsers(document.getElementById('userQuery')?.value || '')
-	} catch (error) {
-		toast(error.message, true)
-	} finally {
-		button.disabled = false
+		)
+		if (!data.unchecked.length) uncheckedRows.appendChild(emptyRow(3, 'Kayıt yok.'))
 	}
 }
 
-async function killSessions(user, button) {
-	button.disabled = true
+/* ---------------- sürümler ---------------- */
+
+function splitLines(value) {
+	return String(value || '')
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter(Boolean)
+}
+
+async function loadReleases() {
+	const data = await api('/api/admin?view=releases')
+	const list = $('releaseList')
+	if (!list) return
+
+	if ($('releaseCount')) $('releaseCount').textContent = `${data.releases.length} sürüm`
+
+	list.replaceChildren(
+		...data.releases.map((release) => {
+			const item = el('article', 'release-item')
+			const head = el('div', 'release-head')
+			const title = el('div', 'release-title')
+			title.appendChild(el('strong', null, `v${release.version}`))
+			title.appendChild(release.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			title.appendChild(el('span', 'release-date', formatDay(release.releasedAt)))
+			head.appendChild(title)
+
+			const actions = el('div', 'row-actions')
+			if (release.published) {
+				actions.appendChild(
+					button('Taslağa al', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'unpublish-release', version: release.version })
+								toast('Taslağa alındı.')
+								await loadReleases()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+			} else {
+				actions.appendChild(
+					button('Yayınla', 'admin-btn admin-btn--primary admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'publish-release', version: release.version })
+								toast('Sürüm yayınlandı.')
+								await loadReleases()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+			}
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', () => startEditRelease(release)),
+			)
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`v${release.version} silinsin mi?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'delete-release', version: release.version })
+							toast('Sürüm silindi.')
+							await loadReleases()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			head.appendChild(actions)
+			item.appendChild(head)
+
+			const meta = el('p', 'release-meta')
+			const link = el('a', null, release.downloadUrl)
+			link.href = release.downloadUrl
+			link.target = '_blank'
+			link.rel = 'noopener noreferrer'
+			meta.appendChild(link)
+			item.appendChild(meta)
+
+			const facts = el('div', 'release-facts')
+			facts.appendChild(el('span', null, `Boyut: ${release.sizeBytes ? formatBytes(release.sizeBytes) : '—'}`))
+			facts.appendChild(
+				el('span', null, `SHA-256: ${release.sha256 ? `${release.sha256.slice(0, 12)}…` : '—'}`),
+			)
+			item.appendChild(facts)
+
+			if (release.notes.length) {
+				const notes = el('ul', 'release-notes')
+				for (const note of release.notes) notes.appendChild(el('li', null, note))
+				item.appendChild(notes)
+			}
+			if (release.added.length) item.appendChild(el('p', 'release-group', `Eklenenler: ${release.added.join(' · ')}`))
+			if (release.fixed.length) item.appendChild(el('p', 'release-group', `Düzeltmeler: ${release.fixed.join(' · ')}`))
+
+			return item
+		}),
+	)
+
+}
+
+function startEditRelease(release) {
+	releaseEditing = release.version
+	$('releaseFormTitle').textContent = `v${release.version} düzenleniyor`
+	$('releaseVersion').value = release.version
+	$('releaseVersion').readOnly = true
+	$('releaseUrl').value = release.downloadUrl
+	$('releaseSha').value = release.sha256 || ''
+	$('releaseSize').value = release.sizeBytes || ''
+	$('releaseNotes').value = release.notes.join('\n')
+	$('releaseAdded').value = release.added.join('\n')
+	$('releaseFixed').value = release.fixed.join('\n')
+	$('releasePublished').checked = release.published
+	$('releaseSubmit').textContent = 'Değişiklikleri kaydet'
+	$('releaseReset').hidden = false
+	$('releaseForm').scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function resetReleaseForm() {
+	releaseEditing = null
+	$('releaseFormTitle').textContent = 'Yeni sürüm'
+	$('releaseForm').reset()
+	$('releaseVersion').readOnly = false
+	$('releasePublished').checked = true
+	$('releaseSubmit').textContent = 'Sürümü kaydet'
+	$('releaseReset').hidden = true
+}
+
+async function saveRelease(event) {
+	event.preventDefault()
+	const btn = $('releaseSubmit')
+	const body = {
+		action: 'save-release',
+		edit: Boolean(releaseEditing),
+		version: $('releaseVersion').value.trim(),
+		downloadUrl: $('releaseUrl').value.trim(),
+		sha256: $('releaseSha').value.trim(),
+		sizeBytes: $('releaseSize').value,
+		notes: splitLines($('releaseNotes').value),
+		added: splitLines($('releaseAdded').value),
+		fixed: splitLines($('releaseFixed').value),
+		published: $('releasePublished').checked,
+	}
+
+	await busy(btn, async () => {
+		try {
+			const result = await post(body)
+			toast(result.published ? `v${result.version} yayında.` : `v${result.version} taslak olarak kaydedildi.`)
+			resetReleaseForm()
+			await loadReleases()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- duyuru kuyruğu ---------------- */
+
+function statusBadge(item) {
+	if (item.status === 'sent') return badge('Gönderildi', 'ok')
+	if (item.status === 'cancelled') return badge('İptal', 'muted')
+	if (item.status === 'approved') return badge('Onaylandı', 'vip')
+	return badge('Onay bekliyor', 'pending')
+}
+
+async function loadQueue() {
+	let data
 	try {
-		await api('/api/admin', {
-			method: 'POST',
-			body: JSON.stringify({ action: 'kill-sessions', discordId: user.id }),
-		})
-		toast('Oturumlar sonlandırıldı.')
+		data = await api('/api/admin?view=queue')
 	} catch (error) {
 		toast(error.message, true)
-	} finally {
-		button.disabled = false
+		return
 	}
+	const settings = await api('/api/admin?view=settings').catch(() => null)
+
+	if ($('queueChannel')) $('queueChannel').textContent = data.channelId ? `#${data.channelId}` : 'ayarlanmadı'
+
+	const pending = data.items.filter((item) => item.status === 'pending').length
+	if ($('queueCount')) $('queueCount').textContent = `${pending} onay bekliyor · ${data.items.length} kayıt`
+
+	const list = $('queueList')
+	if (!list) return
+
+	list.replaceChildren(
+		...data.items.map((item) => {
+			const card = el('article', `queue-item${item.status === 'sent' ? ' is-sent' : ''}`)
+			const head = el('div', 'queue-head')
+			const title = el('div', 'queue-title')
+			title.appendChild(el('strong', null, item.title))
+			title.appendChild(statusBadge(item))
+			head.appendChild(title)
+			head.appendChild(el('span', 'queue-date', formatDate(item.publishedAt)))
+			card.appendChild(head)
+
+			card.appendChild(el('p', 'queue-body', item.body))
+
+			const facts = el('div', 'release-facts')
+			facts.appendChild(el('span', null, `Tür: ${item.kind}`))
+			if (item.version) facts.appendChild(el('span', null, `Sürüm: ${item.version}`))
+			if (item.createdBy) facts.appendChild(el('span', null, `Oluşturan: ${item.createdBy}`))
+			if (item.sentAt) facts.appendChild(el('span', null, `Gönderildi: ${formatDate(item.sentAt)}`))
+			card.appendChild(facts)
+			if (item.error) card.appendChild(el('p', 'queue-error', `Hata: ${item.error}`))
+
+			const actions = el('div', 'row-actions queue-actions')
+
+			if (item.status === 'pending') {
+				actions.appendChild(
+					button('Onayla', 'admin-btn admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'queue-approve', id: item.id })
+								toast('Duyuru onaylandı.')
+								await loadQueue()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+			}
+
+			if (item.status === 'approved') {
+				actions.appendChild(
+					button('Discord’a gönder', 'admin-btn admin-btn--primary admin-btn--tiny', (event) => {
+						if (!window.confirm('Duyuru Discord kanalına gönderilsin mi?')) return
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'queue-send', id: item.id })
+								toast('Duyuru Discord’a gönderildi.')
+								await loadQueue()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						})
+					}),
+				)
+			}
+
+			if (item.status === 'pending' || item.status === 'approved') {
+				actions.appendChild(
+					button('İptal', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'queue-cancel', id: item.id })
+								toast('Duyuru iptal edildi.')
+								await loadQueue()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+			}
+
+			if (item.status !== 'sent') {
+				actions.appendChild(
+					button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+						if (!window.confirm('Taslak silinsin mi?')) return
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'queue-delete', id: item.id })
+								toast('Taslak silindi.')
+								await loadQueue()
+							} catch (error) {
+								toast(error.message, true)
+							}
+						})
+					}),
+				)
+			}
+
+			if (item.status === 'sent' && item.url) {
+				const link = el('a', 'admin-link', 'Bağlantıyı aç →')
+				link.href = item.url
+				link.target = '_blank'
+				link.rel = 'noopener noreferrer'
+				actions.appendChild(link)
+			}
+
+			card.appendChild(actions)
+			return card
+		}),
+	)
+
+
+	if (!data.items.length) list.appendChild(el('p', 'admin-empty', 'Kuyruk boş. Henüz taslak yok.'))
+
+	if ($('queueBadge')) {
+		$('queueBadge').textContent = String(pending)
+		$('queueBadge').hidden = pending === 0
+	}
+
+	if ($('announceChannelId') && !$('announceChannelId').value) {
+		$('announceChannelId').value = data.channelId || ''
+	}
+	if ($('vipRoleId') && !$('vipRoleId').value) {
+		$('vipRoleId').value = settings?.settings?.vipRoleId || ''
+	}
+}
+
+async function createQueueItem(event) {
+	event.preventDefault()
+	const btn = event.target.querySelector('button[type="submit"]')
+	const body = {
+		action: 'queue-create',
+		title: $('queueTitle').value.trim(),
+		body: $('queueBody').value.trim(),
+		kind: $('queueKind').value,
+		url: $('queueUrl').value.trim(),
+		version: $('queueVersion').value.trim(),
+	}
+	await busy(btn, async () => {
+		try {
+			await post(body)
+			toast('Taslak oluşturuldu. Onaylayınca Discord’a gönderilebilir.')
+			$('queueForm').reset()
+			await loadQueue()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+async function saveQueueSettings(event) {
+	event.preventDefault()
+	const btn = event.target.querySelector('button[type="submit"]')
+	const body = {
+		action: 'save-settings',
+		announceChannelId: $('announceChannelId').value.trim(),
+		vipRoleId: $('vipRoleId').value.trim(),
+	}
+	await busy(btn, async () => {
+		try {
+			await post(body)
+			toast('Discord ayarları kaydedildi.')
+			await loadQueue()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- site duyuruları ---------------- */
+
+async function loadAnnouncements() {
+	const data = await api('/api/admin?view=announcements')
+	if ($('announceCount')) $('announceCount').textContent = `${data.announcements.length} duyuru`
+
+	$('announceRows').replaceChildren(
+		...data.announcements.map((item) => {
+			const row = el('tr')
+			row.appendChild(el('td', null, item.title))
+			row.appendChild(el('td', null, formatDate(item.created_at)))
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'delete-announcement', id: item.id })
+							toast('Duyuru silindi.')
+							await loadAnnouncements()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					}),
+				),
+			)
+			row.appendChild(actions)
+			return row
+		}),
+	)
+	if (!data.announcements.length) $('announceRows').appendChild(emptyRow(3))
+}
+
+async function createAnnouncement(event) {
+	event.preventDefault()
+	const btn = event.target.querySelector('button[type="submit"]')
+	const title = $('announceTitle')
+	const body = $('announceBody')
+	await busy(btn, async () => {
+		try {
+			await post({ action: 'announce', title: title.value, body: body.value })
+			title.value = ''
+			body.value = ''
+			toast('Duyuru yayınlandı.')
+			await loadAnnouncements()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- discord üyeleri ---------------- */
+
+function memberAvatar(member) {
+	if (!member.avatar) return null
+	const animated = member.avatar.startsWith('a_')
+	return `https://cdn.discordapp.com/avatars/${member.id}/${member.avatar}.${animated ? 'gif' : 'png'}?size=64`
 }
 
 async function loadDiscord() {
 	const data = await api('/api/admin?view=discord')
-
 	if (discordHint) {
 		if (!data.configured) {
 			discordHint.textContent =
@@ -469,62 +1456,16 @@ async function loadDiscord() {
 			return row
 		}),
 	)
-
 	if (!(data.members || []).length) memberRows.appendChild(emptyRow(3))
 }
 
-function memberAvatar(member) {
-	if (!member.avatar) return null
-	const animated = member.avatar.startsWith('a_')
-	return `https://cdn.discordapp.com/avatars/${member.id}/${member.avatar}.${animated ? 'gif' : 'png'}?size=64`
-}
-
-async function loadAnnouncements() {
-	const data = await api('/api/admin?view=announcements')
-
-	const count = document.getElementById('announceCount')
-	if (count) count.textContent = `${data.announcements.length} duyuru`
-
-	announceRows.replaceChildren(
-		...data.announcements.map((item) => {
-			const row = el('tr')
-			row.appendChild(el('td', null, item.title))
-			row.appendChild(el('td', null, formatDate(item.created_at)))
-
-			const actions = el('td', 'col-actions')
-			const remove = el('button', 'admin-btn admin-btn--ghost admin-btn--tiny', 'Sil')
-			remove.type = 'button'
-			remove.addEventListener('click', async () => {
-				remove.disabled = true
-				try {
-					await api('/api/admin', {
-						method: 'POST',
-						body: JSON.stringify({ action: 'delete-announcement', id: item.id }),
-					})
-					toast('Duyuru silindi.')
-					await loadAnnouncements()
-				} catch (error) {
-					toast(error.message, true)
-					remove.disabled = false
-				}
-			})
-			actions.appendChild(remove)
-			row.appendChild(actions)
-			return row
-		}),
-	)
-
-	if (!data.announcements.length) announceRows.appendChild(emptyRow(3))
-}
+/* ---------------- pelerinler ---------------- */
 
 async function loadCapes() {
 	const data = await api('/api/admin?view=capes')
-	const grid = document.getElementById('capeAdminGrid')
-	const empty = document.getElementById('capeAdminEmpty')
-	const count = document.getElementById('capeCount')
+	const grid = $('capeAdminGrid')
 	if (!grid) return
-
-	if (count) count.textContent = `${data.capes.length} pelerin`
+	if ($('capeCount')) $('capeCount').textContent = `${data.capes.length} pelerin`
 
 	grid.replaceChildren(
 		...data.capes.map((cape) => {
@@ -543,25 +1484,20 @@ async function loadCapes() {
 			text.appendChild(el('strong', null, cape.name))
 			text.appendChild(el('small', null, ` · ${cape.equipped_count} kuşanma`))
 			info.appendChild(text)
-
-			const remove = el('button', 'admin-btn admin-btn--ghost admin-btn--tiny', 'Sil')
-			remove.type = 'button'
-			remove.addEventListener('click', async () => {
-				if (!window.confirm(`“${cape.name}” pelerini silinsin mi?`)) return
-				remove.disabled = true
-				try {
-					await api('/api/admin', {
-						method: 'POST',
-						body: JSON.stringify({ action: 'delete-cape', id: cape.id }),
+			info.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`“${cape.name}” pelerini silinsin mi?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'delete-cape', id: cape.id })
+							toast('Pelerin silindi.')
+							await loadCapes()
+						} catch (error) {
+							toast(error.message, true)
+						}
 					})
-					toast('Pelerin silindi.')
-					await loadCapes()
-				} catch (error) {
-					toast(error.message, true)
-					remove.disabled = false
-				}
-			})
-			info.appendChild(remove)
+				}),
+			)
 
 			item.appendChild(preview)
 			item.appendChild(info)
@@ -569,133 +1505,34 @@ async function loadCapes() {
 		}),
 	)
 
-	if (empty) empty.hidden = data.capes.length > 0
+	if ($('capeAdminEmpty')) $('capeAdminEmpty').hidden = data.capes.length > 0
 }
 
-async function loadAudit() {
-	const data = await api('/api/admin?view=audit')
-
-	auditRows.replaceChildren(
-		...data.entries.map((entry) => {
-			const row = el('tr')
-			row.appendChild(el('td', null, formatDate(entry.created_at)))
-			row.appendChild(el('td', null, entry.actor_discord_id))
-			const [label] = ACTION_LABELS[entry.action] || []
-			row.appendChild(el('td', null, label || entry.action))
-			row.appendChild(el('td', null, entry.target || '—'))
-			return row
-		}),
-	)
-
-	if (!data.entries.length) auditRows.appendChild(emptyRow(4))
-}
-
-function emptyRow(columns) {
-	const row = el('tr')
-	const cell = el('td', 'admin-empty', 'Kayıt yok.')
-	cell.colSpan = columns
-	row.appendChild(cell)
-	return row
-}
-
-for (const tab of document.querySelectorAll('.admin-nav-item')) {
-	tab.addEventListener('click', () => switchView(tab.dataset.view))
-}
-
-for (const link of document.querySelectorAll('[data-goto]')) {
-	link.addEventListener('click', () => switchView(link.dataset.goto))
-}
-
-document.getElementById('refresh')?.addEventListener('click', () => switchView(currentView))
-
-document.getElementById('userSearch')?.addEventListener('submit', async (event) => {
+async function uploadCape(event) {
 	event.preventDefault()
-	try {
-		await loadUsers(document.getElementById('userQuery')?.value || '')
-	} catch (error) {
-		toast(error.message, true)
-	}
-})
+	const btn = event.target.querySelector('button[type="submit"]')
+	const name = $('capeName')
+	const file = $('capeFile')?.files?.[0]
 
-document.getElementById('announceForm')?.addEventListener('submit', async (event) => {
-	event.preventDefault()
-	const title = document.getElementById('announceTitle')
-	const body = document.getElementById('announceBody')
-	const button = event.target.querySelector('button[type="submit"]')
-	button.disabled = true
-	try {
-		await api('/api/admin', {
-			method: 'POST',
-			body: JSON.stringify({ action: 'announce', title: title.value, body: body.value }),
-		})
-		title.value = ''
-		body.value = ''
-		toast('Duyuru yayınlandı.')
-		await loadAnnouncements()
-	} catch (error) {
-		toast(error.message, true)
-	} finally {
-		button.disabled = false
-	}
-})
+	if (!file) return toast('Bir PNG seç.', true)
+	if (!file.type.includes('png')) return toast('Dosya PNG olmalı.', true)
+	if (file.size > 256 * 1024) return toast('PNG 256 KB üstüne çıkamaz.', true)
 
-const capeFileInput = document.getElementById('capeFile')
-const capeUploadPreview = document.getElementById('capeUploadPreview')
-const capeUploadImage = document.getElementById('capeUploadImage')
-
-capeFileInput?.addEventListener('change', () => {
-	const file = capeFileInput.files?.[0]
-	if (!file) {
-		if (capeUploadPreview) capeUploadPreview.hidden = true
-		if (capeUploadImage) capeUploadImage.removeAttribute('src')
-		return
-	}
-	const reader = new FileReader()
-	reader.onload = () => {
-		if (capeUploadImage) capeUploadImage.src = String(reader.result)
-		if (capeUploadPreview) capeUploadPreview.hidden = false
-	}
-	reader.readAsDataURL(file)
-})
-
-document.getElementById('capeForm')?.addEventListener('submit', async (event) => {
-	event.preventDefault()
-	const name = document.getElementById('capeName')
-	const file = capeFileInput?.files?.[0]
-	const button = event.target.querySelector('button[type="submit"]')
-
-	if (!file) {
-		toast('Bir PNG seç.', true)
-		return
-	}
-	if (!file.type.includes('png')) {
-		toast('Dosya PNG olmalı.', true)
-		return
-	}
-	if (file.size > 256 * 1024) {
-		toast('PNG 256 KB üstüne çıkamaz.', true)
-		return
-	}
-
-	button.disabled = true
-	try {
-		const texture = await readAsDataUrl(file)
-		await api('/api/admin', {
-			method: 'POST',
-			body: JSON.stringify({ action: 'add-cape', name: name.value, texture }),
-		})
-		name.value = ''
-		capeFileInput.value = ''
-		if (capeUploadPreview) capeUploadPreview.hidden = true
-		if (capeUploadImage) capeUploadImage.removeAttribute('src')
-		toast('Pelerin eklendi.')
-		await loadCapes()
-	} catch (error) {
-		toast(error.message, true)
-	} finally {
-		button.disabled = false
-	}
-})
+	await busy(btn, async () => {
+		try {
+			const texture = await readAsDataUrl(file)
+			await post({ action: 'add-cape', name: name.value, texture })
+			name.value = ''
+			$('capeFile').value = ''
+			$('capeUploadPreview').hidden = true
+			$('capeUploadImage').removeAttribute('src')
+			toast('Pelerin eklendi.')
+			await loadCapes()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
 
 function readAsDataUrl(file) {
 	return new Promise((resolve, reject) => {
@@ -706,4 +1543,231 @@ function readAsDataUrl(file) {
 	})
 }
 
+/* ---------------- denetim ---------------- */
+
+function dateToSeconds(value, endOfDay = false) {
+	if (!value) return null
+	const date = new Date(`${value}T${endOfDay ? '23:59:59' : '00:00:00'}`)
+	return Number.isNaN(date.getTime()) ? null : Math.floor(date.getTime() / 1000)
+}
+
+function auditQuery() {
+	const params = new URLSearchParams({ view: 'audit' })
+	const actor = $('auditActor')?.value.trim()
+	const action = $('auditAction')?.value
+	const target = $('auditTarget')?.value.trim()
+	const from = dateToSeconds($('auditFrom')?.value)
+	const to = dateToSeconds($('auditTo')?.value, true)
+
+	if (actor) params.set('actor', actor)
+	if (action) params.set('action', action)
+	if (target) params.set('target', target)
+	if (from) params.set('from', String(from))
+	if (to) params.set('to', String(to))
+	return `/api/admin?${params.toString()}`
+}
+
+async function loadAudit() {
+	const data = await api(auditQuery())
+
+	const select = $('auditAction')
+	if (select && select.options.length <= 1 && data.actions?.length) {
+		for (const action of data.actions) {
+			const option = el('option', null, (ACTION_LABELS[action] || [action])[0])
+			option.value = action
+			select.appendChild(option)
+		}
+		if (data.filters?.action) select.value = data.filters.action
+	}
+
+	if ($('auditCount')) $('auditCount').textContent = `${data.entries.length} kayıt · yönetici işlemleri`
+
+	$('auditRows').replaceChildren(
+		...data.entries.map((entry) => {
+			const row = el('tr')
+			row.appendChild(el('td', null, formatDate(entry.created_at)))
+			const actor = el('td')
+			actor.appendChild(el('span', null, entry.actor_global_name || entry.actor_username || entry.actor_discord_id))
+			actor.appendChild(el('small', 'cell-sub', entry.actor_discord_id))
+			row.appendChild(actor)
+			row.appendChild(el('td', null, (ACTION_LABELS[entry.action] || [entry.action])[0]))
+			row.appendChild(el('td', null, entry.target || '—'))
+			row.appendChild(el('td', null, entry.detail || '—'))
+			return row
+		}),
+	)
+
+	if (!data.entries.length) $('auditRows').appendChild(emptyRow(5, 'Bu filtreye uyan kayıt yok.'))
+}
+
+async function resetAudit() {
+	for (const id of ['auditActor', 'auditTarget', 'auditFrom', 'auditTo']) {
+		if ($(id)) $(id).value = ''
+	}
+	if ($('auditAction')) $('auditAction').value = ''
+	await loadAudit()
+}
+
+/* ---------------- sağlık ---------------- */
+
+function checkCard(title, check) {
+	const card = el('article', `health-card${check?.ok ? ' is-ok' : ' is-bad'}`)
+	const head = el('div', 'health-card-head')
+	head.appendChild(el('i'))
+	head.appendChild(el('strong', null, title))
+	card.appendChild(head)
+	card.appendChild(el('p', null, check?.message || 'Kontrol edilmedi.'))
+	if (check?.detail) {
+		const facts = el('div', 'health-card-facts')
+		for (const [key, value] of Object.entries(check.detail)) {
+			if (value === null || value === undefined) continue
+			facts.appendChild(el('span', null, `${key}: ${value}`))
+		}
+		card.appendChild(facts)
+	}
+	return card
+}
+
+async function loadHealth() {
+	const data = await api('/api/admin?view=health')
+	const checks = data.checks || {}
+
+	$('healthGrid').replaceChildren(
+		checkCard('Bot tokeni', checks.token),
+		checkCard('Sunucu', checks.guild),
+		checkCard('Üye rolü', checks.memberRole),
+		checkCard('VIP rolü', checks.vipRole),
+		checkCard('Duyuru kanalı', checks.channel),
+	)
+
+	const stats = data.stats || {}
+	$('healthStats').replaceChildren(
+		healthPill('Veritabanı', true, `${formatBytes(stats.estimatedBytes)} içerik`),
+		healthPill('Aktif oturum', true, `${stats.active_sessions ?? 0}`),
+		healthPill('Launcher tokeni', true, `${stats.active_tokens ?? 0}`),
+		healthPill('Kullanıcı', true, `${stats.users ?? 0}`),
+		healthPill('VIP', true, `${stats.vip_active ?? 0}`),
+		healthPill('Üyelik kaydı', (stats.membership_stale ?? 0) === 0, `${stats.membership_rows ?? 0} · ${stats.membership_stale ?? 0} bayat`),
+		healthPill('Kuyruk', (stats.queue_pending ?? 0) === 0, `${stats.queue_pending ?? 0} bekliyor`),
+	)
+
+	if ($('healthMeta')) {
+		$('healthMeta').textContent = data.lastOk
+			? `Son başarılı Discord sorgusu: ${formatDate(data.lastOk.at)} (${data.lastOk.label || '—'})`
+			: 'Henüz başarılı Discord sorgusu kaydedilmedi.'
+	}
+
+	$('healthConfig').replaceChildren(
+		checkCard('Sunucu ID', { ok: Boolean(data.config?.guildId), message: data.config?.guildId || 'tanımlı değil' }),
+		checkCard('Üye rolü ID', {
+			ok: Boolean(data.config?.memberRoleId),
+			message: data.config?.memberRoleId || 'tanımlı değil',
+		}),
+		checkCard('VIP rolü ID', { ok: Boolean(data.config?.vipRoleId), message: data.config?.vipRoleId || 'ayarlanmadı' }),
+		checkCard('Duyuru kanalı ID', {
+			ok: Boolean(data.config?.announceChannelId),
+			message: data.config?.announceChannelId || 'ayarlanmadı',
+		}),
+	)
+}
+
+/* ---------------- olaylar ---------------- */
+
+for (const tab of document.querySelectorAll('.admin-nav-item')) {
+	tab.addEventListener('click', () => switchView(tab.dataset.view))
+}
+for (const link of document.querySelectorAll('[data-goto]')) {
+	link.addEventListener('click', () => switchView(link.dataset.goto))
+}
+$('refresh')?.addEventListener('click', () => switchView(currentView))
+
+$('userSearch')?.addEventListener('submit', async (event) => {
+	event.preventDefault()
+	try {
+		await loadUsers($('userQuery')?.value || '')
+	} catch (error) {
+		toast(error.message, true)
+	}
+})
+
+$('selectAllUsers')?.addEventListener('change', (event) => {
+	for (const box of $('userRows').querySelectorAll('input[type="checkbox"]')) {
+		box.checked = event.target.checked
+		if (box.checked) bulkSelection.add(box.dataset.id)
+		else bulkSelection.delete(box.dataset.id)
+	}
+	updateBulkBar()
+})
+
+$('bulkBan')?.addEventListener('click', (event) => runBulk('ban', event.currentTarget))
+$('bulkUnban')?.addEventListener('click', (event) => runBulk('unban', event.currentTarget))
+$('bulkSessions')?.addEventListener('click', (event) => runBulk('kill-sessions', event.currentTarget))
+$('bulkClear')?.addEventListener('click', () => {
+	bulkSelection = new Set()
+	for (const box of $('userRows').querySelectorAll('input[type="checkbox"]')) box.checked = false
+	updateBulkBar()
+	syncSelectAll()
+})
+
+$('vipForm')?.addEventListener('submit', grantVip)
+$('vipLifetime')?.addEventListener('change', (event) => {
+	$('vipDays').disabled = event.target.checked
+})
+
+$('refreshMembership')?.addEventListener('click', (event) =>
+	busy(event.currentTarget, async () => {
+		try {
+			const result = await post({ action: 'refresh-membership' })
+			toast(`${result.updated} kayıt yenilendi.`)
+			await loadMembership()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	}),
+)
+
+$('releaseForm')?.addEventListener('submit', saveRelease)
+$('releaseReset')?.addEventListener('click', resetReleaseForm)
+
+$('queueForm')?.addEventListener('submit', createQueueItem)
+$('queueSettingsForm')?.addEventListener('submit', saveQueueSettings)
+$('queueSettingsToggle')?.addEventListener('click', () => {
+	const form = $('queueSettingsForm')
+	if (form) form.hidden = !form.hidden
+})
+$('queueReload')?.addEventListener('click', () => loadQueue())
+
+$('announceForm')?.addEventListener('submit', createAnnouncement)
+$('auditFilters')?.addEventListener('submit', async (event) => {
+	event.preventDefault()
+	try {
+		await loadAudit()
+	} catch (error) {
+		toast(error.message, true)
+	}
+})
+$('auditReset')?.addEventListener('click', resetAudit)
+
+$('healthReload')?.addEventListener('click', () => loadHealth())
+
+$('capeFile')?.addEventListener('change', () => {
+	const file = $('capeFile').files?.[0]
+	if (!file) {
+		$('capeUploadPreview').hidden = true
+		$('capeUploadImage').removeAttribute('src')
+		return
+	}
+	const reader = new FileReader()
+	reader.onload = () => {
+		$('capeUploadImage').src = String(reader.result)
+		$('capeUploadPreview').hidden = false
+	}
+	reader.readAsDataURL(file)
+})
+$('capeForm')?.addEventListener('submit', uploadCape)
+
 void boot()
+
+
+
+

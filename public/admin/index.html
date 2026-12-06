@@ -10,7 +10,7 @@
 		<link rel="icon" href="../assets/img/logo-64.png" type="image/png" />
 		<link rel="stylesheet" href="../assets/fonts/fonts.css?v=2" />
 		<link rel="stylesheet" href="../assets/css/style.css?v=3" />
-		<link rel="stylesheet" href="../assets/css/admin.css?v=4" />
+		<link rel="stylesheet" href="../assets/css/admin.css?v=5" />
 	</head>
 	<body class="admin-body">
 		<div class="admin-layout">
@@ -32,13 +32,30 @@
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 15c0-3 2.7-5 6-5s6 2 6 5z" /></svg>
 						Kullanıcılar
 					</button>
-					<button class="admin-nav-item" data-view="discord" type="button">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H6l-4 3z" /></svg>
-						Discord
+					<button class="admin-nav-item" data-view="vip" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 10 6l5 .5-4 3.2 1.2 5L8 11.9 3.8 14.7 5 9.7 1 6.5 6 6z" /></svg>
+						VIP
+					</button>
+					<button class="admin-nav-item" data-view="membership" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v10H2zM5 14h6v1.5H5z" /></svg>
+						Üyelik Kapısı
+					</button>
+					<button class="admin-nav-item" data-view="releases" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v8m0 0 3-3M8 9 5 6M2 11v3h12v-3" /></svg>
+						Sürümler
+					</button>
+					<button class="admin-nav-item" data-view="queue" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h9v2H2zM2 6h9v2H2zM2 10h6v2H2zM12 9l2 2 2-3" /></svg>
+						Duyuru Kuyruğu
+						<span class="admin-nav-badge" id="queueBadge" hidden></span>
 					</button>
 					<button class="admin-nav-item" data-view="announcements" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10v10l-5 2-5-2z" /></svg>
-						Duyurular
+						Site Duyuruları
+					</button>
+					<button class="admin-nav-item" data-view="discord" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H6l-4 3z" /></svg>
+						Discord
 					</button>
 					<button class="admin-nav-item" data-view="capes" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1h8v14l-4-3-4 3z" /></svg>
@@ -47,6 +64,10 @@
 					<button class="admin-nav-item" data-view="audit" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v2H2zM2 7h12v2H2zM2 12h8v2H2z" /></svg>
 						İşlem Geçmişi
+					</button>
+					<button class="admin-nav-item" data-view="health" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S1 9.6 1 5.4A3.4 3.4 0 0 1 8 3a3.4 3.4 0 0 1 7 2.4C15 9.6 8 14 8 14z" /></svg>
+						Sağlık
 					</button>
 				</nav>
 
@@ -88,8 +109,20 @@
 				</div>
 
 				<div id="panel" hidden>
+					<!-- ============ GENEL BAKIŞ ============ -->
 					<section class="admin-view" id="view-overview" data-view="overview">
 						<div class="admin-stat-grid" id="statGrid"></div>
+
+						<div class="admin-card" id="overviewHealthCard">
+							<div class="admin-card-head">
+								<div>
+									<h2>Sistem durumu</h2>
+									<p>Site, bot ve veritabanı tek bakışta</p>
+								</div>
+								<button class="admin-link" type="button" data-goto="health">Ayrıntılar →</button>
+							</div>
+							<div class="health-strip" id="overviewHealth"></div>
+						</div>
 
 						<div class="admin-split">
 							<div class="admin-card">
@@ -135,22 +168,42 @@
 						</div>
 					</section>
 
+					<!-- ============ KULLANICILAR ============ -->
 					<section class="admin-view" id="view-users" data-view="users" hidden>
 						<div class="admin-card">
 							<div class="admin-card-head">
 								<div>
 									<h2>Kullanıcı yönetimi</h2>
-									<p>Yasakla, yasağı kaldır veya oturumları sonlandır</p>
+									<p>Yasakla, yasağı kaldır veya oturumları sonlandır · satıra tıklayınca detay açılır</p>
 								</div>
 								<form class="admin-search" id="userSearch">
 									<input type="search" id="userQuery" placeholder="Kullanıcı adı veya Discord ID" autocomplete="off" />
 									<button class="admin-btn admin-btn--primary" type="submit">Ara</button>
 								</form>
 							</div>
+
+							<div class="admin-bulkbar" id="bulkBar" hidden>
+								<span id="bulkCount">0 seçili</span>
+								<div class="admin-bulkbar-actions">
+									<button class="admin-btn admin-btn--tiny" type="button" id="bulkUnban">Yasağı kaldır</button>
+									<button class="admin-btn admin-btn--tiny admin-btn--danger" type="button" id="bulkBan">Yasakla</button>
+									<button class="admin-btn admin-btn--tiny" type="button" id="bulkSessions">Oturumları kes</button>
+									<button class="admin-link" type="button" id="bulkClear">Seçimi temizle</button>
+								</div>
+							</div>
+
 							<div class="admin-table-wrap">
-								<table class="admin-table">
+								<table class="admin-table admin-table--select">
 									<thead>
-										<tr><th>Kullanıcı</th><th>Discord ID</th><th>Durum</th><th class="col-actions">İşlemler</th></tr>
+										<tr>
+											<th class="col-check"><input type="checkbox" id="selectAllUsers" aria-label="Tümünü seç" /></th>
+											<th>Kullanıcı</th>
+											<th>Durum</th>
+											<th>Oturum</th>
+											<th>VIP</th>
+											<th>Üyelik</th>
+											<th class="col-actions">İşlemler</th>
+										</tr>
 									</thead>
 									<tbody id="userRows"></tbody>
 								</table>
@@ -158,25 +211,229 @@
 						</div>
 					</section>
 
-					<section class="admin-view" id="view-discord" data-view="discord" hidden>
+					<!-- ============ KULLANICI DETAY ============ -->
+					<section class="admin-view" id="view-user" data-view="user" hidden>
+						<button class="admin-link admin-back" type="button" data-goto="users">← Kullanıcılara dön</button>
+						<div id="userDetail"><p class="admin-empty">Yükleniyor…</p></div>
+					</section>
+
+					<!-- ============ VIP ============ -->
+					<section class="admin-view" id="view-vip" data-view="vip" hidden>
 						<div class="admin-card">
 							<div class="admin-card-head">
 								<div>
-									<h2>Discord sunucusu</h2>
-									<p id="discordHint">Sunucu üyeleri bot üzerinden canlı çekilir.</p>
+									<h2>VIP ver</h2>
+									<p>Süre eklenir; mevcut bitişin üzerine yazılır. Discord rolü de verilir.</p>
 								</div>
+							</div>
+							<form class="admin-form admin-form--split" id="vipForm">
+								<div class="field">
+									<label for="vipUser">Discord ID veya kullanıcı adı</label>
+									<input type="text" id="vipUser" placeholder="123456789012345678" autocomplete="off" required />
+									<span class="field-hint">ID kesin sonuç verir; kullanıcı adı seçicide aranır.</span>
+								</div>
+								<div class="field">
+									<label for="vipDays">Süre (gün)</label>
+									<input type="number" id="vipDays" min="1" max="3650" value="30" />
+								</div>
+								<div class="field">
+									<label for="vipTier">Paket adı</label>
+									<input type="text" id="vipTier" maxlength="32" value="vip" />
+								</div>
+								<div class="field">
+									<label for="vipReason">Not</label>
+									<input type="text" id="vipReason" maxlength="300" placeholder="Örn. etkinlik ödülü" />
+								</div>
+								<label class="admin-check">
+									<input type="checkbox" id="vipLifetime" />
+									<span>Ömür boyu</span>
+								</label>
+								<button class="admin-btn admin-btn--primary" type="submit">VIP ver</button>
+							</form>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>VIP üyeleri</h2>
+									<p id="vipCount"></p>
+								</div>
+								<span class="admin-chip" id="vipRoleChip"></span>
 							</div>
 							<div class="admin-table-wrap">
 								<table class="admin-table">
 									<thead>
-										<tr><th>Üye</th><th>Discord ID</th><th>Katılım</th></tr>
+										<tr><th>Kullanıcı</th><th>Durum</th><th>Kalan</th><th>Verildi</th><th class="col-actions">İşlemler</th></tr>
 									</thead>
-									<tbody id="memberRows"></tbody>
+									<tbody id="vipRows"></tbody>
 								</table>
 							</div>
 						</div>
 					</section>
 
+					<!-- ============ ÜYELİK KAPISI ============ -->
+					<section class="admin-view" id="view-membership" data-view="membership" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Kapıda takılanlar</h2>
+									<p id="membershipHint">Önbellek 5 dakika tazelenir; bayat kayıtları buradan yenile.</p>
+								</div>
+								<button class="admin-btn admin-btn--primary" type="button" id="refreshMembership">Tümünü yenile</button>
+							</div>
+							<div class="health-strip" id="membershipSummary"></div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Kullanıcı</th><th>Durum</th><th>Rol</th><th>Son kontrol</th><th class="col-actions">İşlemler</th></tr>
+									</thead>
+									<tbody id="membershipRows"></tbody>
+								</table>
+							</div>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Hiç kontrol edilmemiş hesaplar</h2>
+									<p>Son 30 günde giriş yapmış ama kapıdan geçmemiş hesaplar</p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Kullanıcı</th><th>Son giriş</th><th class="col-actions"></th></tr>
+									</thead>
+									<tbody id="uncheckedRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ SÜRÜMLER ============ -->
+					<section class="admin-view" id="view-releases" data-view="releases" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2 id="releaseFormTitle">Yeni sürüm</h2>
+									<p>Launcher en yeni yayındaki sürümü D1'den okur.</p>
+								</div>
+								<button class="admin-link" type="button" id="releaseReset" hidden>Yeni kayda dön</button>
+							</div>
+							<form class="admin-form admin-form--split" id="releaseForm">
+								<div class="field">
+									<label for="releaseVersion">Sürüm</label>
+									<input type="text" id="releaseVersion" placeholder="1.4.0" maxlength="32" required />
+								</div>
+								<div class="field">
+									<label for="releaseUrl">İndirme linki</label>
+									<input type="url" id="releaseUrl" placeholder="https://…/BlockiumLauncher-1.4.0.exe" required />
+								</div>
+								<div class="field">
+									<label for="releaseSha">SHA-256</label>
+									<input type="text" id="releaseSha" placeholder="64 karakter (opsiyonel)" maxlength="64" />
+								</div>
+								<div class="field">
+									<label for="releaseSize">Boyut (bayt)</label>
+									<input type="number" id="releaseSize" min="0" placeholder="Örn. 52428800" />
+								</div>
+								<div class="field field--wide">
+									<label for="releaseNotes">Değişiklik notları</label>
+									<textarea id="releaseNotes" rows="4" placeholder="Her satır bir madde"></textarea>
+								</div>
+								<div class="field field--wide">
+									<label for="releaseAdded">Eklenenler</label>
+									<textarea id="releaseAdded" rows="3" placeholder="Her satır bir madde (opsiyonel)"></textarea>
+								</div>
+								<div class="field field--wide">
+									<label for="releaseFixed">Düzeltmeler</label>
+									<textarea id="releaseFixed" rows="3" placeholder="Her satır bir madde (opsiyonel)"></textarea>
+								</div>
+								<label class="admin-check">
+									<input type="checkbox" id="releasePublished" checked />
+									<span>Yayında</span>
+								</label>
+								<button class="admin-btn admin-btn--primary" type="submit" id="releaseSubmit">Sürümü kaydet</button>
+							</form>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Sürüm listesi</h2>
+									<p id="releaseCount"></p>
+								</div>
+							</div>
+							<div class="release-list" id="releaseList"></div>
+						</div>
+					</section>
+
+					<!-- ============ DUYURU KUYRUĞU ============ -->
+					<section class="admin-view" id="view-queue" data-view="queue" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Duyuru taslağı</h2>
+									<p>Onaylayana kadar Discord'a gitmez. Kanal: <span id="queueChannel">ayarlanmadı</span></p>
+								</div>
+								<button class="admin-link" type="button" id="queueSettingsToggle">Kanal / rol ayarları</button>
+							</div>
+
+							<form class="admin-form" id="queueSettingsForm" hidden>
+								<div class="field">
+									<label for="announceChannelId">Duyuru kanalı ID</label>
+									<input type="text" id="announceChannelId" placeholder="123456789012345678" />
+								</div>
+								<div class="field">
+									<label for="vipRoleId">VIP rolü ID</label>
+									<input type="text" id="vipRoleId" placeholder="123456789012345678" />
+								</div>
+								<button class="admin-btn admin-btn--ghost" type="submit">Ayarları kaydet</button>
+							</form>
+
+							<form class="admin-form admin-form--split" id="queueForm">
+								<div class="field">
+									<label for="queueTitle">Başlık</label>
+									<input type="text" id="queueTitle" maxlength="200" required />
+								</div>
+								<div class="field">
+									<label for="queueKind">Tür</label>
+									<select id="queueKind">
+										<option value="news">Haber</option>
+										<option value="update">Güncelleme</option>
+										<option value="maintenance">Bakım</option>
+										<option value="event">Etkinlik</option>
+									</select>
+								</div>
+								<div class="field field--wide">
+									<label for="queueBody">Metin</label>
+									<textarea id="queueBody" rows="4" maxlength="3000" required></textarea>
+								</div>
+								<div class="field">
+									<label for="queueUrl">Bağlantı (opsiyonel)</label>
+									<input type="url" id="queueUrl" placeholder="https://…" />
+								</div>
+								<div class="field">
+									<label for="queueVersion">Sürüm etiketi (opsiyonel)</label>
+									<input type="text" id="queueVersion" maxlength="32" placeholder="1.4.0" />
+								</div>
+								<button class="admin-btn admin-btn--primary" type="submit">Taslak oluştur</button>
+							</form>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Kuyruk</h2>
+									<p id="queueCount"></p>
+								</div>
+								<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="queueReload">Yenile</button>
+							</div>
+							<div class="queue-list" id="queueList"></div>
+						</div>
+					</section>
+
+					<!-- ============ SİTE DUYURULARI ============ -->
 					<section class="admin-view" id="view-announcements" data-view="announcements" hidden>
 						<div class="admin-card">
 							<div class="admin-card-head">
@@ -216,6 +473,27 @@
 						</div>
 					</section>
 
+					<!-- ============ DISCORD ============ -->
+					<section class="admin-view" id="view-discord" data-view="discord" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Discord sunucusu</h2>
+									<p id="discordHint">Sunucu üyeleri bot üzerinden canlı çekilir.</p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Üye</th><th>Discord ID</th><th>Katılım</th></tr>
+									</thead>
+									<tbody id="memberRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ PELERİNLER ============ -->
 					<section class="admin-view" id="view-capes" data-view="capes" hidden>
 						<div class="admin-card">
 							<div class="admin-card-head">
@@ -254,28 +532,80 @@
 						</div>
 					</section>
 
+					<!-- ============ İŞLEM GEÇMİŞİ ============ -->
 					<section class="admin-view" id="view-audit" data-view="audit" hidden>
 						<div class="admin-card">
 							<div class="admin-card-head">
 								<div>
 									<h2>İşlem geçmişi</h2>
-									<p>Yönetici işlemlerinin denetim kaydı</p>
+									<p id="auditCount">Yönetici işlemlerinin denetim kaydı</p>
 								</div>
 							</div>
+							<form class="admin-filters" id="auditFilters">
+								<div class="field">
+									<label for="auditActor">Yönetici (Discord ID)</label>
+									<input type="text" id="auditActor" inputmode="numeric" placeholder="123456789012345678" />
+								</div>
+								<div class="field">
+									<label for="auditAction">Eylem</label>
+									<select id="auditAction"><option value="">Tümü</option></select>
+								</div>
+								<div class="field">
+									<label for="auditTarget">Hedef</label>
+									<input type="text" id="auditTarget" placeholder="Discord ID veya sürüm" />
+								</div>
+								<div class="field">
+									<label for="auditFrom">Başlangıç</label>
+									<input type="date" id="auditFrom" />
+								</div>
+								<div class="field">
+									<label for="auditTo">Bitiş</label>
+									<input type="date" id="auditTo" />
+								</div>
+								<div class="admin-filters-actions">
+									<button class="admin-btn admin-btn--primary" type="submit">Filtrele</button>
+									<button class="admin-btn admin-btn--ghost" type="button" id="auditReset">Sıfırla</button>
+								</div>
+							</form>
 							<div class="admin-table-wrap">
 								<table class="admin-table">
 									<thead>
-										<tr><th>Tarih</th><th>Yönetici</th><th>Eylem</th><th>Hedef</th></tr>
+										<tr><th>Tarih</th><th>Yönetici</th><th>Eylem</th><th>Hedef</th><th>Not</th></tr>
 									</thead>
 									<tbody id="auditRows"></tbody>
 								</table>
 							</div>
 						</div>
 					</section>
+
+					<!-- ============ SAĞLIK ============ -->
+					<section class="admin-view" id="view-health" data-view="health" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Bağlantı kontrolleri</h2>
+									<p>Her kontrol Discord'a canlı istek atar; sonuç anlıktır.</p>
+								</div>
+								<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="healthReload">Yeniden dene</button>
+							</div>
+							<div class="health-grid" id="healthGrid"></div>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Veritabanı ve ölçümler</h2>
+									<p id="healthMeta"></p>
+								</div>
+							</div>
+							<div class="health-strip" id="healthStats"></div>
+							<div class="health-grid" id="healthConfig"></div>
+						</div>
+					</section>
 				</div>
 			</main>
 		</div>
 
-		<script src="../assets/js/admin.js?v=3"></script>
+		<script src="../assets/js/admin.js?v=4"></script>
 	</body>
 </html>

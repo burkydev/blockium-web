@@ -1,10 +1,34 @@
 import { currentUser, json, publicUser } from '../../_lib/index.js';
+import {
+	DISCORD_INVITE,
+	guildStatus,
+	isPlayAllowed,
+	membershipMessage,
+} from '../../_lib/discord.js';
 
 /**
  * Identity of whoever is calling. The launcher sends a bearer token, the site
  * sends its session cookie; `currentUser` accepts both.
+ *
+ * Membership is reported alongside so the launcher can show the join step
+ * without a second round trip.
  */
 export async function onRequestGet({ request, env }) {
 	const user = await currentUser(request, env);
-	return json({ user: publicUser(user) });
+	if (!user) return json({ user: null });
+
+	const membership = await guildStatus(env, user.discord_id);
+	const message = membershipMessage(membership);
+
+	return json({
+		user: publicUser(user),
+		membership: {
+			allowed: isPlayAllowed(membership),
+			member: Boolean(membership.member),
+			role: Boolean(membership.role),
+			reason: message.code,
+			message: message.message,
+			invite: DISCORD_INVITE,
+		},
+	});
 }

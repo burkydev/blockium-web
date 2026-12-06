@@ -177,7 +177,8 @@ export async function discordRequest(env, path, options = {}) {
 	const response = await fetch(`https://discord.com/api/v10${path}`, {
 		...options,
 		headers: {
-			authorization: `Bearer ${env.DISCORD_BOT_TOKEN}`,
+			// Bot tokenleri `Bot` öneki ister; `Bearer` OAuth2 kullanıcı tokeni içindir.
+			authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
 			'content-type': 'application/json',
 			...options.headers,
 		},
