@@ -1434,18 +1434,20 @@ function memberAvatar(member) {
 
 async function loadDiscord() {
 	const data = await api('/api/admin?view=discord')
-	if (discordHint) {
+	const hint = $('discordHint')
+	if (hint) {
 		if (!data.configured) {
-			discordHint.textContent =
+			hint.textContent =
 				'Discord bot bağlı değil. DISCORD_BOT_TOKEN ve DISCORD_GUILD_ID tanımlandığında üye listesi burada görünür.'
 		} else if (data.error) {
-			discordHint.textContent = `Discord hatası: ${data.error}`
+			hint.textContent = `Discord hatası: ${data.error}`
 		} else {
-			discordHint.textContent = `${data.guild.name} · ${data.guild.memberCount} üye`
+			hint.textContent = `${data.guild.name} · ${data.guild.memberCount} üye`
 		}
 	}
 
-	memberRows.replaceChildren(
+	const rows = $('memberRows')
+	rows.replaceChildren(
 		...(data.members || []).map((member) => {
 			const row = el('tr')
 			const cell = el('td')
@@ -1456,7 +1458,7 @@ async function loadDiscord() {
 			return row
 		}),
 	)
-	if (!(data.members || []).length) memberRows.appendChild(emptyRow(3))
+	if (!(data.members || []).length) rows.appendChild(emptyRow(3))
 }
 
 /* ---------------- pelerinler ---------------- */
