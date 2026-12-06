@@ -836,17 +836,28 @@ export async function onRequestPost({ request, env }) {
 		const fixed = lines(body.fixed, 30, 300);
 		const published = body.published ? 1 : 0;
 		const edit = Boolean(body.edit);
-		const releasedAt = intOrNull(body.releasedAt, 1) || nowSeconds();
+		const requestedRelease = intOrNull(body.releasedAt, 1);
 
 		if (!notes.length && !added.length && !fixed.length) {
 			return badRequest('En az bir değişiklik notu gir.');
 		}
 
+		// Düzenlemede yayın tarihi korunur: aksi halde launcher "en yeni sürüm"
+		// olarak yanlış kaydı seçer. Yalnızca açıkça gönderilirse güncellenir.
+		let releasedAt = requestedRelease;
 		if (edit) {
-			const exists = await env.DB.prepare('SELECT version FROM launcher_releases WHERE version = ?')
+			const existing = await env.DB.prepare(
+				'SELECT version, released_at, published FROM launcher_releases WHERE version = ?',
+			)
 				.bind(version)
 				.first();
-			if (!exists) return json({ error: 'Sürüm bulunamadı.' }, 404);
+			if (!existing) return json({ error: 'Sürüm bulunamadı.' }, 404);
+			releasedAt = requestedRelease ?? existing.released_at ?? nowSeconds();
+			// Taslak olarak kaydedilen eski bir sürüm yayına alınıyorsa tarihi
+			// bugüne çek; zaten yayındaysa dokunma.
+			if (published && !existing.published) releasedAt = requestedRelease ?? nowSeconds();
+		} else {
+			releasedAt = requestedRelease || nowSeconds();
 		}
 
 		const payload = [downloadUrl, sha256, sizeBytes, JSON.stringify(notes), JSON.stringify(added), JSON.stringify(fixed), published, releasedAt, version];
