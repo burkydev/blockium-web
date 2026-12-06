@@ -21,6 +21,8 @@ const titles = {
 	releases: ['Sürümler', 'Launcher sürümlerini yayınla veya taslakta tut.'],
 	queue: ['Duyuru Kuyruğu', 'Discord duyurularını onayla, gönder veya iptal et.'],
 	announcements: ['Site Duyuruları', 'Ana sayfada görünen duyurular.'],
+	news: ['Launcher Haberleri', "Launcher'ın sol panelinde görünen haberler."],
+	servers: ['Sunucular', "Launcher'daki \"Oynayabileceğin sunucular\" listesi."],
 	discord: ['Discord', 'Sunucu üyeleri, bot token üzerinden canlı çekilir.'],
 	capes: ['Skin & Pelerin', 'Kullanıcılara özel skin ve pelerinler ekle.'],
 	audit: ['İşlem Geçmişi', 'Kim, hangi eylemi, ne zaman yaptı.'],
@@ -48,6 +50,12 @@ const ACTION_LABELS = {
 	'bulk-kill-sessions': ['Toplu oturum kes', 'toplu oturum sonlandırma'],
 	announce: ['Duyuru', 'duyuru yayınlandı'],
 	'delete-announcement': ['Duyuru sil', 'duyuru silindi'],
+	'news-create': ['Haber ekle', 'launcher haberi eklendi'],
+	'news-update': ['Haber düzenle', 'launcher haberi güncellendi'],
+	'news-delete': ['Haber sil', 'launcher haberi silindi'],
+	'server-create': ['Sunucu ekle', 'launcher sunucusu eklendi'],
+	'server-update': ['Sunucu düzenle', 'launcher sunucusu güncellendi'],
+	'server-delete': ['Sunucu sil', 'launcher sunucusu silindi'],
 	'add-cape': ['Pelerin ekle', 'pelerin eklendi'],
 	'delete-cape': ['Pelerin sil', 'pelerin silindi'],
 	'release-create': ['Sürüm ekle', 'yeni sürüm eklendi'],
@@ -368,6 +376,8 @@ async function switchView(view, param = null) {
 		if (view === 'releases') await loadReleases()
 		if (view === 'queue') await loadQueue()
 		if (view === 'announcements') await loadAnnouncements()
+		if (view === 'news') await loadNews()
+		if (view === 'servers') await loadServers()
 		if (view === 'discord') await loadDiscord()
 		if (view === 'capes') await loadCapes()
 		if (view === 'audit') await loadAudit()
@@ -1424,6 +1434,197 @@ async function createAnnouncement(event) {
 	})
 }
 
+/* ---------------- launcher haberleri ---------------- */
+
+function resetNewsForm() {
+	$('newsId').value = ''
+	$('newsTitle').value = ''
+	$('newsBadge').value = ''
+	$('newsBody').value = ''
+	$('newsPublished').checked = true
+	$('newsFormTitle').textContent = 'Yeni haber'
+	$('newsCancel').hidden = true
+}
+
+function editNews(item) {
+	$('newsId').value = String(item.id)
+	$('newsTitle').value = item.title
+	$('newsBadge').value = item.badge || ''
+	$('newsBody').value = item.body
+	$('newsPublished').checked = item.published
+	$('newsFormTitle').textContent = 'Haberi düzenle'
+	$('newsCancel').hidden = false
+	$('newsTitle').focus()
+}
+
+async function loadNews() {
+	const data = await api('/api/admin?view=news')
+	if ($('newsCount')) $('newsCount').textContent = `${data.news.length} haber`
+
+	const rows = $('newsRows')
+	if (!rows) return
+	rows.replaceChildren(
+		...data.news.map((item) => {
+			const row = el('tr')
+			row.appendChild(el('td', null, item.title))
+			row.appendChild(el('td', null, item.badge || '—'))
+
+			const status = el('td')
+			status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			row.appendChild(status)
+			row.appendChild(el('td', null, formatDate(item.createdAt)))
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', () => editNews(item)),
+			)
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`"${item.title}" silinsin mi?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'delete-news', id: item.id })
+							toast('Haber silindi.')
+							if ($('newsId').value === String(item.id)) resetNewsForm()
+							await loadNews()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			row.appendChild(actions)
+			return row
+		}),
+	)
+	if (!data.news.length) rows.appendChild(emptyRow(5, 'Henüz haber yok.'))
+}
+
+async function saveNews(event) {
+	event.preventDefault()
+	const id = $('newsId').value
+	const btn = event.target.querySelector('button[type="submit"]')
+	await busy(btn, async () => {
+		try {
+			await post({
+				action: 'save-news',
+				id: id || undefined,
+				title: $('newsTitle').value,
+				body: $('newsBody').value,
+				badge: $('newsBadge').value,
+				published: $('newsPublished').checked,
+			})
+			toast(id ? 'Haber güncellendi.' : 'Haber eklendi.')
+			resetNewsForm()
+			await loadNews()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- launcher sunucuları ---------------- */
+
+function resetServerForm() {
+	$('serverId').value = ''
+	$('serverName').value = ''
+	$('serverAddress').value = ''
+	$('serverTag').value = ''
+	$('serverSort').value = '0'
+	$('serverIcon').value = ''
+	$('serverDescription').value = ''
+	$('serverPublished').checked = true
+	$('serverFormTitle').textContent = 'Yeni sunucu'
+	$('serverCancel').hidden = true
+}
+
+function editServer(item) {
+	$('serverId').value = String(item.id)
+	$('serverName').value = item.name
+	$('serverAddress').value = item.address
+	$('serverTag').value = item.tag || ''
+	$('serverSort').value = String(item.sortOrder ?? 0)
+	$('serverIcon').value = item.iconUrl || ''
+	$('serverDescription').value = item.description || ''
+	$('serverPublished').checked = item.published
+	$('serverFormTitle').textContent = 'Sunucuyu düzenle'
+	$('serverCancel').hidden = false
+	$('serverName').focus()
+}
+
+async function loadServers() {
+	const data = await api('/api/admin?view=servers')
+	if ($('serverCount')) $('serverCount').textContent = `${data.servers.length} sunucu`
+
+	const rows = $('serverRows')
+	if (!rows) return
+	rows.replaceChildren(
+		...data.servers.map((item) => {
+			const row = el('tr')
+			const nameCell = el('td')
+			const title = el('strong', null, item.name)
+			nameCell.appendChild(title)
+			if (item.tag) nameCell.appendChild(el('small', null, ` ${item.tag}`))
+			row.appendChild(nameCell)
+			row.appendChild(el('td', null, item.address))
+			row.appendChild(el('td', null, String(item.sortOrder ?? 0)))
+
+			const status = el('td')
+			status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			row.appendChild(status)
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', () => editServer(item)),
+			)
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`"${item.name}" silinsin mi?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'delete-server', id: item.id })
+							toast('Sunucu silindi.')
+							if ($('serverId').value === String(item.id)) resetServerForm()
+							await loadServers()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			row.appendChild(actions)
+			return row
+		}),
+	)
+	if (!data.servers.length) rows.appendChild(emptyRow(5, 'Henüz sunucu yok.'))
+}
+
+async function saveServer(event) {
+	event.preventDefault()
+	const id = $('serverId').value
+	const btn = event.target.querySelector('button[type="submit"]')
+	await busy(btn, async () => {
+		try {
+			await post({
+				action: 'save-server',
+				id: id || undefined,
+				name: $('serverName').value,
+				address: $('serverAddress').value,
+				tag: $('serverTag').value,
+				sortOrder: Number($('serverSort').value) || 0,
+				iconUrl: $('serverIcon').value,
+				description: $('serverDescription').value,
+				published: $('serverPublished').checked,
+			})
+			toast(id ? 'Sunucu güncellendi.' : 'Sunucu eklendi.')
+			resetServerForm()
+			await loadServers()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
 /* ---------------- discord üyeleri ---------------- */
 
 function memberAvatar(member) {
@@ -1740,6 +1941,11 @@ $('queueSettingsToggle')?.addEventListener('click', () => {
 $('queueReload')?.addEventListener('click', () => loadQueue())
 
 $('announceForm')?.addEventListener('submit', createAnnouncement)
+
+$('newsForm')?.addEventListener('submit', saveNews)
+$('newsCancel')?.addEventListener('click', resetNewsForm)
+$('serverForm')?.addEventListener('submit', saveServer)
+$('serverCancel')?.addEventListener('click', resetServerForm)
 $('auditFilters')?.addEventListener('submit', async (event) => {
 	event.preventDefault()
 	try {

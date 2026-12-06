@@ -270,3 +270,28 @@ if (finePointer && !reduceMotion) {
 		})
 	})
 }
+
+/* ---------- discord: davet sayıları ---------- */
+
+const discordStats = document.getElementById('discordStats')
+
+if (discordStats) {
+	const members = document.getElementById('discordMembers')
+	const online = document.getElementById('discordOnline')
+
+	const format = (value) => (typeof value === 'number' ? value.toLocaleString('tr-TR') : '—')
+
+	fetch('/api/discord/invite', { headers: { accept: 'application/json' } })
+		.then((response) => (response.ok ? response.json() : null))
+		.then((data) => {
+			if (!data || !data.configured || typeof data.memberCount !== 'number') return
+
+			members.textContent = format(data.memberCount)
+			online.textContent = format(data.onlineCount)
+			discordStats.hidden = false
+		})
+		.catch(() => {
+			// Sayılar gelmezse bölüm davet bağlantısıyla çalışmaya devam eder.
+		})
+}
+

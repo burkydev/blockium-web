@@ -53,6 +53,14 @@
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10v10l-5 2-5-2z" /></svg>
 						Site Duyuruları
 					</button>
+					<button class="admin-nav-item" data-view="news" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2zM4 5h8v1.5H4zM4 8h8v1.5H4zM4 11h5v1.5H4z" /></svg>
+						Launcher Haberleri
+					</button>
+					<button class="admin-nav-item" data-view="servers" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v4H2zM2 10h12v4H2zM4 3.5h.01M4 11.5h.01" /></svg>
+						Sunucular
+					</button>
 					<button class="admin-nav-item" data-view="discord" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H6l-4 3z" /></svg>
 						Discord
@@ -468,6 +476,131 @@
 										<tr><th>Başlık</th><th>Tarih</th><th class="col-actions"></th></tr>
 									</thead>
 									<tbody id="announceRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ LAUNCHER HABERLERİ ============ -->
+					<section class="admin-view" id="view-news" data-view="news" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2 id="newsFormTitle">Yeni haber</h2>
+									<p>Launcher'ın sol panelinde görünür. Yayındaki en yeni 6 haber listelenir.</p>
+								</div>
+								<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="newsCancel" hidden>
+									Düzenlemeyi bırak
+								</button>
+							</div>
+							<form class="admin-form" id="newsForm">
+								<input type="hidden" id="newsId" />
+								<div class="admin-form admin-form--split">
+									<div class="field">
+										<label for="newsTitle">Başlık</label>
+										<input type="text" id="newsTitle" maxlength="120" placeholder="Örn. Yeni pelerinler geldi" required />
+									</div>
+									<div class="field">
+										<label for="newsBadge">Etiket</label>
+										<input type="text" id="newsBadge" maxlength="40" placeholder="Örn. Güncelleme" />
+										<span class="field-hint">Boş bırakılırsa etiket gösterilmez.</span>
+									</div>
+								</div>
+								<div class="field">
+									<label for="newsBody">Metin</label>
+									<textarea id="newsBody" rows="4" maxlength="2000" placeholder="Haber metnini yaz…" required></textarea>
+								</div>
+								<label class="admin-check">
+									<input type="checkbox" id="newsPublished" checked />
+									<span>Yayında</span>
+								</label>
+								<button class="admin-btn admin-btn--primary" type="submit">Haber kaydet</button>
+							</form>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Launcher haberleri</h2>
+									<p id="newsCount"></p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Başlık</th><th>Etiket</th><th>Durum</th><th>Tarih</th><th class="col-actions"></th></tr>
+									</thead>
+									<tbody id="newsRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ SUNUCULAR ============ -->
+					<section class="admin-view" id="view-servers" data-view="servers" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2 id="serverFormTitle">Yeni sunucu</h2>
+									<p>Launcher'daki "Sunucular" sekmesinde görünür. Adres, örneğin <code>play.ornek.com</code>.</p>
+								</div>
+								<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="serverCancel" hidden>
+									Düzenlemeyi bırak
+								</button>
+							</div>
+							<form class="admin-form" id="serverForm">
+								<input type="hidden" id="serverId" />
+								<div class="admin-form admin-form--split">
+									<div class="field">
+										<label for="serverName">Ad</label>
+										<input type="text" id="serverName" maxlength="60" placeholder="Örn. Blockium Survival" required />
+									</div>
+									<div class="field">
+										<label for="serverAddress">Adres</label>
+										<input type="text" id="serverAddress" maxlength="200" placeholder="play.ornek.com" required />
+									</div>
+								</div>
+								<div class="admin-form admin-form--split">
+									<div class="field">
+										<label for="serverTag">Etiket</label>
+										<input type="text" id="serverTag" maxlength="40" placeholder="Örn. Survival" />
+									</div>
+									<div class="field">
+										<label for="serverSort">Sıra</label>
+										<input type="number" id="serverSort" min="0" max="9999" value="0" />
+										<span class="field-hint">Küçük sayı önce görünür.</span>
+									</div>
+								</div>
+								<div class="field">
+									<label for="serverIcon">Simge bağlantısı</label>
+									<input type="url" id="serverIcon" maxlength="500" placeholder="https://…/ikon.png" />
+									<span class="field-hint">Boş bırakılırsa sunucu adının baş harfi gösterilir.</span>
+								</div>
+								<div class="field">
+									<label for="serverDescription">Açıklama</label>
+									<textarea id="serverDescription" rows="3" maxlength="400" placeholder="Kısa açıklama…"></textarea>
+								</div>
+								<label class="admin-check">
+									<input type="checkbox" id="serverPublished" checked />
+									<span>Yayında</span>
+								</label>
+								<button class="admin-btn admin-btn--primary" type="submit">Sunucuyu kaydet</button>
+							</form>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Sunucular</h2>
+									<p id="serverCount"></p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Durum</th><th class="col-actions"></th></tr>
+									</thead>
+									<tbody id="serverRows"></tbody>
 								</table>
 							</div>
 						</div>

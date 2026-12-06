@@ -53,19 +53,21 @@ Anahtar tanımlı değilse uçlar `503 server_misconfigured`, yanlışsa
 `401 unauthorized` döner. Bot bu iki durumu birbirinden ayırt edip kullanıcıya
 doğru mesajı gösterir.
 
-Kurulum dosyası (`Blockium-Launcher-Setup-1.0.0.exe`) boyutu Cloudflare Pages'in
-25 MiB dosya limitini aştığı için repoda tutulmaz; GitHub Releases üzerinden
-yayınlanır ve sitedeki indirme butonu oraya bağlanır:
+Kurulum dosyası (`Blockium-Launcher-Setup.exe`) boyutu Cloudflare Pages'in
+25 MiB dosya limitini aştığı için bu repoda tutulmaz; GitHub Releases üzerinden
+yayınlanır ve sitedeki indirme butonu oraya bağlanır. Sürümler ayrı, herkese
+açık bir depoda durur — bu depo (site kaynak kodu) gizlidir:
 
 ```
-https://github.com/burkydev/blockium-web/releases/download/v1.0.0/Blockium-Launcher-Setup-1.0.0.exe
+https://github.com/burkydev/blockium-releases/releases/latest/download/Blockium-Launcher-Setup.exe
 ```
 
-Yeni sürüm çıkınca `gh release create v1.1.0 ...` ile yükle, `index.html`
-içindeki bağlantıyı güncelle **ve** sürümü D1'e yaz — bot `/version` komutunda
-sabit bağlantı değil, bu kaydı okur:
+Yeni sürüm çıkınca kurulum dosyasını sürüm deposuna yükle, `index.html`
+içindeki bağlantıyı **ve** D1 kaydını güncelle — bot `/version` komutunda
+sabit bağlantı değil, D1 kaydını okur:
 
 ```powershell
+gh release create v1.0.2 Blockium-Launcher-Setup.exe --repo burkydev/blockium-releases --title "Blockium Launcher 1.0.2"
 npx wrangler d1 execute blockium-db --remote --file seed-release.sql
 ```
 

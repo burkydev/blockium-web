@@ -103,6 +103,46 @@ export async function onRequestGet({ request, env }) {
 		return json({ view, announcements: results || [] });
 	}
 
+	if (view === 'news') {
+		const { results } = await env.DB.prepare(
+			`SELECT id, title, body, badge, published, created_by, created_at
+			 FROM launcher_news ORDER BY created_at DESC LIMIT 100`,
+		).all();
+		return json({
+			view,
+			news: (results || []).map((row) => ({
+				id: row.id,
+				title: row.title,
+				body: row.body,
+				badge: row.badge || null,
+				published: Boolean(row.published),
+				createdBy: row.created_by || null,
+				createdAt: row.created_at,
+			})),
+		});
+	}
+
+	if (view === 'servers') {
+		const { results } = await env.DB.prepare(
+			`SELECT id, name, address, description, icon_url, tag, sort_order, published, created_at
+			 FROM launcher_servers ORDER BY sort_order ASC, created_at DESC LIMIT 100`,
+		).all();
+		return json({
+			view,
+			servers: (results || []).map((row) => ({
+				id: row.id,
+				name: row.name,
+				address: row.address,
+				description: row.description || null,
+				iconUrl: row.icon_url || null,
+				tag: row.tag || null,
+				sortOrder: row.sort_order ?? 0,
+				published: Boolean(row.published),
+				createdAt: row.created_at,
+			})),
+		});
+	}
+
 	if (view === 'capes') {
 		const { results } = await env.DB.prepare(
 			`SELECT c.id, c.name, c.created_at,
@@ -766,6 +806,92 @@ export async function onRequestPost({ request, env }) {
 		if (!id) return badRequest('Geçersiz duyuru.');
 		await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(id).run();
 		await audit(env, actorId, 'delete-announcement', String(id));
+		return json({ ok: true });
+	}
+
+	/* --- launcher haberleri --- */
+
+	if (body.action === 'save-news') {
+		const id = intOrNull(body.id, 1);
+		const title = text(body.title, 120);
+		const message = text(body.body, 2000);
+		const badge = text(body.badge, 40) || null;
+		const published = body.published === false || body.published === 0 ? 0 : 1;
+		if (!title || !message) return badRequest('Başlık ve metin gerekli.');
+
+		if (id) {
+			await env.DB.prepare(
+				'UPDATE launcher_news SET title = ?, body = ?, badge = ?, published = ? WHERE id = ?',
+			)
+				.bind(title, message, badge, published, id)
+				.run();
+			await audit(env, actorId, 'news-update', title);
+		} else {
+			await env.DB.prepare(
+				`INSERT INTO launcher_news (title, body, badge, published, created_by, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?)`,
+			)
+				.bind(title, message, badge, published, actorId, nowSeconds())
+				.run();
+			await audit(env, actorId, 'news-create', title);
+		}
+
+		return json({ ok: true });
+	}
+
+	if (body.action === 'delete-news') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz haber.');
+		await env.DB.prepare('DELETE FROM launcher_news WHERE id = ?').bind(id).run();
+		await audit(env, actorId, 'news-delete', String(id));
+		return json({ ok: true });
+	}
+
+	/* --- launcher sunucuları --- */
+
+	if (body.action === 'save-server') {
+		const id = intOrNull(body.id, 1);
+		const name = text(body.name, 60);
+		const address = text(body.address, 200);
+		const description = text(body.description, 400) || null;
+		const iconUrl = text(body.iconUrl, 500) || null;
+		const tag = text(body.tag, 40) || null;
+		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
+		const published = body.published === false || body.published === 0 ? 0 : 1;
+		if (!name || !address) return badRequest('Sunucu adı ve adresi gerekli.');
+
+		if (iconUrl && !/^https?:\/\//i.test(iconUrl)) {
+			return badRequest('Simge bağlantısı http veya https ile başlamalı.');
+		}
+
+		if (id) {
+			await env.DB.prepare(
+				`UPDATE launcher_servers
+				 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?
+				 WHERE id = ?`,
+			)
+				.bind(name, address, description, iconUrl, tag, sortOrder, published, id)
+				.run();
+			await audit(env, actorId, 'server-update', name);
+		} else {
+			await env.DB.prepare(
+				`INSERT INTO launcher_servers
+				 (name, address, description, icon_url, tag, sort_order, published, created_by, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+				.bind(name, address, description, iconUrl, tag, sortOrder, published, actorId, nowSeconds())
+				.run();
+			await audit(env, actorId, 'server-create', name);
+		}
+
+		return json({ ok: true });
+	}
+
+	if (body.action === 'delete-server') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz sunucu.');
+		await env.DB.prepare('DELETE FROM launcher_servers WHERE id = ?').bind(id).run();
+		await audit(env, actorId, 'server-delete', String(id));
 		return json({ ok: true });
 	}
 

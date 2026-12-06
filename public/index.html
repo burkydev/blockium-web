@@ -17,7 +17,7 @@
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<link rel="icon" href="assets/img/logo-64.png" type="image/png" />
 		<link rel="stylesheet" href="assets/fonts/fonts.css?v=2" />
-		<link rel="stylesheet" href="assets/css/style.css?v=3" />
+		<link rel="stylesheet" href="assets/css/style.css?v=4" />
 		<link rel="stylesheet" href="assets/css/account.css?v=2" />
 		<link rel="stylesheet" href="assets/css/announcements.css?v=2" />
 	</head>
@@ -35,11 +35,12 @@
 					<a href="#ozellikler">Özellikler</a>
 					<a href="#ekranlar">Ekranlar</a>
 					<a href="#indir">İndir</a>
+					<a href="#discord">Discord</a>
 					<a href="#sss">SSS</a>
 				</nav>
 
 				<div class="topbar-actions">
-					<a class="btn btn--ghost" href="https://discord.gg/aCd65HjyZ" target="_blank" rel="noopener noreferrer">Discord</a>
+					<a class="btn btn--ghost" href="https://discord.gg/pzB6xfGWMA" target="_blank" rel="noopener noreferrer">Discord</a>
 					<a class="btn btn--primary" href="#indir">İndir</a>
 					<div class="account" id="account">
 						<a class="btn btn--ghost account-login" id="accountLogin" href="/api/auth/login"><span class="account-login-full">Discord ile giriş</span><span class="account-login-short">Giriş</span></a>
@@ -101,8 +102,8 @@
 						</div>
 
 						<dl class="specs">
-							<div><dt>Sürüm</dt><dd>1.0.0</dd></div>
-							<div><dt>Dosya</dt><dd>32,2 MB</dd></div>
+							<div><dt>Sürüm</dt><dd>1.0.1</dd></div>
+							<div><dt>Dosya</dt><dd>32,3 MB</dd></div>
 							<div><dt>Ücret</dt><dd>Yok</dd></div>
 						</dl>
 					</div>
@@ -298,10 +299,10 @@
 							<div class="file">
 								<span class="file-ext">EXE</span>
 								<div class="file-info">
-									<strong>Blockium-Launcher-Setup-1.0.0.exe</strong>
-									<span>32,2 MB · Windows 10 / 11 · 64 bit</span>
+									<strong>Blockium-Launcher-Setup.exe</strong>
+									<span>32,3 MB · Sürüm 1.0.1 · Windows 10 / 11 · 64 bit</span>
 								</div>
-								<a class="btn btn--primary" href="https://github.com/burkydev/blockium-web/releases/download/v1.0.0/Blockium-Launcher-Setup-1.0.0.exe" rel="noopener noreferrer">
+								<a class="btn btn--primary" href="https://github.com/burkydev/blockium-releases/releases/latest/download/Blockium-Launcher-Setup.exe" rel="noopener noreferrer">
 									<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v7h3l-4 4-4-4h3z" /><path d="M2 13h12v2H2z" /></svg>
 									İndir
 								</a>
@@ -315,9 +316,9 @@
 							<div class="hash">
 								<div class="hash-top">
 									<span>SHA-256</span>
-									<button class="hash-btn" type="button" id="copyHash" data-hash="a85a441471938fe1a782c81ed50105631637d99583c646924533e8e36c2ecf91">Kopyala</button>
+									<button class="hash-btn" type="button" id="copyHash" data-hash="f7b4ea1e44c35c85f644856b18d7f9bb7e291ec62df9ed70a51e38b498695534">Kopyala</button>
 								</div>
-								<code id="hashText">a85a441471938fe1a782c81ed50105631637d99583c646924533e8e36c2ecf91</code>
+								<code id="hashText">f7b4ea1e44c35c85f644856b18d7f9bb7e291ec62df9ed70a51e38b498695534</code>
 							</div>
 						</div>
 
@@ -338,6 +339,62 @@
 				</div>
 			</section>
 
+
+			<section class="band band--discord" id="discord">
+				<div class="wrap discord-inner">
+					<div class="discord-visual">
+						<div class="mascot-stage">
+							<span class="mascot-glow" aria-hidden="true"></span>
+							<span class="mascot-orbit" aria-hidden="true"></span>
+							<a
+								class="mascot-float"
+								href="https://discord.gg/pzB6xfGWMA"
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label="Blockium Discord sunucusuna katıl"
+							>
+								<img
+									class="mascot-img"
+									src="assets/img/mascot.webp"
+									alt="Blockium maskotu: küp kafalı, yaprak saçlı karakter"
+									width="480"
+									height="480"
+									draggable="false"
+									decoding="async"
+								/>
+							</a>
+							<span class="mascot-shadow" aria-hidden="true"></span>
+						</div>
+					</div>
+
+					<div class="discord-copy">
+						<span class="discord-eyebrow">Topluluk</span>
+						<h2>Sunucuya gel.</h2>
+						<p class="discord-lead">
+							Oyunu açmadan önce üyelik kontrol ediliyor, o yüzden Discord kapısı
+							burada başlıyor. Duyurular, modpack önerileri, skin paylaşımları ve
+							takıldığın yerde destek — hepsi tek sunucuda.
+						</p>
+
+						<ul class="discord-stats" id="discordStats" hidden>
+							<li><strong id="discordMembers">—</strong><span>üye</span></li>
+							<li><strong id="discordOnline">—</strong><span>çevrimiçi</span></li>
+						</ul>
+
+						<div class="discord-actions">
+							<a
+								class="btn btn--primary btn--big discord-join"
+								href="https://discord.gg/pzB6xfGWMA"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5h-2V5.4L6.7 10.7 5.3 9.3 10.6 4H9z" /><path d="M2 4h5v2H4v6h6V9h2v5H2z" /></svg>
+								Katıl
+							</a>
+						</div>
+					</div>
+				</div>
+			</section>
 
 			<section class="band" id="sss">
 				<div class="wrap sss">
@@ -435,7 +492,7 @@
 					<div>
 						<h3>Destek</h3>
 						<a href="#sss">SSS</a>
-						<a href="https://discord.gg/aCd65HjyZ" target="_blank" rel="noopener noreferrer">Discord</a>
+						<a href="#discord">Discord</a>
 					</div>
 					<div>
 						<h3>Yasal</h3>
@@ -447,7 +504,7 @@
 
 			<div class="wrap foot-bottom">
 				<span>© 2026 Blockium</span>
-				<span>v1.0.0 · 04.12.2026</span>
+				<span>v1.0.1 · 06.12.2026</span>
 			</div>
 		</footer>
 
@@ -457,7 +514,7 @@
 			<p id="lightboxName"></p>
 		</div>
 
-		<script src="assets/js/main.js" defer></script>
+		<script src="assets/js/main.js?v=2" defer></script>
 		<script src="assets/js/account.js" defer></script>
 		<script src="assets/js/announcements.js" defer></script>
 	</body>
