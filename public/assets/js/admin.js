@@ -1708,8 +1708,6 @@ function updateStage() {
 
 	const crop = capeState.crop
 
-	$('capeStageFrame').style.position = 'absolute'
-
 	if ($('capeCropReadout')) {
 		$('capeCropReadout').textContent =
 			`${capeState.width}×${capeState.height} doku · ${Math.round(crop.w)}×${Math.round(crop.h)} px bölge · ${crop.x.toFixed(1)}, ${crop.y.toFixed(1)}`
