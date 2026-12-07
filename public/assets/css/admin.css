@@ -940,24 +940,206 @@
 	font-size: 0.76rem;
 }
 
-/* Pelerin dokuları 64×32; görünen arka yüz x 12–22, y 1–17. */
+/* Pelerin dokuları herhangi bir boyutta olabilir; görünen arka yüz admin
+   panelinde seçilen kırpma çerçevesiyle 10:16 oranında gösterilir. */
 .cape-crop {
 	position: relative;
 	display: block;
 	width: 60px;
 	height: 96px;
+	aspect-ratio: 10 / 16;
 	overflow: hidden;
 	filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
 }
 
 .cape-crop img {
 	position: absolute;
-	top: -6px;
-	left: -72px;
-	width: 384px;
-	max-width: none;
-	height: auto;
 	image-rendering: pixelated;
+}
+
+/* ---------- pelerin hizalama düzenleyicisi ---------- */
+
+.cape-editor-body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.4rem;
+	align-items: flex-start;
+	margin-top: 0.4rem;
+}
+
+.cape-stage {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 202px;
+	height: 304px;
+	border: 1px solid rgba(90, 130, 200, 0.24);
+	border-radius: 14px;
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 12px 12px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 12px 12px,
+		rgba(8, 13, 26, 0.72);
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.cape-stage.is-dragging {
+	cursor: grabbing;
+}
+
+.cape-stage:focus-visible {
+	outline: 2px solid rgba(96, 165, 250, 0.7);
+	outline-offset: 2px;
+}
+
+.cape-stage-frame {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 170px;
+	height: 272px;
+	transform: translate(-50%, -50%);
+	overflow: hidden;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgba(255, 255, 255, 0.18),
+		0 18px 40px -18px rgba(0, 0, 0, 0.9);
+	pointer-events: none;
+}
+
+.cape-stage-frame img {
+	position: absolute;
+	max-width: none;
+	max-height: none;
+	image-rendering: pixelated;
+	pointer-events: none;
+}
+
+.cape-stage-hint {
+	position: absolute;
+	bottom: 0.5rem;
+	right: 0.7rem;
+	font-size: 0.7rem;
+	letter-spacing: 0.04em;
+	color: #6f7f9c;
+	pointer-events: none;
+}
+
+.cape-editor-side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	min-width: 13rem;
+	flex: 1 1 15rem;
+}
+
+.cape-live {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+.cape-live-label {
+	font-size: 0.76rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #7f8ead;
+}
+
+.cape-live-frame {
+	display: grid;
+	place-items: center;
+	padding: 0.55rem;
+	border: 1px solid rgba(90, 130, 200, 0.2);
+	border-radius: 12px;
+	background: rgba(10, 16, 30, 0.9);
+}
+
+.cape-live-crop {
+	position: relative;
+	width: 60px;
+	height: 96px;
+	aspect-ratio: 10 / 16;
+	overflow: hidden;
+	filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+
+.cape-live-crop img {
+	position: absolute;
+	max-width: none;
+	max-height: none;
+	image-rendering: pixelated;
+}
+
+.cape-adjust {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.cape-adjust input[type='range'] {
+	width: 100%;
+	accent-color: #3b82f6;
+}
+
+.cape-nudge {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.cape-nudge > div {
+	display: grid;
+	grid-template-columns: repeat(3, 1.9rem);
+	grid-template-areas:
+		'. up .'
+		'left down right';
+	gap: 0.25rem;
+}
+
+.cape-nudge-btn {
+	display: grid;
+	place-items: center;
+	width: 1.9rem;
+	height: 1.9rem;
+	padding: 0;
+	border: 1px solid rgba(120, 150, 200, 0.28);
+	border-radius: 7px;
+	background: rgba(37, 99, 235, 0.14);
+	color: #dbe9ff;
+	font-size: 0.9rem;
+	cursor: pointer;
+}
+
+.cape-nudge-btn:hover {
+	background: rgba(37, 99, 235, 0.26);
+}
+
+.cape-nudge-btn[data-nudge='up'] {
+	grid-area: up;
+}
+.cape-nudge-btn[data-nudge='left'] {
+	grid-area: left;
+}
+.cape-nudge-btn[data-nudge='down'] {
+	grid-area: down;
+}
+.cape-nudge-btn[data-nudge='right'] {
+	grid-area: right;
+}
+
+.cape-crop-readout {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.72rem;
+	color: #6f7f9c;
+}
+
+@media (max-width: 720px) {
+	.cape-stage {
+		width: 100%;
+	}
 }
 
 @media (max-width: 1040px) {

@@ -1664,6 +1664,274 @@ async function loadDiscord() {
 
 /* ---------------- pelerinler ---------------- */
 
+const capeState = {
+	texture: null,
+	width: 0,
+	height: 0,
+	crop: null,
+	editingId: null,
+}
+
+// Sahnede kırpma çerçevesinin kapladığı alan (CSS'teki .cape-stage-frame ile aynı).
+const STAGE_BOX = { width: 170, height: 272 }
+
+function renderCapePreview(container, cape) {
+	if (!container || !cape) return
+	container.replaceChildren()
+	const image = el('img')
+	image.alt = ''
+	image.src = cape.url
+	container.appendChild(image)
+	window.BlockiumCapes.applyToImage(image, cape)
+}
+
+function capeInput() {
+	return { width: capeState.width, height: capeState.height, crop: capeState.crop }
+}
+
+function updateLivePreview() {
+	if (!capeState.texture) return
+	const image = $('capeLiveImage')
+	image.src = capeState.texture
+	window.BlockiumCapes.applyToImage(image, capeInput())
+}
+
+function updateStage() {
+	if (!capeState.texture) return
+	const capes = window.BlockiumCapes
+	const input = capeInput()
+
+	const stageImage = $('capeStageImage')
+	stageImage.src = capeState.texture
+	capes.applyToImage(stageImage, input)
+	updateLivePreview()
+
+	const crop = capeState.crop
+
+	$('capeStageFrame').style.position = 'absolute'
+
+	if ($('capeCropReadout')) {
+		$('capeCropReadout').textContent =
+			`${capeState.width}×${capeState.height} doku · ${Math.round(crop.w)}×${Math.round(crop.h)} px bölge · ${crop.x.toFixed(1)}, ${crop.y.toFixed(1)}`
+	}
+	if ($('capeEditorMeta')) {
+		$('capeEditorMeta').textContent =
+			`${capeState.width}×${capeState.height} görsel · sürükle, tekerlekle yakınlaştır`
+	}
+
+	const zoom = $('capeZoom')
+	if (zoom) {
+		const max = capes.maxZoom(input)
+		zoom.max = String(Math.max(1.01, Math.min(max, 64)))
+		zoom.value = String(Math.min(Number(zoom.max), capes.zoomLevel(input)))
+		if ($('capeZoomValue')) {
+			$('capeZoomValue').textContent = `${Number(zoom.value).toFixed(1)}×`
+		}
+	}
+}
+
+function openCapeEditor({ name, texture, width, height, crop, id }) {
+	capeState.texture = texture
+	capeState.width = width
+	capeState.height = height
+	capeState.crop = crop
+	capeState.editingId = id ?? null
+
+	if (name !== undefined && $('capeName')) $('capeName').value = name
+
+	$('capeEditor').hidden = false
+	$('capeSaveButton').textContent = id ? 'Değişiklikleri kaydet' : 'Pelerini ekle'
+	updateStage()
+	$('capeEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+function closeCapeEditor() {
+	$('capeEditor').hidden = true
+	capeState.texture = null
+	capeState.width = 0
+	capeState.height = 0
+	capeState.crop = null
+	capeState.editingId = null
+	if ($('capeZoom')) $('capeZoom').value = '1'
+}
+
+async function pickCapeFile(file) {
+	if (!file) return
+	if (!String(file.type).includes('png')) return toast('Dosya PNG olmalı.', true)
+	if (file.size > 256 * 1024) return toast('PNG 256 KB üstüne çıkamaz.', true)
+
+	const dataUrl = await readAsDataUrl(file)
+	const image = await loadImage(dataUrl)
+	const width = image.naturalWidth || image.width
+	const height = image.naturalHeight || image.height
+	if (!width || !height) return toast('Görsel boyutu okunamadı.', true)
+
+	const capes = window.BlockiumCapes
+	openCapeEditor({
+		name: $('capeName').value,
+		texture: dataUrl,
+		width,
+		height,
+		crop: capes.defaultCrop(width, height),
+		id: null,
+	})
+}
+
+function loadImage(src) {
+	return new Promise((resolve, reject) => {
+		const image = new Image()
+		image.onload = () => resolve(image)
+		image.onerror = () => reject(new Error('Görsel açılamadı.'))
+		image.src = src
+	})
+}
+
+function readAsDataUrl(file) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader()
+		reader.onload = () => resolve(String(reader.result))
+		reader.onerror = () => reject(new Error('Dosya okunamadı.'))
+		reader.readAsDataURL(file)
+	})
+}
+
+async function saveCape() {
+	if (!capeState.texture || !capeState.crop) return toast('Önce bir görsel seç.', true)
+	const btn = $('capeSaveButton')
+	const name = $('capeName').value.trim()
+	if (!name) return toast('Pelerin adı gerekli.', true)
+
+	await busy(btn, async () => {
+		try {
+			if (capeState.editingId) {
+				await post({
+					action: 'update-cape',
+					id: capeState.editingId,
+					name,
+					...capeState.crop,
+				})
+				toast('Pelerin güncellendi.')
+			} else {
+				await post({
+					action: 'add-cape',
+					name,
+					texture: capeState.texture,
+					...capeState.crop,
+				})
+				toast('Pelerin eklendi.')
+			}
+			$('capeName').value = ''
+			$('capeFile').value = ''
+			closeCapeEditor()
+			await loadCapes()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+function bindCapeEditor() {
+	const stage = $('capeStage')
+	if (!stage) return
+	const capes = window.BlockiumCapes
+
+	let dragging = null
+
+	stage.addEventListener('pointerdown', (event) => {
+		if (!capeState.texture) return
+		event.preventDefault()
+		dragging = { x: event.clientX, y: event.clientY }
+		stage.setPointerCapture(event.pointerId)
+		stage.classList.add('is-dragging')
+	})
+
+	stage.addEventListener('pointermove', (event) => {
+		if (!dragging) return
+		const delta = { x: event.clientX - dragging.x, y: event.clientY - dragging.y }
+		if (!delta.x && !delta.y) return
+		dragging = { x: event.clientX, y: event.clientY }
+		capeState.crop = capes.panCrop(capeInput(), delta, STAGE_BOX)
+		updateStage()
+	})
+
+	function endDrag(event) {
+		if (!dragging) return
+		dragging = null
+		stage.classList.remove('is-dragging')
+		if (event && stage.hasPointerCapture && stage.hasPointerCapture(event.pointerId)) {
+			stage.releasePointerCapture(event.pointerId)
+		}
+	}
+
+	stage.addEventListener('pointerup', endDrag)
+	stage.addEventListener('pointercancel', endDrag)
+
+	stage.addEventListener(
+		'wheel',
+		(event) => {
+			if (!capeState.texture) return
+			event.preventDefault()
+			const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
+			capeState.crop = capes.zoomCrop(capeInput(), factor)
+			updateStage()
+		},
+		{ passive: false },
+	)
+
+	stage.addEventListener('keydown', (event) => {
+		if (!capeState.texture) return
+		const steps = {
+			ArrowLeft: [-1, 0],
+			ArrowRight: [1, 0],
+			ArrowUp: [0, -1],
+			ArrowDown: [0, 1],
+		}
+		const step = steps[event.key]
+		if (!step) return
+		event.preventDefault()
+		capeState.crop = capes.nudgeCrop(
+			capeInput(),
+			event.shiftKey ? step[0] * 4 : step[0],
+			event.shiftKey ? step[1] * 4 : step[1],
+		)
+		updateStage()
+	})
+
+	$('capeFitButton')?.addEventListener('click', () => {
+		if (!capeState.texture) return
+		capeState.crop = capes.fullCrop(capeState.width, capeState.height)
+		updateStage()
+	})
+
+	$('capeFillButton')?.addEventListener('click', () => {
+		if (!capeState.texture) return
+		capeState.crop = capes.frameCrop(capeState.width, capeState.height)
+		updateStage()
+	})
+
+	$('capeZoom')?.addEventListener('input', () => {
+		if (!capeState.texture) return
+		capeState.crop = capes.setZoom(capeInput(), Number($('capeZoom').value))
+		updateStage()
+	})
+
+	document.querySelectorAll('[data-nudge]').forEach((node) => {
+		node.addEventListener('click', () => {
+			if (!capeState.texture) return
+			const steps = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }
+			const step = steps[node.dataset.nudge] || [0, 0]
+			capeState.crop = capes.nudgeCrop(capeInput(), step[0], step[1])
+			updateStage()
+		})
+	})
+
+	$('capeSaveButton')?.addEventListener('click', saveCape)
+	$('capeCancelButton')?.addEventListener('click', () => {
+		closeCapeEditor()
+		$('capeFile').value = ''
+	})
+}
+
 async function loadCapes() {
 	const data = await api('/api/admin?view=capes')
 	const grid = $('capeAdminGrid')
@@ -1675,11 +1943,12 @@ async function loadCapes() {
 			const item = el('li', 'cape-admin-card')
 			const preview = el('div', 'cape-admin-preview')
 			const crop = el('span', 'cape-crop')
-			const image = el('img')
-			image.src = `/api/capes/${cape.id}.png`
-			image.alt = ''
-			image.loading = 'lazy'
-			crop.appendChild(image)
+			renderCapePreview(crop, {
+				url: `/api/capes/${cape.id}.png`,
+				width: cape.tex_width,
+				height: cape.tex_height,
+				crop: { x: cape.crop_x, y: cape.crop_y, w: cape.crop_w, h: cape.crop_h },
+			})
 			preview.appendChild(crop)
 
 			const info = el('div', 'cape-admin-info')
@@ -1687,7 +1956,29 @@ async function loadCapes() {
 			text.appendChild(el('strong', null, cape.name))
 			text.appendChild(el('small', null, ` · ${cape.equipped_count} kuşanma`))
 			info.appendChild(text)
-			info.appendChild(
+
+			const actions = el('div', 'row-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					busy(event.currentTarget, async () => {
+						try {
+							const texture = `/api/capes/${cape.id}.png`
+							const image = await loadImage(texture)
+							openCapeEditor({
+								name: cape.name,
+								texture,
+								width: cape.tex_width || image.naturalWidth,
+								height: cape.tex_height || image.naturalHeight,
+								crop: { x: cape.crop_x, y: cape.crop_y, w: cape.crop_w, h: cape.crop_h },
+								id: cape.id,
+							})
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			actions.appendChild(
 				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
 					if (!window.confirm(`“${cape.name}” pelerini silinsin mi?`)) return
 					busy(event.currentTarget, async () => {
@@ -1701,6 +1992,7 @@ async function loadCapes() {
 					})
 				}),
 			)
+			info.appendChild(actions)
 
 			item.appendChild(preview)
 			item.appendChild(info)
@@ -1709,41 +2001,6 @@ async function loadCapes() {
 	)
 
 	if ($('capeAdminEmpty')) $('capeAdminEmpty').hidden = data.capes.length > 0
-}
-
-async function uploadCape(event) {
-	event.preventDefault()
-	const btn = event.target.querySelector('button[type="submit"]')
-	const name = $('capeName')
-	const file = $('capeFile')?.files?.[0]
-
-	if (!file) return toast('Bir PNG seç.', true)
-	if (!file.type.includes('png')) return toast('Dosya PNG olmalı.', true)
-	if (file.size > 256 * 1024) return toast('PNG 256 KB üstüne çıkamaz.', true)
-
-	await busy(btn, async () => {
-		try {
-			const texture = await readAsDataUrl(file)
-			await post({ action: 'add-cape', name: name.value, texture })
-			name.value = ''
-			$('capeFile').value = ''
-			$('capeUploadPreview').hidden = true
-			$('capeUploadImage').removeAttribute('src')
-			toast('Pelerin eklendi.')
-			await loadCapes()
-		} catch (error) {
-			toast(error.message, true)
-		}
-	})
-}
-
-function readAsDataUrl(file) {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader()
-		reader.onload = () => resolve(String(reader.result))
-		reader.onerror = () => reject(new Error('Dosya okunamadı.'))
-		reader.readAsDataURL(file)
-	})
 }
 
 /* ---------------- denetim ---------------- */
@@ -1961,18 +2218,16 @@ $('healthReload')?.addEventListener('click', () => loadHealth())
 $('capeFile')?.addEventListener('change', () => {
 	const file = $('capeFile').files?.[0]
 	if (!file) {
-		$('capeUploadPreview').hidden = true
-		$('capeUploadImage').removeAttribute('src')
+		closeCapeEditor()
 		return
 	}
-	const reader = new FileReader()
-	reader.onload = () => {
-		$('capeUploadImage').src = String(reader.result)
-		$('capeUploadPreview').hidden = false
-	}
-	reader.readAsDataURL(file)
+	pickCapeFile(file).catch((error) => toast(error.message, true))
 })
-$('capeForm')?.addEventListener('submit', uploadCape)
+$('capeForm')?.addEventListener('submit', (event) => {
+	event.preventDefault()
+	saveCape()
+})
+bindCapeEditor()
 
 void boot()
 

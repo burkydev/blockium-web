@@ -93,6 +93,13 @@ function renderCapes(capes) {
 			image.alt = ''
 			image.loading = 'lazy'
 			crop.appendChild(image)
+			if (window.BlockiumCapes) {
+				window.BlockiumCapes.applyToImage(image, {
+					width: cape.width,
+					height: cape.height,
+					crop: cape.crop,
+				})
+			}
 			preview.appendChild(crop)
 
 			const label = document.createElement('span')

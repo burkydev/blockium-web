@@ -9,7 +9,8 @@ export async function onRequestGet({ request, env }) {
 	const url = new URL(request.url);
 
 	const { results } = await env.DB.prepare(
-		'SELECT id, name, created_at FROM capes WHERE active = 1 ORDER BY created_at DESC LIMIT 60',
+		`SELECT id, name, created_at, tex_width, tex_height, crop_x, crop_y, crop_w, crop_h
+		 FROM capes WHERE active = 1 ORDER BY created_at DESC LIMIT 60`,
 	).all();
 
 	const viewer = await currentUser(request, env);
@@ -28,6 +29,9 @@ export async function onRequestGet({ request, env }) {
 			name: row.name,
 			url: `${url.origin}/api/capes/${row.id}.png`,
 			equipped: row.id === equippedId,
+			width: row.tex_width,
+			height: row.tex_height,
+			crop: { x: row.crop_x, y: row.crop_y, w: row.crop_w, h: row.crop_h },
 		})),
 		signedIn: Boolean(viewer),
 	});

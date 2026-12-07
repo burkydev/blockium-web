@@ -189,22 +189,21 @@
 		var(--bg-3);
 }
 
-/* Cape textures are 64x32; the visible back is x 12-22, y 1-17. */
+/* Pelerin dokuları herhangi bir boyutta olabilir; görünen arka yüz sunucudan
+   gelen kırpma çerçevesiyle 10:16 oranında gösterilir. */
 .cape-crop {
 	position: relative;
 	width: 60px;
 	height: 96px;
+	aspect-ratio: 10 / 16;
 	overflow: hidden;
 	filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
 }
 
 .cape-crop img {
 	position: absolute;
-	top: -6px;
-	left: -72px;
-	width: 384px;
 	max-width: none;
-	height: auto;
+	max-height: none;
 	image-rendering: pixelated;
 }
 

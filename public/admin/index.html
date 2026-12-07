@@ -10,7 +10,7 @@
 		<link rel="icon" href="../assets/img/logo-64.png" type="image/png" />
 		<link rel="stylesheet" href="../assets/fonts/fonts.css?v=2" />
 		<link rel="stylesheet" href="../assets/css/style.css?v=3" />
-		<link rel="stylesheet" href="../assets/css/admin.css?v=5" />
+		<link rel="stylesheet" href="../assets/css/admin.css?v=7" />
 	</head>
 	<body class="admin-body">
 		<div class="admin-layout">
@@ -632,7 +632,7 @@
 							<div class="admin-card-head">
 								<div>
 									<h2>Yeni pelerin</h2>
-									<p>64×32 doku yükle; arka yüz otomatik kırpılır</p>
+									<p>PNG seç, sonra görseli sürükleyip yakınlaştırarak arka yüzü tam oturt</p>
 								</div>
 							</div>
 							<form class="admin-form admin-form--split" id="capeForm">
@@ -642,15 +642,64 @@
 									<span class="field-hint">Galeride görünecek isim.</span>
 								</div>
 								<div class="field">
-									<label for="capeFile">PNG dosyası</label>
+									<label for="capeFile">Görsel</label>
 									<input type="file" id="capeFile" accept="image/png" required />
-									<span class="field-hint">En fazla 256 KB.</span>
-								</div>
-								<div class="cape-upload" id="capeUploadPreview" hidden>
-									<span class="cape-crop"><img id="capeUploadImage" alt="" /></span>
+									<span class="field-hint">PNG, en fazla 256 KB. Boyut sınırı yok.</span>
 								</div>
 								<button class="admin-btn admin-btn--primary" type="submit">Pelerini ekle</button>
 							</form>
+						</div>
+
+						<div class="admin-card cape-editor" id="capeEditor" hidden>
+							<div class="admin-card-head">
+								<div>
+									<h2>Hizala</h2>
+									<p id="capeEditorMeta">Görseli sürükle, tekerlekle yakınlaştır</p>
+								</div>
+								<div class="row-actions">
+									<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="capeFillButton">Çerçeveyi doldur</button>
+									<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="capeFitButton">Tümünü göster</button>
+								</div>
+							</div>
+
+							<div class="cape-editor-body">
+								<div class="cape-stage" id="capeStage" tabindex="0">
+									<div class="cape-stage-frame" id="capeStageFrame">
+										<img id="capeStageImage" alt="" draggable="false" />
+									</div>
+									<span class="cape-stage-hint">Sürükle · tekerlek · ok tuşları</span>
+								</div>
+
+								<div class="cape-editor-side">
+									<div class="cape-live">
+										<span class="cape-live-label">Önizleme</span>
+										<div class="cape-live-frame">
+											<div class="cape-live-crop" id="capeLiveCrop">
+												<img id="capeLiveImage" alt="" />
+											</div>
+										</div>
+										<span class="field-hint">Sitede ve launcher'da böyle görünecek</span>
+									</div>
+
+									<div class="cape-adjust">
+										<span class="cape-live-label">Yakınlaştır <span id="capeZoomValue">1.0×</span></span>
+										<input type="range" id="capeZoom" min="1" max="64" step="0.01" value="1" />
+										<div class="cape-nudge">
+											<button type="button" class="cape-nudge-btn" data-nudge="up" aria-label="Yukarı">↑</button>
+											<div>
+												<button type="button" class="cape-nudge-btn" data-nudge="left" aria-label="Sola">←</button>
+												<button type="button" class="cape-nudge-btn" data-nudge="down" aria-label="Aşağı">↓</button>
+												<button type="button" class="cape-nudge-btn" data-nudge="right" aria-label="Sağa">→</button>
+											</div>
+											<span class="field-hint">1 doku pikseli ince ayar</span>
+										</div>
+										<span class="cape-crop-readout" id="capeCropReadout"></span>
+									</div>
+
+									<button class="admin-btn admin-btn--primary" type="button" id="capeSaveButton">Kaydet</button>
+									<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="capeCancelButton">Vazgeç</button>
+								</div>
+							</div>
 						</div>
 
 						<div class="admin-card">
@@ -739,6 +788,7 @@
 			</main>
 		</div>
 
-		<script src="../assets/js/admin.js?v=4"></script>
+		<script src="../assets/js/capes.js?v=2"></script>
+		<script src="../assets/js/admin.js?v=6"></script>
 	</body>
 </html>

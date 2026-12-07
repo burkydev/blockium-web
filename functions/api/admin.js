@@ -40,6 +40,62 @@ function nowSeconds() {
 	return Math.floor(Date.now() / 1000);
 }
 
+/** Reads width/height straight from a PNG's IHDR chunk. */
+function pngSize(bytes) {
+	if (bytes.byteLength < 24) return null;
+	const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+	for (let i = 0; i < signature.length; i++) {
+		if (bytes[i] !== signature[i]) return null;
+	}
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const width = view.getUint32(16);
+	const height = view.getUint32(20);
+	if (!width || !height) return null;
+	return { width, height };
+}
+
+/**
+ * Clamps a crop rectangle to the texture. The crop keeps whatever aspect the
+ * editor produced; the drawing side fits it into the 10:16 cape frame without
+ * stretching, so nothing gets cut off.
+ */
+function normalizeCrop(body, texWidth, texHeight) {
+	const pick = (keys) => {
+		for (const key of keys) {
+			const value = Number(body[key]);
+			if (Number.isFinite(value)) return value;
+		}
+		return undefined;
+	};
+
+	const classic = texWidth === 64 && texHeight === 32;
+	const fallbackWidth = classic ? 10 : texWidth;
+	const fallbackHeight = classic ? 16 : texHeight;
+
+	const rawWidth = pick(['w', 'cropW', 'crop_w']);
+	const rawHeight = pick(['h', 'cropH', 'crop_h']);
+	const width = Math.min(
+		texWidth,
+		Math.max(1, rawWidth !== undefined && rawWidth >= 1 ? rawWidth : fallbackWidth),
+	);
+	const height = Math.min(
+		texHeight,
+		Math.max(1, rawHeight !== undefined && rawHeight >= 1 ? rawHeight : fallbackHeight),
+	);
+
+	const rawX = pick(['x', 'cropX', 'crop_x']);
+	const rawY = pick(['y', 'cropY', 'crop_y']);
+	const x = rawX !== undefined ? rawX : classic ? 1 : (texWidth - width) / 2;
+	const y = rawY !== undefined ? rawY : classic ? 1 : (texHeight - height) / 2;
+
+	return {
+		x: Math.min(Math.max(0, x), texWidth - width),
+		y: Math.min(Math.max(0, y), texHeight - height),
+		w: width,
+		h: height,
+	};
+}
+
 function text(value, max = 500) {
 	return String(value ?? '').trim().slice(0, max);
 }
@@ -145,7 +201,8 @@ export async function onRequestGet({ request, env }) {
 
 	if (view === 'capes') {
 		const { results } = await env.DB.prepare(
-			`SELECT c.id, c.name, c.created_at,
+			`SELECT c.id, c.name, c.created_at, c.tex_width, c.tex_height,
+			        c.crop_x, c.crop_y, c.crop_w, c.crop_h,
 			        (SELECT COUNT(*) FROM user_capes u WHERE u.cape_id = c.id) AS equipped_count
 			 FROM capes c WHERE c.active = 1 ORDER BY c.created_at DESC LIMIT 100`,
 		).all();
@@ -903,23 +960,73 @@ export async function onRequestPost({ request, env }) {
 
 		const dataUrl = String(body.texture || '');
 		const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-		if (!match) return badRequest('Pelerin PNG olmalı.');
+		if (!match) return badRequest('Görsel PNG olmalı.');
 
 		const binary = Uint8Array.from(atob(match[1]), (char) => char.charCodeAt(0));
 		if (binary.byteLength === 0 || binary.byteLength > 256 * 1024) {
-			return badRequest('Pelerin boyutu 256 KB üstüne çıkamaz.');
+			return badRequest('Görsel boyutu 256 KB üstüne çıkamaz.');
 		}
 
-		const isPng = binary[0] === 0x89 && binary[1] === 0x50 && binary[2] === 0x4e && binary[3] === 0x47;
-		if (!isPng) return badRequest('Pelerin geçerli bir PNG değil.');
+		const size = pngSize(binary);
+		if (!size) return badRequest('Görsel geçerli bir PNG değil.');
+
+		const crop = normalizeCrop(body, size.width, size.height);
 
 		await env.DB.prepare(
-			'INSERT INTO capes (name, texture, mime, created_by, created_at, active) VALUES (?, ?, ?, ?, ?, 1)',
+			`INSERT INTO capes
+			   (name, texture, mime, created_by, created_at, active,
+			    tex_width, tex_height, crop_x, crop_y, crop_w, crop_h)
+			 VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
 		)
-			.bind(name, binary, 'image/png', actorId, nowSeconds())
+			.bind(
+				name,
+				binary,
+				'image/png',
+				actorId,
+				nowSeconds(),
+				size.width,
+				size.height,
+				crop.x,
+				crop.y,
+				crop.w,
+				crop.h,
+			)
 			.run();
 
 		await audit(env, actorId, 'add-cape', name);
+		return json({ ok: true });
+	}
+
+	if (body.action === 'update-cape') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz pelerin.');
+
+		const existing = await env.DB.prepare(
+			'SELECT name, texture FROM capes WHERE id = ? AND active = 1',
+		)
+			.bind(id)
+			.first();
+		if (!existing) return json({ error: 'Pelerin bulunamadı.' }, 404);
+
+		// Kayıttaki boyut eski olabilir; gerçek PNG boyutunu burada yeniden ölç.
+		const bytes =
+			existing.texture instanceof Uint8Array
+				? existing.texture
+				: Uint8Array.from(existing.texture ?? []);
+		const size = pngSize(bytes) ?? { width: 64, height: 32 };
+
+		const name = text(body.name, 60) || existing.name;
+		const crop = normalizeCrop(body, size.width, size.height);
+
+		await env.DB.prepare(
+			`UPDATE capes
+			 SET name = ?, tex_width = ?, tex_height = ?, crop_x = ?, crop_y = ?, crop_w = ?, crop_h = ?
+			 WHERE id = ?`,
+		)
+			.bind(name, size.width, size.height, crop.x, crop.y, crop.w, crop.h, id)
+			.run();
+
+		await audit(env, actorId, 'update-cape', String(id));
 		return json({ ok: true });
 	}
 
