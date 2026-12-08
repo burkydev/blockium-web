@@ -575,6 +575,28 @@
 										<span class="field-hint">Küçük sayı önce görünür.</span>
 									</div>
 								</div>
+								<div class="admin-form admin-form--split">
+									<div class="field">
+										<label for="serverDuration">Yayın süresi</label>
+										<select id="serverDuration">
+											<option value="keep" hidden>Mevcut süreyi koru</option>
+											<option value="permanent">Kalıcı</option>
+											<option value="1">1 gün</option>
+											<option value="3">3 gün</option>
+											<option value="7">7 gün</option>
+											<option value="10">10 gün</option>
+											<option value="14">14 gün</option>
+											<option value="30">30 gün</option>
+											<option value="custom">Özel gün sayısı</option>
+										</select>
+										<span class="field-hint" id="serverDurationHint">Süre bitince sunucu launcher listesinden kalkar.</span>
+									</div>
+									<div class="field" id="serverCustomDaysField" hidden>
+										<label for="serverCustomDays">Gün</label>
+										<input type="number" id="serverCustomDays" min="1" max="3650" value="10" />
+										<span class="field-hint">1–3650 gün arası.</span>
+									</div>
+								</div>
 								<div class="field">
 									<label for="serverIcon">Simge bağlantısı</label>
 									<input type="url" id="serverIcon" maxlength="500" placeholder="https://…/ikon.png" />
@@ -602,7 +624,7 @@
 							<div class="admin-table-wrap">
 								<table class="admin-table">
 									<thead>
-										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Durum</th><th class="col-actions"></th></tr>
+										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Bitiş</th><th>Durum</th><th class="col-actions"></th></tr>
 									</thead>
 									<tbody id="serverRows"></tbody>
 								</table>
@@ -793,6 +815,6 @@
 		</div>
 
 		<script src="../assets/js/capes.js?v=2"></script>
-		<script src="../assets/js/admin.js?v=6"></script>
+		<script src="../assets/js/admin.js?v=7"></script>
 	</body>
 </html>

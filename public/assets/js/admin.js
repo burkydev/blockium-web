@@ -1536,8 +1536,18 @@ function resetServerForm() {
 	$('serverIcon').value = ''
 	$('serverDescription').value = ''
 	$('serverPublished').checked = true
+	$('serverDuration').value = 'permanent'
+	$('serverCustomDays').value = '10'
+	$('serverCustomDaysField').hidden = true
+	$('serverDurationHint').textContent = 'Süre bitince sunucu launcher listesinden kalkar.'
+	const keep = $('serverDuration').querySelector('option[value="keep"]')
+	if (keep) keep.hidden = true
 	$('serverFormTitle').textContent = 'Yeni sunucu'
 	$('serverCancel').hidden = true
+}
+
+function updateServerDurationFields() {
+	$('serverCustomDaysField').hidden = $('serverDuration').value !== 'custom'
 }
 
 function editServer(item) {
@@ -1549,6 +1559,26 @@ function editServer(item) {
 	$('serverIcon').value = item.iconUrl || ''
 	$('serverDescription').value = item.description || ''
 	$('serverPublished').checked = item.published
+
+	const keep = $('serverDuration').querySelector('option[value="keep"]')
+	const hint = $('serverDurationHint')
+
+	if (item.expiresAt) {
+		const now = Math.floor(Date.now() / 1000)
+		const daysLeft = Math.max(0, Math.ceil((item.expiresAt - now) / 86400))
+		if (keep) {
+			keep.hidden = false
+			keep.textContent = `Mevcut süreyi koru (${daysLeft} gün kaldı)`
+		}
+		$('serverDuration').value = 'keep'
+		hint.textContent = `Bitiş: ${formatDate(item.expiresAt)}. Süre dolunca listeden kalkar.`
+	} else {
+		if (keep) keep.hidden = true
+		$('serverDuration').value = 'permanent'
+		hint.textContent = 'Kalıcı yayında. Bir süre seçersen otomatik kalkar.'
+	}
+
+	updateServerDurationFields()
 	$('serverFormTitle').textContent = 'Sunucuyu düzenle'
 	$('serverCancel').hidden = false
 	$('serverName').focus()
@@ -1557,6 +1587,7 @@ function editServer(item) {
 async function loadServers() {
 	const data = await api('/api/admin?view=servers')
 	if ($('serverCount')) $('serverCount').textContent = `${data.servers.length} sunucu`
+	const now = Math.floor(Date.now() / 1000)
 
 	const rows = $('serverRows')
 	if (!rows) return
@@ -1571,8 +1602,24 @@ async function loadServers() {
 			row.appendChild(el('td', null, item.address))
 			row.appendChild(el('td', null, String(item.sortOrder ?? 0)))
 
+			const ends = el('td')
+			if (!item.expiresAt) {
+				ends.appendChild(el('span', null, 'Kalıcı'))
+			} else if (item.expiresAt <= now) {
+				ends.appendChild(el('span', null, formatDay(item.expiresAt)))
+			} else {
+				const daysLeft = Math.max(1, Math.ceil((item.expiresAt - now) / 86400))
+				ends.appendChild(el('div', null, formatDay(item.expiresAt)))
+				ends.appendChild(el('small', null, `${daysLeft} gün kaldı`))
+			}
+			row.appendChild(ends)
+
 			const status = el('td')
-			status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			if (item.expiresAt && item.expiresAt <= now) {
+				status.appendChild(badge('Süresi doldu', 'banned'))
+			} else {
+				status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			}
 			row.appendChild(status)
 
 			const actions = el('td', 'col-actions')
@@ -1604,20 +1651,37 @@ async function loadServers() {
 async function saveServer(event) {
 	event.preventDefault()
 	const id = $('serverId').value
+	const mode = $('serverDuration').value
+	const payload = {
+		action: 'save-server',
+		id: id || undefined,
+		name: $('serverName').value,
+		address: $('serverAddress').value,
+		tag: $('serverTag').value,
+		sortOrder: Number($('serverSort').value) || 0,
+		iconUrl: $('serverIcon').value,
+		description: $('serverDescription').value,
+		published: $('serverPublished').checked,
+	}
+
+	// "keep" seçiliyse süre alanı hiç gönderilmez; API mevcut bitişi korur.
+	if (mode === 'permanent') {
+		payload.clearExpiry = true
+	} else if (mode === 'custom') {
+		const days = Number($('serverCustomDays').value)
+		if (!Number.isFinite(days) || days < 1 || days > 3650) {
+			toast('Gün sayısı 1–3650 arasında olmalı.', true)
+			return
+		}
+		payload.durationDays = days
+	} else if (mode !== 'keep') {
+		payload.durationDays = Number(mode)
+	}
+
 	const btn = event.target.querySelector('button[type="submit"]')
 	await busy(btn, async () => {
 		try {
-			await post({
-				action: 'save-server',
-				id: id || undefined,
-				name: $('serverName').value,
-				address: $('serverAddress').value,
-				tag: $('serverTag').value,
-				sortOrder: Number($('serverSort').value) || 0,
-				iconUrl: $('serverIcon').value,
-				description: $('serverDescription').value,
-				published: $('serverPublished').checked,
-			})
+			await post(payload)
 			toast(id ? 'Sunucu güncellendi.' : 'Sunucu eklendi.')
 			resetServerForm()
 			await loadServers()
@@ -2203,6 +2267,7 @@ $('newsForm')?.addEventListener('submit', saveNews)
 $('newsCancel')?.addEventListener('click', resetNewsForm)
 $('serverForm')?.addEventListener('submit', saveServer)
 $('serverCancel')?.addEventListener('click', resetServerForm)
+$('serverDuration')?.addEventListener('change', updateServerDurationFields)
 $('auditFilters')?.addEventListener('submit', async (event) => {
 	event.preventDefault()
 	try {

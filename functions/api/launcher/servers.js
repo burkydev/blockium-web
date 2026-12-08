@@ -6,8 +6,9 @@ import { json } from '../../_lib/index.js';
  */
 export async function onRequestGet({ env }) {
 	const { results } = await env.DB.prepare(
-		`SELECT id, name, address, description, icon_url, tag, created_at
-		 FROM launcher_servers WHERE published = 1
+		`SELECT id, name, address, description, icon_url, tag, created_at, expires_at
+		 FROM launcher_servers
+		 WHERE published = 1 AND (expires_at IS NULL OR expires_at > unixepoch())
 		 ORDER BY sort_order ASC, created_at DESC LIMIT 50`,
 	).all();
 
@@ -20,6 +21,7 @@ export async function onRequestGet({ env }) {
 			iconUrl: row.icon_url || null,
 			tag: row.tag || null,
 			createdAt: row.created_at,
+			expiresAt: row.expires_at ?? null,
 		})),
 	});
 }

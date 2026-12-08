@@ -180,7 +180,7 @@ export async function onRequestGet({ request, env }) {
 
 	if (view === 'servers') {
 		const { results } = await env.DB.prepare(
-			`SELECT id, name, address, description, icon_url, tag, sort_order, published, created_at
+			`SELECT id, name, address, description, icon_url, tag, sort_order, published, expires_at, created_at
 			 FROM launcher_servers ORDER BY sort_order ASC, created_at DESC LIMIT 100`,
 		).all();
 		return json({
@@ -194,6 +194,7 @@ export async function onRequestGet({ request, env }) {
 				tag: row.tag || null,
 				sortOrder: row.sort_order ?? 0,
 				published: Boolean(row.published),
+				expiresAt: row.expires_at ?? null,
 				createdAt: row.created_at,
 			})),
 		});
@@ -922,22 +923,55 @@ export async function onRequestPost({ request, env }) {
 			return badRequest('Simge bağlantısı http veya https ile başlamalı.');
 		}
 
+		// expiresAt: undefined = dokunma (düzenlemede mevcut süre korunur),
+		// null = kalıcı yap, sayı = o ana kadar yayında kalsın.
+		let expiresAt;
+		if (body.clearExpiry === true) {
+			expiresAt = null;
+		} else if (body.durationDays !== undefined && body.durationDays !== null && body.durationDays !== '') {
+			const days = Number(body.durationDays);
+			if (!Number.isFinite(days) || days <= 0) return badRequest('Süre en az 1 gün olmalı.');
+			if (days > 3650) return badRequest('Süre en fazla 3650 gün olabilir.');
+			expiresAt = nowSeconds() + Math.round(days * 86400);
+		}
+
 		if (id) {
-			await env.DB.prepare(
-				`UPDATE launcher_servers
-				 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?
-				 WHERE id = ?`,
-			)
-				.bind(name, address, description, iconUrl, tag, sortOrder, published, id)
-				.run();
+			if (expiresAt === undefined) {
+				await env.DB.prepare(
+					`UPDATE launcher_servers
+					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?
+					 WHERE id = ?`,
+				)
+					.bind(name, address, description, iconUrl, tag, sortOrder, published, id)
+					.run();
+			} else {
+				await env.DB.prepare(
+					`UPDATE launcher_servers
+					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?, expires_at = ?
+					 WHERE id = ?`,
+				)
+					.bind(name, address, description, iconUrl, tag, sortOrder, published, expiresAt, id)
+					.run();
+			}
 			await audit(env, actorId, 'server-update', name);
 		} else {
 			await env.DB.prepare(
 				`INSERT INTO launcher_servers
-				 (name, address, description, icon_url, tag, sort_order, published, created_by, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				 (name, address, description, icon_url, tag, sort_order, published, expires_at, created_by, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
-				.bind(name, address, description, iconUrl, tag, sortOrder, published, actorId, nowSeconds())
+				.bind(
+					name,
+					address,
+					description,
+					iconUrl,
+					tag,
+					sortOrder,
+					published,
+					expiresAt ?? null,
+					actorId,
+					nowSeconds(),
+				)
 				.run();
 			await audit(env, actorId, 'server-create', name);
 		}

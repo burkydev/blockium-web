@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Güvenlik ve şeffaflık — Blockium</title>
+		<meta
+			name="description"
+			content="Blockium indirmesini doğrulama, imzalı güncellemeler, Discord girişinin izinleri ve hangi verilerin saklandığı: hepsi tek sayfada."
+		/>
+		<meta name="theme-color" content="#111114" />
+		<meta name="color-scheme" content="dark" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+		/>
+		<meta name="referrer" content="strict-origin-when-cross-origin" />
+		<meta property="og:type" content="article" />
+		<meta property="og:title" content="Blockium — Güvenlik ve şeffaflık" />
+		<meta property="og:description" content="Dosya doğrulama, imzalı güncellemeler ve Discord girişinin gerçekte neye eriştiği." />
+		<link rel="icon" href="/assets/img/logo-64.png" type="image/png" />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css?v=2" />
+		<link rel="stylesheet" href="/assets/css/style.css?v=4" />
+		<link rel="stylesheet" href="/assets/css/doc.css?v=1" />
+	</head>
+	<body>
+		<a class="skip" href="#main">İçeriğe geç</a>
+
+		<header class="topbar is-scrolled" id="topbar">
+			<div class="wrap topbar-inner">
+				<a class="brand" href="/">
+					<img class="brand-logo" src="/assets/img/logo.png" alt="" width="40" height="40" />
+					<span class="brand-name">Blockium<small>Güvenlik</small></span>
+				</a>
+				<div class="topbar-actions">
+					<a class="btn btn--ghost" href="/surumler">Sürümler</a>
+					<a class="btn btn--ghost" href="/">Siteye dön</a>
+					<a class="btn btn--primary" href="/#indir">İndir</a>
+				</div>
+			</div>
+		</header>
+
+		<main class="wrap doc-main" id="main">
+			<div class="doc-hero">
+				<span class="doc-eyebrow">Güvenlik</span>
+				<h1>Ne indirdiğini bil.</h1>
+				<p class="doc-lead">
+					Blockium imzasız bir kurulum dosyası dağıtıyor ve bunu saklamıyor. Bu sayfa,
+					Windows uyarısının neden çıktığını, dosyayı nasıl doğrulayacağını ve
+					giriş yaptığında hangi bilgilerin sunucuda kaldığını açıklıyor.
+				</p>
+				<ul class="doc-chips">
+					<li>Açık kaynak temel</li>
+					<li>İmzalı güncelleme</li>
+					<li>Yalnızca <code>identify</code> izni</li>
+					<li>Reklamsız</li>
+				</ul>
+			</div>
+
+			<div class="doc-grid">
+				<nav class="doc-toc" aria-label="İçindekiler">
+					<h2>İçindekiler</h2>
+					<a href="#dogrulama">Dosya doğrulama</a>
+					<a href="#imza">Güncelleme imzası</a>
+					<a href="#giris">Discord girişi</a>
+					<a href="#gizlilik">Veriler ve gizlilik</a>
+					<a href="#kaynak">Açık kaynak</a>
+					<a href="#bildirim">Güvenlik bildirimi</a>
+				</nav>
+
+				<div>
+					<section class="doc-section" id="dogrulama">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 3 3v5c0 3.3 2.1 5.9 5 7 2.9-1.1 5-3.7 5-7V3z" /></svg>
+							Windows neden uyarıyor?
+						</h2>
+						<p>
+							Kurulum dosyası bir kod imzalama sertifikasıyla imzalanmadı. Sertifika yıllık
+							ücretli olduğu için küçük projelerde genelde yok. SmartScreen bunu görünce
+							&ldquo;bilinmeyen yayıncı&rdquo; der; bu, dosyanın zararlı olduğu anlamına
+							gelmez, yalnızca imzalayanın tanınmadığı anlamına gelir.
+						</p>
+						<div class="doc-callout doc-callout--warn">
+							<p>
+								Yine de körü körüne &ldquo;Yine de çalıştır&rdquo;a basma. Aşağıdaki özeti
+								karşılaştır: iki değer aynıysa elindeki dosya, bizim yayınladığımız
+								dosyanın birebir aynısıdır.
+							</p>
+						</div>
+
+						<h3>1. Özeti al</h3>
+						<p>
+							İndirdiğin dosyaya sağ tıkla → <strong>Özellikler</strong> değil; PowerShell
+							açıp şunu çalıştır:
+						</p>
+						<pre class="doc-code">Get-FileHash "$env:USERPROFILE\Downloads\Blockium-Launcher-Setup.exe" -Algorithm SHA256 | Format-List</pre>
+
+						<h3>2. Karşılaştır</h3>
+						<p>Yayınlanan son sürümün özeti (canlı olarak bu sayfaya geliyor):</p>
+						<div class="doc-hash-row">
+							<code class="doc-hash" id="latestHash">Yükleniyor…</code>
+							<button class="doc-copy" id="copyLatestHash" type="button" data-hash="">Kopyala</button>
+						</div>
+						<dl class="doc-meta">
+							<dt>Sürüm</dt>
+							<dd id="latestVersion">—</dd>
+							<dt>Boyut</dt>
+							<dd id="latestSize">—</dd>
+							<dt>Yayın</dt>
+							<dd id="latestDate">—</dd>
+						</dl>
+
+						<h3>3. İstersen tarat</h3>
+						<p>
+							Dosyayı <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener noreferrer">VirusTotal</a>'e
+							yükleyip 70'ten fazla motorun sonucuna bakabilirsin. Tek tük &ldquo;generic&rdquo;
+							uyarısı imzasız kurulumlarda sık görülür; asıl önemli olan özetin tutması.
+						</p>
+					</section>
+
+					<section class="doc-section" id="imza">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 2.5 4.4v5.2c0 2.8 2.3 4.8 5.5 4.8s5.5-2 5.5-4.8V4.4zM7 10.6 4.9 8.5l1.1-1.1L7 8.4l3-3 1.1 1.1z" /></svg>
+							Güncellemeler imzalı
+						</h2>
+						<p>
+							Launcher, Tauri'nin güncelleme sistemini kullanıyor. Her güncelleme paketi,
+							sunucuda durmayan özel bir anahtarla imzalanır; uygulama bu imzayı kendi
+							içindeki açık anahtarla doğrular. İmza tutmazsa güncelleme kurulmaz.
+						</p>
+						<ul class="doc-list">
+							<li>Özel anahtar yalnızca yayın yapan bilgisayarda, depo dışında durur.</li>
+							<li>Sunucu yalnızca imzası olan sürümleri güncelleme olarak sunar.</li>
+							<li>İndirme adresi değiştirilse bile imza doğrulanmadığı için kurulum reddedilir.</li>
+							<li>Kurulumlar ve ayarlar güncellemede korunur.</li>
+						</ul>
+						<p>
+							Yine de en temiz yol: yeni sürümü bu siteden indirip üzerine kurmak. İki yol da
+							aynı dosyaya çıkar.
+						</p>
+					</section>
+
+					<section class="doc-section" id="giris">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 9c-3 0-6 1.6-6 4v1h12v-1c0-2.4-3-4-6-4z" /></svg>
+							Discord ile giriş neye erişiyor?
+						</h2>
+						<p>
+							Giriş, Discord'un OAuth2 akışıyla yapılıyor ve istenen tek izin
+							<code>identify</code>. Bu izin şunları verir: kullanıcı kimliği, kullanıcı adı,
+							görünen ad ve avatar. Fazlası değil.
+						</p>
+						<h3>Erişemediğimiz şeyler</h3>
+						<ul class="doc-list doc-list--x">
+							<li>Mesajlarını okuma veya silme</li>
+							<li>Sunucu listene, rollerine veya kanallarına bakma</li>
+							<li>E-posta adresin ve telefon numaran</li>
+							<li>Arkadaş listen, ödeme bilgilerin, Nitro durumun</li>
+							<li>Senin adına mesaj atma veya sunucuya katılma</li>
+						</ul>
+						<h3>Sunucuda saklananlar</h3>
+						<dl class="doc-meta">
+							<dt>Kimlik</dt>
+							<dd>Discord kullanıcı ID'si</dd>
+							<dt>Profil</dt>
+							<dd>kullanıcı adı, görünen ad, avatar referansı</dd>
+							<dt>Zaman</dt>
+							<dd>ilk giriş, son giriş</dd>
+							<dt>Durum</dt>
+							<dd>ban bilgisi (varsa nedeni), pelerin seçimi</dd>
+							<dt>Oturum</dt>
+							<dd>çerez ve launcher belirteci — yalnızca SHA-256 özeti</dd>
+						</dl>
+						<p>
+							Çerezler <code>HttpOnly</code> ve <code>SameSite=Lax</code> olarak gönderilir;
+							JavaScript okuyamaz. Oturum belirteçlerinin kendisi değil, özeti saklanır.
+						</p>
+					</section>
+
+					<section class="doc-section" id="gizlilik">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2 3v5c0 3.6 2.5 6.5 6 7 3.5-.5 6-3.4 6-7V3zM5 7h6v1.5H5zm0 3h4v1.5H5z" /></svg>
+							Veriler ve gizlilik
+						</h2>
+						<h3>Sitede</h3>
+						<ul class="doc-list">
+							<li>Site Cloudflare Pages üzerinde çalışır; veritabanı Cloudflare D1.</li>
+							<li>Reklam, izleme pikseli veya üçüncü taraf analitik betiği yok.</li>
+							<li>Giriş yapmadan da tüm sayfalar çalışır; çerez yalnızca girişte yazılır.</li>
+							<li>Sunucu, oturum kaydında yalnızca ülke kodunu tutar; tam IP saklanmaz.</li>
+						</ul>
+						<h3>Launcher'da</h3>
+						<ul class="doc-list">
+							<li>
+								Launcher, açık kaynak Modrinth App tabanlıdır ve onun telemetri bileşenini
+								taşır. Varsayılan olarak açıktır.
+							</li>
+							<li>
+								Ayarlar → Gizlilik → Telemetri'den kapatabilirsin. Kapattığında kurulum
+								kimliği silinir ve hiçbir olay gönderilmez.
+							</li>
+							<li>Telemetri rastgele bir kurulum kimliği kullanır; hesabına bağlanmaz.</li>
+							<li>Minecraft dosyaları ve dünyaların yalnızca senin diskinde kalır.</li>
+						</ul>
+					</section>
+
+					<section class="doc-section" id="kaynak">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 2 8l4 5 1.2-1-3.1-4 3.1-4zm4 0-1.2 1 3.1 4-3.1 4L10 13l4-5z" /></svg>
+							Açık kaynak
+						</h2>
+						<p>
+							Launcher, GPL-3.0 lisanslı açık kaynak
+							<a href="https://github.com/modrinth/code" target="_blank" rel="noopener noreferrer">Modrinth App</a>
+							kaynağı üzerine kurulu. Blockium'a özel değişiklikler de aynı lisans altında
+							yayınlanır; böylece buradaki her iddiayı kendin okuyup derleyebilirsin.
+						</p>
+						<ul class="doc-list">
+							<li>Site kaynağı: <a href="https://github.com/burkydev/blockium-web" target="_blank" rel="noopener noreferrer">burkydev/blockium-web</a></li>
+							<li>İndirme deposu: <a href="https://github.com/burkydev/blockium-releases" target="_blank" rel="noopener noreferrer">burkydev/blockium-releases</a></li>
+							<li>Launcher temeli: <a href="https://github.com/modrinth/code" target="_blank" rel="noopener noreferrer">modrinth/code</a> · GPL-3.0</li>
+							<li>Geliştirici: <a href="https://github.com/burkydev" target="_blank" rel="noopener noreferrer">github.com/burkydev</a></li>
+						</ul>
+						<div class="doc-callout">
+							<p>
+								Blockium çatalının kaynağı yayın hazırlığında. Yayınlandığında bağlantı
+								burada olacak; o güne kadar temel alınan sürümü yukarıdaki bağlantıdan
+								inceleyebilirsin.
+							</p>
+						</div>
+					</section>
+
+					<section class="doc-section" id="bildirim">
+						<h2>
+							<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a4 4 0 0 0-4 4v3L2 11v1h12v-1l-2-3V5a4 4 0 0 0-4-4zm0 14a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2z" /></svg>
+							Güvenlik bildirimi
+						</h2>
+						<p>
+							Bir açık bulduysan herkese açık bir konuda yazma. Doğrudan bize ulaş; sorunu
+							sessizce düzeltip, senin adınla teşekkür edelim.
+						</p>
+						<ul class="doc-list">
+							<li>Discord: <a href="https://discord.gg/pzB6xfGWMA" target="_blank" rel="noopener noreferrer">Blockium sunucusu</a> — Xploit veya oxygen'e özelden yaz.</li>
+							<li>GitHub: depoda <em>Security → Report a vulnerability</em> ile özel bildirim.</li>
+							<li>İlk yanıt hedefi 72 saat; düzeltme yayınlandığında bu sayfada duyurulur.</li>
+						</ul>
+						<div class="doc-callout doc-callout--warn">
+							<p>
+								Asla bot belirtecini, oturum çerezini veya kişisel verileri bir konuya ya da
+								ekran görüntüsüne ekleme. Bir sızıntı şüphesi varsa önce oturumu kapat.
+							</p>
+						</div>
+					</section>
+				</div>
+			</div>
+		</main>
+
+		<footer class="foot">
+			<div class="wrap foot-inner">
+				<div class="foot-brand">
+					<a class="brand" href="/">
+						<img class="brand-logo" src="/assets/img/logo.png" alt="" width="36" height="36" />
+						<span class="brand-name">Blockium<small>Launcher</small></span>
+					</a>
+					<p>
+						Minecraft için bağımsız masaüstü başlatıcı. Mojang Studios veya Microsoft
+						ile bağlantılı değil.
+					</p>
+					<p class="credit">Tasarım ve geliştirme — Xploit, oxygen</p>
+				</div>
+
+				<nav class="foot-links" aria-label="Alt menü">
+					<div>
+						<h3>Ürün</h3>
+						<a href="/#ozellikler">Özellikler</a>
+						<a href="/#ekranlar">Ekranlar</a>
+						<a href="/#indir">İndir</a>
+					</div>
+					<div>
+						<h3>Destek</h3>
+						<a href="/#sss">SSS</a>
+						<a href="/#discord">Discord</a>
+					</div>
+					<div>
+						<h3>Yasal</h3>
+						<a href="/guvenlik">Güvenlik</a>
+						<a href="/surumler">Sürümler</a>
+					</div>
+				</nav>
+			</div>
+
+			<div class="wrap foot-bottom">
+				<span>© 2026 Blockium</span>
+				<span id="footVersion">v1.0.3</span>
+			</div>
+		</footer>
+
+		<script src="/assets/js/doc.js?v=1" defer></script>
+	</body>
+</html>
