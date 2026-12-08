@@ -1148,6 +1148,7 @@ function startEditRelease(release) {
 	$('releaseVersion').readOnly = true
 	$('releaseUrl').value = release.downloadUrl
 	$('releaseSha').value = release.sha256 || ''
+	$('releaseSignature').value = release.signature || ''
 	$('releaseSize').value = release.sizeBytes || ''
 	$('releaseNotes').value = release.notes.join('\n')
 	$('releaseAdded').value = release.added.join('\n')
@@ -1177,6 +1178,7 @@ async function saveRelease(event) {
 		version: $('releaseVersion').value.trim(),
 		downloadUrl: $('releaseUrl').value.trim(),
 		sha256: $('releaseSha').value.trim(),
+		signature: $('releaseSignature').value.trim(),
 		sizeBytes: $('releaseSize').value,
 		notes: splitLines($('releaseNotes').value),
 		added: splitLines($('releaseAdded').value),

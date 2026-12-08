@@ -320,7 +320,7 @@ export async function onRequestGet({ request, env }) {
 
 	if (view === 'releases') {
 		const { results } = await env.DB.prepare(
-			`SELECT version, released_at, download_url, sha256, size_bytes, notes, added, fixed, published
+			`SELECT version, released_at, download_url, sha256, size_bytes, notes, added, fixed, published, signature
 			 FROM launcher_releases ORDER BY released_at DESC LIMIT 100`,
 		).all();
 		return json({
@@ -331,6 +331,7 @@ export async function onRequestGet({ request, env }) {
 				downloadUrl: row.download_url,
 				sha256: row.sha256 || null,
 				sizeBytes: row.size_bytes ?? null,
+				signature: row.signature || null,
 				notes: parseJson(row.notes, []) || [],
 				added: parseJson(row.added, []) || [],
 				fixed: parseJson(row.fixed, []) || [],
@@ -1059,6 +1060,13 @@ export async function onRequestPost({ request, env }) {
 			return badRequest('SHA-256 64 karakterlik onaltılık olmalı.');
 		}
 
+		// Tauri updater imzası: `Blockium Launcher_<sürüm>_x64-setup.exe.sig`
+		// dosyasının içeriği. Boşsa launcher bu sürümü güncelleme olarak sunmaz.
+		const signature = text(body.signature, 4000) || null;
+		if (signature && !/^[A-Za-z0-9+/=\s]+$/.test(signature)) {
+			return badRequest('İmza base64 olmalı.');
+		}
+
 		const sizeBytes = intOrNull(body.sizeBytes, 0);
 		if (body.sizeBytes !== '' && body.sizeBytes !== null && body.sizeBytes !== undefined && sizeBytes === null) {
 			return badRequest('Dosya boyutu sayı olmalı.');
@@ -1099,10 +1107,10 @@ export async function onRequestPost({ request, env }) {
 			await env.DB.prepare(
 				`UPDATE launcher_releases
 				 SET download_url = ?, sha256 = ?, size_bytes = ?, notes = ?, added = ?, fixed = ?,
-				     published = ?, released_at = ?
+				     published = ?, released_at = ?, signature = ?
 				 WHERE version = ?`,
 			)
-				.bind(...payload)
+				.bind(...payload.slice(0, 8), signature, version)
 				.run();
 		} else {
 			const exists = await env.DB.prepare('SELECT version FROM launcher_releases WHERE version = ?')
@@ -1112,10 +1120,10 @@ export async function onRequestPost({ request, env }) {
 
 			await env.DB.prepare(
 				`INSERT INTO launcher_releases
-				   (download_url, sha256, size_bytes, notes, added, fixed, published, released_at, version)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				   (download_url, sha256, size_bytes, notes, added, fixed, published, released_at, signature, version)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
-				.bind(...payload)
+				.bind(...payload.slice(0, 8), signature, version)
 				.run();
 		}
 

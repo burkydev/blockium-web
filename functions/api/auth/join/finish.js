@@ -6,7 +6,6 @@ import {
 	readCookie,
 	sha256Hex,
 } from '../../../_lib/index.js';
-import { guildStatus, isPlayAllowed } from '../../../_lib/discord.js';
 
 const PENDING_COOKIE = 'blockium_join_port';
 
@@ -18,9 +17,10 @@ function launcherPort(value) {
 }
 
 /**
- * Üyelik doğrulandıktan sonra launcher'a tek kullanımlık kodu teslim eder.
- * Kod yine `/api/launcher/token` ile taker'e çevrilir; orada da üyelik
- * yeniden kontrol edilir, böylece kapı iki katmanlı kalır.
+ * Giriş sonrası launcher'a tek kullanımlık kodu teslim eder.
+ *
+ * Kod `/api/launcher/token` ile token'a çevrilir. Burada oyun kapısı yoktur:
+ * Discord sunucusuna katılmak zorunlu değildir.
  */
 export async function onRequestGet({ request, env }) {
 	const url = new URL(request.url);
@@ -32,9 +32,6 @@ export async function onRequestGet({ request, env }) {
 
 	const user = await currentUser(request, env);
 	if (!user) return redirect(request, port, 'state');
-
-	const membership = await guildStatus(env, user.discord_id);
-	if (!isPlayAllowed(membership)) return redirect(request, port, 'discord_required');
 
 	const now = Math.floor(Date.now() / 1000);
 	const code = randomToken(32);

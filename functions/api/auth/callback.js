@@ -9,7 +9,6 @@ import {
 	sha256Hex,
 } from '../../_lib/index.js';
 import { LAUNCHER_PORT_COOKIE } from './login.js';
-import { isPlayAllowed, guildStatus } from '../../_lib/discord.js';
 
 /** Loopback port the launcher is listening on, or null. */
 function launcherPort(value) {
@@ -109,25 +108,6 @@ export async function onRequestGet({ request, env }) {
 	}
 
 	const session = await createSession(request, env, profile.id);
-
-	// Oyun kapısı: sunucuya katılmamış üye launcher'a kod almaz. Tarayıcıya
-	// `/katil` adımı gösterilir, katılım doğrulanınca kod üretilir.
-	const membership = port ? await guildStatus(env, profile.id) : null;
-	if (membership && !isPlayAllowed(membership)) {
-		const headers = new Headers();
-		for (const value of clear) headers.append('Set-Cookie', value);
-		headers.append('Set-Cookie', session.header);
-
-		// Port, `/katil` sayfası için çerezde taşınır: loopback dinleyicisi
-		// yalnızca `/callback` yolunu bilir, bu yüzden önce siteye uğranır.
-		headers.append(
-			'Set-Cookie',
-			`blockium_join_port=${port}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${secure ? '; Secure' : ''}`,
-		);
-
-		headers.set('Location', `${origin(request)}/api/auth/join?port=${port}`);
-		return new Response(null, { status: 302, headers });
-	}
 
 	const handoffCode = port ? await createLauncherCode(env, profile.id, now) : null;
 
