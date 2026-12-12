@@ -23,6 +23,7 @@ const titles = {
 	announcements: ['Site Duyuruları', 'Ana sayfada görünen duyurular.'],
 	news: ['Launcher Haberleri', "Launcher'ın sol panelinde görünen haberler."],
 	servers: ['Sunucular', "Launcher'daki \"Oynayabileceğin sunucular\" listesi."],
+	ingame: ['Oyun İçi Sunucular', 'Oyuna gömülen, oyuncunun silemediği sponsor sunucular.'],
 	discord: ['Discord', 'Sunucu üyeleri, bot token üzerinden canlı çekilir.'],
 	capes: ['Skin & Pelerin', 'Kullanıcılara özel skin ve pelerinler ekle.'],
 	audit: ['İşlem Geçmişi', 'Kim, hangi eylemi, ne zaman yaptı.'],
@@ -378,6 +379,7 @@ async function switchView(view, param = null) {
 		if (view === 'announcements') await loadAnnouncements()
 		if (view === 'news') await loadNews()
 		if (view === 'servers') await loadServers()
+		if (view === 'ingame') await loadIngameServers()
 		if (view === 'discord') await loadDiscord()
 		if (view === 'capes') await loadCapes()
 		if (view === 'audit') await loadAudit()
@@ -1651,6 +1653,45 @@ async function loadServers() {
 	if (!data.servers.length) rows.appendChild(emptyRow(5, 'Henüz sunucu yok.'))
 }
 
+async function loadIngameServers() {
+	const data = await api('/api/admin?view=ingame')
+	const rows = $('ingameRows')
+	if (!rows) return
+
+	rows.replaceChildren(
+		...data.servers.map((item) => {
+			const row = el('tr')
+
+			const nameCell = el('td')
+			nameCell.appendChild(el('strong', null, `★ ${item.name}`))
+			row.appendChild(nameCell)
+
+			row.appendChild(el('td', null, item.address))
+			row.appendChild(el('td', null, String(item.sortOrder ?? 0)))
+
+			const status = el('td')
+			status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			row.appendChild(status)
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', () => {
+					switchView('servers')
+					editServer(item)
+				}),
+			)
+			row.appendChild(actions)
+			return row
+		}),
+	)
+
+	if (!data.servers.length) {
+		rows.appendChild(
+			emptyRow(5, 'Oyun içi sunucu yok. "Yeni oyun içi sunucu" ile ekleyebilirsin.'),
+		)
+	}
+}
+
 async function saveServer(event) {
 	event.preventDefault()
 	const id = $('serverId').value
@@ -2208,6 +2249,13 @@ for (const link of document.querySelectorAll('[data-goto]')) {
 	link.addEventListener('click', () => switchView(link.dataset.goto))
 }
 $('refresh')?.addEventListener('click', () => switchView(currentView))
+$('ingameNew')?.addEventListener('click', () => {
+	switchView('servers')
+	resetServerForm()
+	$('serverIngame').checked = true
+	$('serverFormTitle').textContent = 'Yeni oyun içi sunucu'
+	$('serverName')?.focus()
+})
 
 $('userSearch')?.addEventListener('submit', async (event) => {
 	event.preventDefault()

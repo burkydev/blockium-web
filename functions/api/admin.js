@@ -178,10 +178,13 @@ export async function onRequestGet({ request, env }) {
 		});
 	}
 
-	if (view === 'servers') {
+	if (view === 'servers' || view === 'ingame') {
+		const onlyIngame = view === 'ingame';
 		const { results } = await env.DB.prepare(
 			`SELECT id, name, address, description, icon_url, tag, sort_order, ingame, published, expires_at, created_at
-			 FROM launcher_servers ORDER BY ingame DESC, sort_order ASC, created_at DESC LIMIT 100`,
+			 FROM launcher_servers
+			 ${onlyIngame ? 'WHERE ingame = 1' : ''}
+			 ORDER BY ingame DESC, sort_order ASC, created_at DESC LIMIT 100`,
 		).all();
 		return json({
 			view,

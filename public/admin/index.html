@@ -61,6 +61,10 @@
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v4H2zM2 10h12v4H2zM4 3.5h.01M4 11.5h.01" /></svg>
 						Sunucular
 					</button>
+					<button class="admin-nav-item" data-view="ingame" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.3l-3.8 2 .7-4.3-3.1-3 4.3-.6z" /></svg>
+						Oyun İçi Sunucular
+					</button>
 					<button class="admin-nav-item" data-view="discord" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H6l-4 3z" /></svg>
 						Discord
@@ -632,6 +636,36 @@
 										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Bitiş</th><th>Durum</th><th class="col-actions"></th></tr>
 									</thead>
 									<tbody id="serverRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ OYUN İÇİ SUNUCULAR ============ -->
+					<section class="admin-view" id="view-ingame" data-view="ingame" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Oyun içi sunucular (sponsor)</h2>
+									<p>Bu liste yalnızca oyuna gömülen sponsor sunucuları gösterir.</p>
+								</div>
+								<button class="admin-btn admin-btn--primary admin-btn--tiny" type="button" id="ingameNew">
+									Yeni oyun içi sunucu
+								</button>
+							</div>
+							<div class="field">
+								<span class="field-hint">
+									Buradaki sunucular <strong>tüm Minecraft sürümlerinde ve tüm mod yükleyicilerinde</strong> oyuncunun sunucu listesine
+									<strong>★</strong> ile eklenir. Oyuncu bu sunucuları düzenleyemez veya silemez; listeden çıkarılsa bile oyun açıkken geri yazılır.
+									Yeni kayıt eklemek için form "Sunucular" sekmesinde, kayıtta <em>Oyun içi sunucu (sponsor)</em> kutusu işaretli olmalıdır.
+								</span>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead>
+										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Durum</th><th class="col-actions"></th></tr>
+									</thead>
+									<tbody id="ingameRows"></tbody>
 								</table>
 							</div>
 						</div>
