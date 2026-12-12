@@ -546,7 +546,7 @@
 							<div class="admin-card-head">
 								<div>
 									<h2 id="serverFormTitle">Yeni sunucu</h2>
-									<p>Launcher'daki "Sunucular" sekmesinde görünür. Adres, örneğin <code>play.ornek.com</code>.</p>
+									<p>Launcher'ın "Sunucular" sekmesinde görünür. Oyun içi işaretlenirse ayrıca oyunda sunucu listesine eklenir.</p>
 								</div>
 								<button class="admin-btn admin-btn--ghost admin-btn--tiny" type="button" id="serverCancel" hidden>
 									Düzenlemeyi bırak
@@ -610,6 +610,11 @@
 									<input type="checkbox" id="serverPublished" checked />
 									<span>Yayında</span>
 								</label>
+								<label class="admin-check">
+									<input type="checkbox" id="serverIngame" />
+									<span>Oyun içi sunucu (sponsor)</span>
+								</label>
+								<span class="field-hint">İşaretlenirse her kurulumun oyun içi sunucu listesine eklenir, oyuncu silemez ve listede yıldızla görünür.</span>
 								<button class="admin-btn admin-btn--primary" type="submit">Sunucuyu kaydet</button>
 							</form>
 						</div>

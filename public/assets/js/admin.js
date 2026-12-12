@@ -1536,6 +1536,7 @@ function resetServerForm() {
 	$('serverIcon').value = ''
 	$('serverDescription').value = ''
 	$('serverPublished').checked = true
+	$('serverIngame').checked = false
 	$('serverDuration').value = 'permanent'
 	$('serverCustomDays').value = '10'
 	$('serverCustomDaysField').hidden = true
@@ -1559,6 +1560,7 @@ function editServer(item) {
 	$('serverIcon').value = item.iconUrl || ''
 	$('serverDescription').value = item.description || ''
 	$('serverPublished').checked = item.published
+	$('serverIngame').checked = Boolean(item.ingame)
 
 	const keep = $('serverDuration').querySelector('option[value="keep"]')
 	const hint = $('serverDurationHint')
@@ -1597,6 +1599,7 @@ async function loadServers() {
 			const nameCell = el('td')
 			const title = el('strong', null, item.name)
 			nameCell.appendChild(title)
+			if (item.ingame) nameCell.appendChild(badge(' Oyun içi', 'ok'))
 			if (item.tag) nameCell.appendChild(el('small', null, ` ${item.tag}`))
 			row.appendChild(nameCell)
 			row.appendChild(el('td', null, item.address))
@@ -1662,6 +1665,7 @@ async function saveServer(event) {
 		iconUrl: $('serverIcon').value,
 		description: $('serverDescription').value,
 		published: $('serverPublished').checked,
+		ingame: $('serverIngame').checked,
 	}
 
 	// "keep" seçiliyse süre alanı hiç gönderilmez; API mevcut bitişi korur.

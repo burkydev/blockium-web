@@ -180,8 +180,8 @@ export async function onRequestGet({ request, env }) {
 
 	if (view === 'servers') {
 		const { results } = await env.DB.prepare(
-			`SELECT id, name, address, description, icon_url, tag, sort_order, published, expires_at, created_at
-			 FROM launcher_servers ORDER BY sort_order ASC, created_at DESC LIMIT 100`,
+			`SELECT id, name, address, description, icon_url, tag, sort_order, ingame, published, expires_at, created_at
+			 FROM launcher_servers ORDER BY ingame DESC, sort_order ASC, created_at DESC LIMIT 100`,
 		).all();
 		return json({
 			view,
@@ -193,6 +193,7 @@ export async function onRequestGet({ request, env }) {
 				iconUrl: row.icon_url || null,
 				tag: row.tag || null,
 				sortOrder: row.sort_order ?? 0,
+				ingame: Boolean(row.ingame),
 				published: Boolean(row.published),
 				expiresAt: row.expires_at ?? null,
 				createdAt: row.created_at,
@@ -916,6 +917,7 @@ export async function onRequestPost({ request, env }) {
 		const iconUrl = text(body.iconUrl, 500) || null;
 		const tag = text(body.tag, 40) || null;
 		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
+		const ingame = body.ingame === true || body.ingame === 1 ? 1 : 0;
 		const published = body.published === false || body.published === 0 ? 0 : 1;
 		if (!name || !address) return badRequest('Sunucu adı ve adresi gerekli.');
 
@@ -939,26 +941,26 @@ export async function onRequestPost({ request, env }) {
 			if (expiresAt === undefined) {
 				await env.DB.prepare(
 					`UPDATE launcher_servers
-					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?
+					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, ingame = ?, published = ?
 					 WHERE id = ?`,
 				)
-					.bind(name, address, description, iconUrl, tag, sortOrder, published, id)
+					.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, id)
 					.run();
 			} else {
 				await env.DB.prepare(
 					`UPDATE launcher_servers
-					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, published = ?, expires_at = ?
+					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, ingame = ?, published = ?, expires_at = ?
 					 WHERE id = ?`,
 				)
-					.bind(name, address, description, iconUrl, tag, sortOrder, published, expiresAt, id)
+					.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, id)
 					.run();
 			}
 			await audit(env, actorId, 'server-update', name);
 		} else {
 			await env.DB.prepare(
 				`INSERT INTO launcher_servers
-				 (name, address, description, icon_url, tag, sort_order, published, expires_at, created_by, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				 (name, address, description, icon_url, tag, sort_order, ingame, published, expires_at, created_by, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
 				.bind(
 					name,
@@ -967,6 +969,7 @@ export async function onRequestPost({ request, env }) {
 					iconUrl,
 					tag,
 					sortOrder,
+					ingame,
 					published,
 					expiresAt ?? null,
 					actorId,
