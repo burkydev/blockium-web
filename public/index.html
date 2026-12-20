@@ -3,11 +3,35 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Blockium Launcher — Minecraft başlatıcı</title>
+		<title>Blockium Launcher — Ücretsiz Minecraft Launcher | Minecraft Başlatıcı</title>
 		<meta
 			name="description"
-			content="Blockium Launcher: modpack kurulumu, sürüm yönetimi ve skin seçimi tek pencerede. Fabric, Forge, NeoForge ve Quilt desteği, Türkçe arayüz, Windows 10/11."
+			content="Blockium Launcher, Windows için ücretsiz Minecraft başlatıcı (free Minecraft launcher): modpack kurulumu, Fabric, Forge, NeoForge ve Quilt desteği, ücretsiz skin ve pelerin, Türkçe arayüz. Reklamsız, tek tıkla Minecraft aç."
 		/>
+		<meta
+			name="keywords"
+			content="blockium, blockium launcher, minecraft launcher, free minecraft launcher, ücretsiz minecraft launcher, ücretsiz minecraft başlatıcı, minecraft başlatıcı, minecraft modpack, fabric, forge, neoforge, quilt, türkçe minecraft launcher"
+		/>
+		<meta name="robots" content="index, follow, max-image-preview:large" />
+		<link rel="canonical" href="https://blockium.com.tr/" />
+		<link rel="sitemap" type="application/xml" href="https://blockium.com.tr/sitemap.xml" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Blockium Launcher" />
+		<meta property="og:locale" content="tr_TR" />
+		<meta property="og:title" content="Blockium Launcher — Ücretsiz Minecraft Launcher" />
+		<meta
+			property="og:description"
+			content="Windows için ücretsiz Minecraft başlatıcı: modpack kurulumu, Fabric, Forge, NeoForge ve Quilt desteği, ücretsiz skin ve pelerin. Reklamsız, Türkçe arayüz."
+		/>
+		<meta property="og:url" content="https://blockium.com.tr/" />
+		<meta property="og:image" content="https://blockium.com.tr/assets/img/home.png" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="Blockium Launcher — Ücretsiz Minecraft Launcher" />
+		<meta
+			name="twitter:description"
+			content="Windows için ücretsiz Minecraft başlatıcı: modpack kurulumu, Fabric, Forge, NeoForge ve Quilt desteği, ücretsiz skin ve pelerin."
+		/>
+		<meta name="twitter:image" content="https://blockium.com.tr/assets/img/home.png" />
 		<meta name="theme-color" content="#111114" />
 		<meta name="color-scheme" content="dark" />
 		<meta
@@ -20,6 +44,115 @@
 		<link rel="stylesheet" href="assets/css/style.css?v=4" />
 		<link rel="stylesheet" href="assets/css/account.css?v=2" />
 		<link rel="stylesheet" href="assets/css/announcements.css?v=2" />
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@graph": [
+					{
+						"@type": "WebSite",
+						"@id": "https://blockium.com.tr/#website",
+						"url": "https://blockium.com.tr/",
+						"name": "Blockium Launcher",
+						"alternateName": ["Blockium", "Blockium Minecraft Launcher"],
+						"inLanguage": "tr-TR",
+						"publisher": { "@id": "https://blockium.com.tr/#organization" }
+					},
+					{
+						"@type": "Organization",
+						"@id": "https://blockium.com.tr/#organization",
+						"name": "Blockium",
+						"url": "https://blockium.com.tr/",
+						"logo": "https://blockium.com.tr/assets/img/logo.png",
+						"sameAs": ["https://discord.gg/pzB6xfGWMA"]
+					},
+					{
+						"@type": "SoftwareApplication",
+						"@id": "https://blockium.com.tr/#software",
+						"name": "Blockium Launcher",
+						"alternateName": "Blockium",
+						"description": "Windows için ücretsiz Minecraft başlatıcı: modpack kurulumu, Fabric, Forge, NeoForge ve Quilt desteği, ücretsiz skin ve pelerin, Türkçe arayüz.",
+						"applicationCategory": "GameApplication",
+						"applicationSubCategory": "Minecraft Launcher",
+						"operatingSystem": "Windows 10, Windows 11",
+						"softwareVersion": "1.0.6",
+						"fileSize": "32.5MB",
+						"inLanguage": "tr-TR",
+						"downloadUrl": "https://github.com/burkydev/blockium-releases/releases/latest/download/Blockium-Launcher-Setup.exe",
+						"url": "https://blockium.com.tr/",
+						"image": "https://blockium.com.tr/assets/img/home.png",
+						"offers": {
+							"@type": "Offer",
+							"price": "0",
+							"priceCurrency": "TRY",
+							"availability": "https://schema.org/InStock"
+						},
+						"publisher": { "@id": "https://blockium.com.tr/#organization" }
+					},
+					{
+						"@type": "FAQPage",
+						"@id": "https://blockium.com.tr/#faq",
+						"mainEntity": [
+							{
+								"@type": "Question",
+								"name": "Windows \"bilinmeyen yayıncı\" diyor, güvenli mi?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Uyarı, dosyanın dijital sertifikayla imzalanmamış olmasından çıkıyor; zararlı yazılım işareti değil. Kurmadan önce SHA-256 özetini sitedeki değerle karşılaştırabilirsin."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Oynamak için ne gerekiyor?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Sadece bir Discord hesabı. Launcher ilk açılışta Discord ile giriş yaptırır; e-posta, şifre veya Microsoft hesabı istemez."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Discord sunucusuna katılmak zorunlu mu?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Hayır. Launcher'a Discord ile giriş yapman yeterli; Blockium Discord sunucusuna katılmadan da oynayabilirsin."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Pelerinler gerçekten ücretsiz mi?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Evet. Hesap sayfasından galerideki pelerinlerden birini seçiyorsun, launcher'a otomatik geçiyor. Satın alma veya ek ücret yok."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Modpack'ler nereden geliyor?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Modrinth kataloğundan. Launcher paketi indirir, bağımlılıkları çözer ve kurulumun kendi klasörüne yazar."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Güncelleme nasıl geliyor?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Yeni sürüm çıktığında launcher imzalı güncellemeyi doğrulayıp kurar; istersen bu sayfadan indirip üzerine kurabilirsin. Kurulumlar ve ayarlar korunur."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Minecraft'ı ayrıca kurmam gerekiyor mu?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Hayır. Oyun dosyalarını ve Java'yı launcher kendisi indirir. İlk kurulumda internet gerekir."
+								}
+							}
+						]
+					}
+				]
+			}
+		</script>
 	</head>
 	<body>
 		<a class="skip" href="#main">İçeriğe geç</a>
@@ -89,8 +222,9 @@
 					<div class="hero-text">
 						<h1>Minecraft'ı<br />tek tıkla<br /><em>aç.</em></h1>
 						<p class="hero-lead">
-							Modpack kur, sürüm seç, skini ve pelerinini değiştir. Blockium bunları
-							tek pencerede yapar; reklam göstermez, kullanmadığın özelliği dayatmaz.
+							Blockium, Windows için ücretsiz bir Minecraft başlatıcısıdır. Modpack
+							kur, sürüm seç, skini ve pelerinini değiştir; hepsi tek pencerede.
+							Reklam göstermez, kullanmadığın özelliği dayatmaz.
 						</p>
 
 						<div class="hero-buttons">
