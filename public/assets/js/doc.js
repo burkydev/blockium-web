@@ -117,7 +117,7 @@ if (latestHash) {
 	loadReleases().then((data) => {
 		const latest = data?.latest
 		if (!latest) {
-			latestHash.textContent = 'Şu an alınamadı — sürümler sayfasına bak.'
+			latestHash.textContent = 'Şu an alınamadı, sürümler sayfasına bak.'
 			return
 		}
 

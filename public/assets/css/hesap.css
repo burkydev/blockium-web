@@ -1,10 +1,14 @@
+/* Hesap sayfası: profil kartı ve pelerin galerisi (gece kar / cam tema) */
+
 .hesap-main {
-	padding-top: 2.4rem;
+	padding-top: clamp(1.8rem, 4vw, 2.8rem);
 	padding-bottom: 4rem;
-	max-width: 980px;
+	max-width: 1000px;
+	position: relative;
+	z-index: 1;
 }
 
-/* [hidden] her zaman kazanmalı: display kuralları özniteliği ezmesin */
+/* [hidden] her zaman kazansın */
 .hesap-main [hidden] {
 	display: none !important;
 }
@@ -14,65 +18,66 @@
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 1rem;
-	padding: 2rem;
-	border: 1px solid var(--edge);
+	padding: clamp(1.6rem, 4vw, 2.4rem);
+	border: 1px solid var(--glass-edge);
 	border-radius: var(--r);
-	background: var(--bg-2);
+	background: var(--glass-strong);
+	box-shadow: var(--shadow), var(--inner-glow);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
 }
 
 .hesap-gate h1 {
-	margin: 0;
+	font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
 .hesap-note {
 	margin: 0;
 	color: var(--text-2);
-	font-size: 0.95rem;
+	font-size: 0.94rem;
 }
 
 .hesap-card {
+	padding: clamp(1.2rem, 3vw, 1.8rem);
+	border: 1px solid var(--glass-edge);
+	border-radius: var(--r);
+	background: var(--glass);
+	box-shadow: var(--shadow), var(--inner-glow);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+}
+
+.hesap-profile {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 1.1rem;
-	padding: 1.3rem 1.4rem;
-	border: 1px solid var(--edge);
-	border-radius: var(--r);
-	background: var(--bg-2);
 }
 
 .hesap-avatar-slot {
 	position: relative;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 72px;
-	height: 72px;
-	flex-shrink: 0;
+	display: inline-grid;
+	place-items: center;
+	width: 74px;
+	height: 74px;
+	flex: none;
+	border-radius: 50%;
+	overflow: hidden;
+	border: 3px solid rgba(130, 200, 255, 0.4);
+	background: linear-gradient(150deg, rgba(92, 200, 255, 0.4), rgba(30, 110, 180, 0.5));
+	box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 20px rgba(92, 200, 255, 0.16);
 }
 
 .hesap-avatar {
-	width: 72px;
-	height: 72px;
-	border-radius: 50%;
+	width: 100%;
+	height: 100%;
 	object-fit: cover;
-	background: var(--bg-4);
 }
 
 .hesap-avatar-fallback {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	height: 100%;
-	border-radius: 50%;
-	border: 1px solid var(--acc-dark);
-	background: var(--acc-bg);
-	color: var(--acc-2);
-	font-family: var(--font-label);
-	font-size: 1.6rem;
+	font-size: 1.4rem;
 	font-weight: 800;
-	line-height: 1;
-	user-select: none;
+	color: #eaf6ff;
 }
 
 .hesap-avatar-slot [hidden] {
@@ -81,23 +86,17 @@
 
 .hesap-profile-info {
 	min-width: 0;
-	flex: 1;
+	flex: 1 1 200px;
 }
 
 .hesap-profile-info h1 {
-	margin: 0;
-	font-size: 1.7rem;
-	font-weight: 800;
-	letter-spacing: -0.025em;
-	line-height: 1.2;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	font-size: clamp(1.35rem, 2.6vw, 1.75rem);
 }
 
 .hesap-handle {
-	margin: 0.15rem 0 0.55rem;
+	margin-top: 0.15rem;
 	color: var(--text-3);
-	font-size: 0.92rem;
+	font-size: 0.88rem;
 }
 
 .hesap-meta {
@@ -105,176 +104,213 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.55rem;
-	margin: 0;
+	margin-top: 0.5rem;
 	color: var(--text-3);
-	font-size: 0.85rem;
-	font-weight: 500;
+	font-size: 0.8rem;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.14rem 0.62rem;
+	border-radius: 999px;
+	font-family: var(--font-label);
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	background: rgba(92, 200, 255, 0.12);
+	color: var(--acc-2);
+	border: 1px solid rgba(125, 200, 255, 0.28);
+}
+
+.badge--ok {
+	background: rgba(60, 200, 140, 0.12);
+	color: #7fe3b6;
+	border-color: rgba(60, 200, 140, 0.3);
+}
+
+.badge--banned {
+	background: rgba(230, 90, 90, 0.14);
+	color: #ff9d9d;
+	border-color: rgba(230, 90, 90, 0.32);
 }
 
 .hesap-profile-actions {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	gap: 0.5rem;
-	flex-shrink: 0;
+	margin-left: auto;
 }
 
 .hesap-danger:hover {
-	color: #ff8b8b;
-	border-color: rgba(255, 107, 107, 0.5);
+	background: rgba(230, 90, 90, 0.14);
+	color: #ff9d9d;
+	border-color: rgba(230, 90, 90, 0.35);
 }
 
 .hesap-capes {
-	margin-top: 2.2rem;
+	margin-top: 1.1rem;
+	padding: clamp(1.2rem, 3vw, 1.8rem);
+	border: 1px solid var(--glass-edge);
+	border-radius: var(--r);
+	background: var(--glass);
+	box-shadow: var(--shadow), var(--inner-glow);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
 }
 
 .hesap-head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-end;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 0.8rem;
-	margin-bottom: 1.1rem;
+	margin-bottom: 1.2rem;
 }
 
 .hesap-head h2 {
-	margin: 0 0 0.25rem;
+	font-size: 1.2rem;
+	margin-bottom: 0.15rem;
 }
 
 .cape-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-	gap: 0.9rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+	gap: 0.85rem;
 }
 
 .cape-card {
-	position: relative;
-	border: 1px solid var(--edge);
-	border-radius: var(--r);
-	background: var(--bg-2);
+	border: 1px solid var(--glass-edge);
+	border-radius: var(--r-sm);
+	background: rgba(20, 33, 48, 0.6);
+	box-shadow: var(--shadow-sm), var(--inner-glow);
 	overflow: hidden;
-	transition: border-color 0.15s ease, transform 0.15s ease;
+	transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .cape-card:hover {
-	border-color: var(--edge-2);
+	transform: translateY(-3px);
+	box-shadow: var(--shadow);
+	border-color: rgba(130, 200, 255, 0.38);
 }
 
 .cape-card.is-equipped {
-	border-color: var(--acc);
+	border-color: rgba(92, 200, 255, 0.65);
+	box-shadow: 0 0 0 2px rgba(92, 200, 255, 0.18), var(--shadow-sm);
 }
 
 .cape-pick {
-	display: block;
+	display: flex;
+	flex-direction: column;
 	width: 100%;
-	padding: 0;
+	padding: 0.65rem;
 	border: 0;
-	background: none;
-	color: inherit;
-	font: inherit;
-	cursor: pointer;
+	background: transparent;
+	font-family: var(--font-ui);
+	color: var(--text);
 	text-align: left;
+	cursor: pointer;
 }
 
 .cape-preview {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 132px;
-	background:
-		linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 12px 12px,
-		linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 12px 12px,
-		var(--bg-3);
+	display: block;
+	padding: 0.5rem;
+	border-radius: 10px;
+	background: linear-gradient(135deg, rgba(92, 200, 255, 0.16), rgba(20, 100, 170, 0.14));
+	border: 1px solid rgba(125, 200, 255, 0.2);
 }
 
-/* Pelerin dokuları herhangi bir boyutta olabilir; görünen arka yüz sunucudan
-   gelen kırpma çerçevesiyle 10:16 oranında gösterilir. */
 .cape-crop {
 	position: relative;
-	width: 60px;
-	height: 96px;
+	display: block;
+	width: 100%;
 	aspect-ratio: 10 / 16;
 	overflow: hidden;
-	filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+	border-radius: 6px;
+	background: rgba(8, 15, 23, 0.5);
 }
 
 .cape-crop img {
 	position: absolute;
 	max-width: none;
-	max-height: none;
 	image-rendering: pixelated;
+	pointer-events: none;
 }
 
 .cape-name {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: 0.4rem;
-	padding: 0.6rem 0.75rem;
-	border-top: 1px solid var(--edge);
-	font-size: 0.94rem;
-	font-weight: 600;
+	gap: 0.35rem;
+	margin-top: 0.55rem;
+	font-size: 0.84rem;
+	font-weight: 700;
 }
 
 .cape-check {
-	font-size: 0.68rem;
-	font-weight: 800;
-	letter-spacing: 0.07em;
-	text-transform: uppercase;
+	padding: 0.05rem 0.45rem;
+	border-radius: 999px;
+	background: rgba(92, 200, 255, 0.16);
 	color: var(--acc-2);
+	font-size: 0.62rem;
+	font-weight: 800;
+	letter-spacing: 0.02em;
 }
 
 .cape-card.is-equipped .cape-name {
-	color: var(--text);
+	color: var(--acc-2);
 }
 
 .hesap-empty {
-	padding: 1.4rem;
-	border: 1px dashed var(--edge-2);
-	border-radius: var(--r);
+	padding: 1.2rem;
+	border: 1px dashed rgba(125, 200, 255, 0.28);
+	border-radius: var(--r-sm);
 	color: var(--text-3);
+	font-size: 0.9rem;
 	text-align: center;
 }
 
 .cape-status {
 	min-height: 1.4rem;
-	margin-top: 0.8rem;
+	margin-top: 0.9rem;
 	color: var(--text-2);
-	font-size: 0.9rem;
+	font-size: 0.84rem;
+	font-weight: 600;
 }
 
 .cape-status.is-error {
-	color: #ff9b9b;
+	color: #ff9d9d;
 }
 
 .hesap-toast {
 	position: fixed;
-	right: 1.2rem;
-	bottom: 1.2rem;
-	z-index: 95;
-	padding: 0.65rem 0.95rem;
-	border: 1px solid var(--edge-2);
-	border-radius: var(--r);
-	background: var(--bg-2);
-	color: var(--text);
-	font-size: 0.92rem;
-	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+	left: 50%;
+	bottom: 1.4rem;
+	transform: translateX(-50%);
+	padding: 0.65rem 1.1rem;
+	border-radius: 999px;
+	border: 1px solid var(--glass-edge);
+	background: var(--glass-strong);
+	box-shadow: var(--shadow);
+	font-size: 0.84rem;
+	font-weight: 600;
 }
 
 @media (max-width: 620px) {
 	.hesap-card {
-		flex-wrap: wrap;
+		padding: 1.1rem;
 	}
 
 	.hesap-profile-actions {
-		flex-direction: row;
 		width: 100%;
+		margin-left: 0;
 	}
 
 	.hesap-profile-actions .btn {
 		flex: 1;
-		text-align: center;
+	}
+
+	.cape-grid {
+		grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 	}
 }
