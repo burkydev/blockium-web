@@ -1,4 +1,10 @@
-import { currentUser, json, loadUserTags, publicUser } from '../../_lib/index.js';
+import {
+	currentUser,
+	json,
+	loadUserTags,
+	loadVipMembership,
+	publicUser,
+} from '../../_lib/index.js';
 import {
 	DISCORD_INVITE,
 	guildStatus,
@@ -17,13 +23,16 @@ export async function onRequestGet({ request, env }) {
 	const user = await currentUser(request, env);
 	if (!user) return json({ user: null });
 
-	user.tags = await loadUserTags(env, user.discord_id);
-
-	const membership = await guildStatus(env, user.discord_id);
+	const [tags, vip, membership] = await Promise.all([
+		loadUserTags(env, user.discord_id),
+		loadVipMembership(env, user.discord_id),
+		guildStatus(env, user.discord_id),
+	]);
+	user.tags = tags;
 	const message = membershipMessage(membership);
 
 	return json({
-		user: publicUser(user),
+		user: { ...publicUser(user), ...vip },
 		membership: {
 			allowed: isPlayAllowed(membership),
 			member: Boolean(membership.member),
