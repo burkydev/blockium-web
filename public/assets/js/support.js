@@ -1,4 +1,4 @@
-'use strict'
+'use strict';
 
 /**
  * Blocky — Blockium AI destek asistanı.
