@@ -19,3 +19,6 @@ node_modules/
 
 # Sohbetten alınan referans görseller (siteye dahil değil)
 uploads/
+
+# Sohbet için üretilen kaynak kodu arşivleri
+artifacts/
