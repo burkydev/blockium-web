@@ -731,6 +731,19 @@ code {
 	box-shadow: var(--shadow-sm), var(--inner-glow);
 }
 
+/* İndirme kartındaki EXE kutusu yerine arka plansız Blockium logosu */
+.file-logo {
+	display: block;
+	width: 58px;
+	height: 58px;
+	object-fit: contain;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	filter: drop-shadow(0 8px 16px rgba(40, 150, 220, 0.35));
+}
+
 .file-info {
 	display: flex;
 	flex-direction: column;
