@@ -14,8 +14,11 @@ const buyModal = document.getElementById('buyModal')
 const buyProduct = document.getElementById('buyProduct')
 const buyTitle = document.getElementById('buyTitle')
 const buyDiscord = document.getElementById('buyDiscord')
+const buyDiscordPreview = document.getElementById('buyDiscordPreview')
 
 let catalogue = { categories: [], products: [], discordUrl: DISCOUNT_URL }
+let discordInvite = null
+let discordInviteLoading = null
 let activeCategory = 'all'
 let activeQuery = ''
 
@@ -80,6 +83,68 @@ function filteredProducts() {
 	})
 }
 
+function formatCount(value) {
+	const number = Number(value)
+	if (!Number.isFinite(number) || number < 0) return null
+	return number.toLocaleString('tr-TR')
+}
+
+function renderDiscordPreview() {
+	if (!buyDiscordPreview) return
+	const invite = discordInvite
+	if (!invite) {
+		buyDiscordPreview.hidden = true
+		buyDiscordPreview.replaceChildren()
+		return
+	}
+
+	const icon = el('span', 'shop-discord-preview-icon')
+	if (invite.icon && invite.guildId) {
+		const image = el('img')
+		image.alt = ''
+		image.src = `https://cdn.discordapp.com/icons/${invite.guildId}/${invite.icon}.${String(invite.icon).startsWith('a_') ? 'gif' : 'png'}?size=128`
+		image.addEventListener('error', () => {
+			icon.replaceChildren(document.createTextNode(String(invite.guildName || 'B').slice(0, 1).toUpperCase()))
+		})
+		icon.appendChild(image)
+	} else {
+		icon.textContent = String(invite.guildName || 'B').slice(0, 1).toUpperCase()
+	}
+
+	const info = el('span', 'shop-discord-preview-info')
+	info.appendChild(el('strong', null, invite.guildName || 'Blockium'))
+	const parts = []
+	const members = formatCount(invite.memberCount)
+	const online = formatCount(invite.onlineCount)
+	if (members) parts.push(`${members} üye`)
+	if (online) parts.push(`${online} çevrimiçi`)
+	info.appendChild(el('small', null, parts.length ? parts.join(' · ') : 'Discord sunucumuz'))
+
+	buyDiscordPreview.replaceChildren(icon, info, el('span', 'shop-discord-preview-badge', 'Ön izleme'))
+	buyDiscordPreview.hidden = false
+}
+
+function loadDiscordPreview() {
+	if (discordInvite) return Promise.resolve(discordInvite)
+	if (discordInviteLoading) return discordInviteLoading
+	discordInviteLoading = fetch('/api/discord/invite', { credentials: 'same-origin' })
+		.then((response) => (response.ok ? response.json() : null))
+		.then((data) => {
+			discordInvite = data && typeof data === 'object' ? data : { guildName: 'Blockium', inviteUrl: DISCOUNT_URL }
+			renderDiscordPreview()
+			return discordInvite
+		})
+		.catch(() => {
+			discordInvite = { guildName: 'Blockium', inviteUrl: DISCOUNT_URL }
+			renderDiscordPreview()
+			return discordInvite
+		})
+		.finally(() => {
+			discordInviteLoading = null
+		})
+	return discordInviteLoading
+}
+
 function openBuyModal(product) {
 	if (!buyModal) return
 	const prices = effectivePrices(product)
@@ -100,6 +165,8 @@ function openBuyModal(product) {
 	buyProduct.appendChild(info)
 
 	buyDiscord.href = catalogue.discordUrl || DISCOUNT_URL
+	renderDiscordPreview()
+	void loadDiscordPreview()
 	buyModal.hidden = false
 	document.body.classList.add('shop-modal-open')
 }
@@ -198,3 +265,4 @@ document.addEventListener('keydown', (event) => {
 })
 
 void loadCatalogue()
+void loadDiscordPreview()

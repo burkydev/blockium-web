@@ -4,7 +4,6 @@ import {
 	currentUser,
 	isAdmin,
 	json,
-	normalizeTagColor,
 	publicUser,
 } from '../_lib/index.js';
 import {
@@ -509,29 +508,6 @@ export async function onRequestGet({ request, env }) {
 					updatedAt: row.updated_at,
 				};
 			}),
-		});
-	}
-
-	if (view === 'roles') {
-		const { results } = await env.DB.prepare(
-			`SELECT r.id, r.discord_id, r.label, r.color, r.sort_order, r.created_at,
-			        u.username, u.global_name, u.avatar
-			 FROM user_roles r LEFT JOIN users u ON u.discord_id = r.discord_id
-			 ORDER BY r.sort_order ASC, r.created_at DESC LIMIT 300`,
-		).all();
-		return json({
-			view,
-			roles: (results || []).map((row) => ({
-				id: row.id,
-				userId: row.discord_id,
-				label: row.label,
-				color: row.color,
-				sortOrder: row.sort_order ?? 0,
-				username: row.username || null,
-				globalName: row.global_name || null,
-				avatarUrl: avatarFor(row.discord_id, row.avatar),
-				createdAt: row.created_at,
-			})),
 		});
 	}
 
@@ -1360,59 +1336,6 @@ export async function onRequestPost({ request, env }) {
 
 		await env.DB.prepare('DELETE FROM discord_announcements WHERE id = ?').bind(id).run();
 		await audit(env, actorId, 'queue-delete', id);
-		return json({ ok: true });
-	}
-
-	/* --- roller / etiketler --- */
-
-	if (body.action === 'role-assign') {
-		let target = discordId(body.discordId);
-		if (!target) {
-			const query = text(body.discordId, 60).replace(/^@/, '');
-			if (!query) return badRequest('Geçerli bir Discord ID veya kullanıcı adı gir.');
-			const found = await env.DB.prepare(
-				`SELECT discord_id FROM users
-				 WHERE username = ? COLLATE NOCASE OR global_name = ? COLLATE NOCASE
-				 ORDER BY last_login_at DESC LIMIT 1`,
-			)
-				.bind(query, query)
-				.first();
-			if (!found) return badRequest('Bu kullanıcı adıyla kayıtlı hesap bulunamadı; Discord ID gir.');
-			target = found.discord_id;
-		}
-
-		const label = text(body.label, 24);
-		if (!label || label.length < 2) return badRequest('Etiket en az 2 karakter olmalı.');
-		if (label.toUpperCase() === 'VIP') {
-			return badRequest('VIP etiketi otomatik verilir; VIP vermek için VIP sekmesini kullan.');
-		}
-		const color = normalizeTagColor(body.color);
-		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
-		const now = nowSeconds();
-
-		await env.DB.prepare(
-			`INSERT INTO user_roles (discord_id, label, color, sort_order, created_by, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?)
-			 ON CONFLICT(discord_id, label)
-			 DO UPDATE SET color = excluded.color, sort_order = excluded.sort_order`,
-		)
-			.bind(target, label, color, sortOrder, actorId, now)
-			.run();
-
-		await audit(env, actorId, 'role-assign', target, label);
-		return json({ ok: true, userId: target, label, color });
-	}
-
-	if (body.action === 'role-remove') {
-		const id = intOrNull(body.id, 1);
-		if (!id) return badRequest('Geçersiz etiket.');
-		const row = await env.DB.prepare('SELECT discord_id, label FROM user_roles WHERE id = ?')
-			.bind(id)
-			.first();
-		if (!row) return json({ error: 'Etiket bulunamadı.' }, 404);
-
-		await env.DB.prepare('DELETE FROM user_roles WHERE id = ?').bind(id).run();
-		await audit(env, actorId, 'role-remove', row.discord_id, row.label);
 		return json({ ok: true });
 	}
 

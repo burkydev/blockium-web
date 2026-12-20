@@ -365,6 +365,10 @@
 	padding: 1rem;
 }
 
+.shop-modal[hidden] {
+	display: none;
+}
+
 .shop-modal-backdrop {
 	position: absolute;
 	inset: 0;
@@ -459,6 +463,77 @@
 .shop-modal-product-info span {
 	font-size: 0.75rem;
 	color: var(--text-2);
+}
+
+.shop-discord-preview {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	margin-top: 0.7rem;
+	padding: 0.65rem 0.7rem;
+	border: 1px solid rgba(130, 200, 255, 0.22);
+	border-radius: 14px;
+	background: linear-gradient(135deg, rgba(88, 101, 242, 0.16), rgba(9, 17, 27, 0.7));
+}
+
+.shop-discord-preview[hidden] {
+	display: none;
+}
+
+.shop-discord-preview-icon {
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	flex: none;
+	overflow: hidden;
+	border-radius: 12px;
+	background: #5865f2;
+	color: #fff;
+	font-family: var(--font-label);
+	font-size: 1rem;
+	font-weight: 800;
+}
+
+.shop-discord-preview-icon img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.shop-discord-preview-info {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.shop-discord-preview-info strong {
+	overflow: hidden;
+	font-size: 0.88rem;
+	color: #f2f9ff;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.shop-discord-preview-info small {
+	font-size: 0.72rem;
+	color: var(--text-2);
+}
+
+.shop-discord-preview-badge {
+	flex: none;
+	padding: 0.22rem 0.55rem;
+	border-radius: 999px;
+	background: rgba(88, 101, 242, 0.22);
+	color: #c3c8ff;
+	font-family: var(--font-label);
+	font-size: 0.6rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 }
 
 .shop-modal-text {

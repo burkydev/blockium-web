@@ -17,7 +17,6 @@ const titles = {
 	users: ['Kullanıcılar', 'Satıra tıkla, kullanıcının tüm kayıtlarını gör.'],
 	user: ['Kullanıcı detayı', 'Oturumlar, tokenler, pelerin, VIP ve denetim geçmişi.'],
 	vip: ['VIP', 'Elle VIP ver, süre belirle, Discord rolünü tetikle.'],
-	roles: ['Roller & Taglar', 'Kullanıcı adının sağında görünen rol etiketlerini yönet.'],
 	shop: ['Mağaza', 'Kategoriler, ürünler, görsel kırpma ve fiyatlar.'],
 	membership: ['Üyelik Kapısı', 'Kim sunucuda değil, önbellek ne zaman kontrol edildi.'],
 	releases: ['Sürümler', 'Launcher sürümlerini yayınla veya taslakta tut.'],
@@ -71,8 +70,6 @@ const ACTION_LABELS = {
 	'vip-remove': ['VIP kaldır', 'VIP kaldırıldı'],
 	'vip-role-add': ['VIP rolü ver', 'Discord VIP rolü verildi'],
 	'vip-role-remove': ['VIP rolü al', 'Discord VIP rolü kaldırıldı'],
-	'role-assign': ['Rol etiketi ver', 'rol etiketi verildi'],
-	'role-remove': ['Rol etiketi kaldır', 'rol etiketi kaldırıldı'],
 	'shop-category-save': ['Kategori kaydet', 'mağaza kategorisi kaydedildi'],
 	'shop-category-delete': ['Kategori sil', 'mağaza kategorisi silindi'],
 	'shop-product-save': ['Ürün kaydet', 'mağaza ürünü kaydedildi'],
@@ -381,7 +378,6 @@ async function switchView(view, param = null) {
 		if (view === 'users') await loadUsers($('userQuery')?.value || '')
 		if (view === 'user') await loadUserDetail(currentUserId)
 		if (view === 'vip') await loadVip()
-		if (view === 'roles') await loadRoles()
 		if (view === 'shop') await loadShop()
 		if (view === 'membership') await loadMembership()
 		if (view === 'releases') await loadReleases()
@@ -2122,82 +2118,6 @@ async function loadCapes() {
 	if ($('capeAdminEmpty')) $('capeAdminEmpty').hidden = data.capes.length > 0
 }
 
-/* ---------------- roller & taglar ---------------- */
-
-function tagPill(label, color) {
-	return el('span', `tag-badge tag-badge--${color || 'gold'}`, label)
-}
-
-async function loadRoles() {
-	const data = await api('/api/admin?view=roles')
-	const rows = $('roleRows')
-	if (!rows) return
-	if ($('roleCount')) $('roleCount').textContent = `${data.roles.length} etiket`
-
-	rows.replaceChildren(
-		...data.roles.map((entry) => {
-			const row = el('tr')
-			const userCell = el('td')
-			userCell.appendChild(
-				memberCell({ globalName: entry.globalName, username: entry.username, avatarUrl: entry.avatarUrl }),
-			)
-			userCell.appendChild(el('small', 'cell-sub', entry.userId))
-			row.appendChild(userCell)
-
-			const tagCell = el('td')
-			tagCell.appendChild(tagPill(entry.label, entry.color))
-			row.appendChild(tagCell)
-
-			row.appendChild(el('td', null, String(entry.sortOrder ?? 0)))
-			row.appendChild(el('td', null, formatDay(entry.createdAt)))
-
-			const actions = el('td', 'col-actions')
-			actions.appendChild(
-				button('Kaldır', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
-					if (!window.confirm(`“${entry.label}” etiketi ${entry.globalName || entry.username || entry.userId} kullanıcısından kaldırılsın mı?`)) return
-					busy(event.currentTarget, async () => {
-						try {
-							await post({ action: 'role-remove', id: entry.id })
-							toast('Etiket kaldırıldı.')
-							await loadRoles()
-						} catch (error) {
-							toast(error.message, true)
-						}
-					})
-				}),
-			)
-			row.appendChild(actions)
-			return row
-		}),
-	)
-
-	if (!data.roles.length) rows.appendChild(emptyRow(5, 'Henüz rol etiketi verilmedi.'))
-}
-
-async function assignRole(event) {
-	event.preventDefault()
-	const btn = event.target.querySelector('button[type="submit"]')
-	const body = {
-		action: 'role-assign',
-		discordId: $('roleUser').value.trim(),
-		label: $('roleLabel').value.trim(),
-		color: $('roleColor').value,
-		sortOrder: Number($('roleSort').value) || 0,
-	}
-	await busy(btn, async () => {
-		try {
-			const result = await post(body)
-			toast(`“${result.label}” etiketi verildi.`)
-			$('roleUser').value = ''
-			$('roleLabel').value = ''
-			$('roleSort').value = '0'
-			await loadRoles()
-		} catch (error) {
-			toast(error.message, true)
-		}
-	})
-}
-
 /* ---------------- mağaza ---------------- */
 
 const SHOP_ASPECT = 16 / 10
@@ -2957,8 +2877,6 @@ $('vipForm')?.addEventListener('submit', grantVip)
 $('vipLifetime')?.addEventListener('change', (event) => {
 	$('vipDays').disabled = event.target.checked
 })
-
-$('roleForm')?.addEventListener('submit', assignRole)
 
 $('shopCategoryForm')?.addEventListener('submit', saveShopCategory)
 $('shopCategoryCancel')?.addEventListener('click', resetShopCategoryForm)

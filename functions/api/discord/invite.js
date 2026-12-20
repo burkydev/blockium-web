@@ -6,7 +6,7 @@
  * Discord yavaşlar veya kotaya takılırsa site eski değerle ayakta kalır.
  */
 
-const INVITE_CODE = 'pzB6xfGWMA';
+const INVITE_CODE = 'blockium';
 const CACHE_KEY = 'discord.invite_snapshot';
 const CACHE_SECONDS = 300;
 
@@ -14,6 +14,10 @@ function fallback() {
 	return {
 		configured: false,
 		guildName: 'Blockium',
+		guildId: null,
+		icon: null,
+		description: null,
+		banner: null,
 		memberCount: null,
 		onlineCount: null,
 		inviteUrl: `https://discord.gg/${INVITE_CODE}`,
@@ -26,6 +30,8 @@ function snapshot(payload) {
 		guildName: payload.guild?.name || 'Blockium',
 		guildId: payload.guild?.id || null,
 		icon: payload.guild?.icon || null,
+		description: payload.guild?.description || null,
+		banner: payload.guild?.banner || null,
 		memberCount: payload.approximate_member_count ?? null,
 		onlineCount: payload.approximate_presence_count ?? null,
 		inviteUrl: `https://discord.gg/${INVITE_CODE}`,
@@ -72,9 +78,12 @@ export async function onRequestGet({ env }) {
 	}
 
 	try {
-		const response = await fetch(`https://discord.com/api/v10/invites/${INVITE_CODE}?with_counts=true`, {
-			headers: { accept: 'application/json' },
-		});
+		const headers = {
+			accept: 'application/json',
+			'user-agent': 'BlockiumSite/1.0 (+https://blockium.com.tr)',
+		};
+		if (env.DISCORD_BOT_TOKEN) headers.authorization = `Bot ${env.DISCORD_BOT_TOKEN}`;
+		const response = await fetch(`https://discord.com/api/v10/invites/${INVITE_CODE}?with_counts=true`, { headers });
 		if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
 		const data = snapshot(await response.json());

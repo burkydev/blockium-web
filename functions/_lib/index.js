@@ -69,49 +69,13 @@ export function isAdmin(discordId) {
 	return typeof discordId === 'string' && ADMIN_IDS.includes(discordId);
 }
 
-/** Kullanıcı adının sağındaki etiketler için izin verilen renkler. */
-export const TAG_COLORS = ['gold', 'red', 'blue', 'green', 'purple', 'orange', 'pink', 'gray'];
-
-export function normalizeTagColor(value) {
-	const color = String(value ?? '').trim().toLowerCase();
-	return TAG_COLORS.includes(color) ? color : 'gold';
-}
-
 /**
- * Kullanıcının etiketleri: aktif VIP üyeliği varsa VIP etiketi otomatik
- * eklenir, ardından panelden verilen roller gelir.
+ * Kullanıcı adının sağındaki etiketler: yalnızca site sahiplerinde "Owner"
+ * rozeti gösterilir; başka hiçbir etiket yoktur.
  */
-export async function loadUserTags(env, discordId) {
-	if (!env?.DB || !discordId) return [];
-	try {
-		const now = Math.floor(Date.now() / 1000);
-		const [roles, vip] = await env.DB.batch([
-			env.DB.prepare(
-				'SELECT label, color FROM user_roles WHERE discord_id = ? ORDER BY sort_order ASC, id ASC',
-			).bind(discordId),
-			env.DB.prepare(
-				'SELECT lifetime, expires_at, active FROM vip_memberships WHERE discord_id = ?',
-			).bind(discordId),
-		]);
-
-		const tags = [];
-		const vipRow = vip.results?.[0];
-		const vipActive = Boolean(
-			vipRow?.active && (vipRow.lifetime || (vipRow.expires_at && vipRow.expires_at > now)),
-		);
-		if (vipActive) tags.push({ label: 'VIP', color: 'gold', auto: true });
-
-		const seen = new Set(['VIP']);
-		for (const row of roles.results || []) {
-			const label = String(row.label || '').trim().slice(0, 24);
-			if (!label || seen.has(label.toUpperCase())) continue;
-			seen.add(label.toUpperCase());
-			tags.push({ label, color: normalizeTagColor(row.color) });
-		}
-		return tags;
-	} catch {
-		return [];
-	}
+export function loadUserTags(_env, discordId) {
+	if (typeof discordId !== 'string' || !ADMIN_IDS.includes(discordId)) return [];
+	return [{ label: 'Owner', color: 'red' }];
 }
 
 export function avatarUrl(user) {
