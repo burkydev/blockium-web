@@ -16,7 +16,7 @@
 
 	const CHIPS = [
 		'Nasıl indirebilirim?',
-		'VIP nasıl çalışır?',
+		'VIP ne işe yarar?',
 		'Uygulama güvenli mi?',
 		"Discord'a nasıl katılırım?",
 	]
