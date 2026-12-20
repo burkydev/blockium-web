@@ -78,6 +78,39 @@ export function loadUserTags(_env, discordId) {
 	return [{ label: 'Owner', color: 'red' }];
 }
 
+/**
+ * Site üzerindeki VIP üyeliği. VIP'nin tek kaynağı `vip_memberships`
+ * tablosudur; launcher ve web sitesi aynı kaydı okur.
+ *
+ * `vipUntil` saniye cinsindendir, `vipLifetime` ömür boyu üyelikte true olur.
+ */
+export async function loadVipMembership(env, discordId) {
+	const empty = { vip: false, vipTier: null, vipUntil: null, vipLifetime: false };
+	if (!env?.DB || !discordId) return empty;
+	try {
+		const now = Math.floor(Date.now() / 1000);
+		const row = await env.DB.prepare(
+			'SELECT tier, lifetime, expires_at, active FROM vip_memberships WHERE discord_id = ?',
+		)
+			.bind(discordId)
+			.first();
+		if (!row) return empty;
+
+		const lifetime = Boolean(row.lifetime);
+		const active = Boolean(row.active) && (lifetime || (row.expires_at && row.expires_at > now));
+		if (!active) return empty;
+
+		return {
+			vip: true,
+			vipTier: String(row.tier || 'VIP').toUpperCase(),
+			vipUntil: lifetime ? null : row.expires_at,
+			vipLifetime: lifetime,
+		};
+	} catch {
+		return empty;
+	}
+}
+
 export function avatarUrl(user) {
 	if (!user?.avatar) return null;
 	const animated = user.avatar.startsWith('a_');
