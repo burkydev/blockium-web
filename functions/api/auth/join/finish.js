@@ -32,6 +32,7 @@ export async function onRequestGet({ request, env }) {
 
 	const user = await currentUser(request, env);
 	if (!user) return redirect(request, port, 'state');
+	if (user.banned) return redirect(request, port, 'banned');
 
 	const now = Math.floor(Date.now() / 1000);
 	const code = randomToken(32);

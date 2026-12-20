@@ -777,7 +777,10 @@ export async function onRequestPost({ request, env }) {
 			.run();
 
 		if (banned) {
-			await env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target).run();
+			await env.DB.batch([
+				env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target),
+				env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(target),
+			]);
 		}
 
 		await audit(env, actorId, body.action, target, reason);
@@ -821,7 +824,10 @@ export async function onRequestPost({ request, env }) {
 						id,
 					),
 				);
-				if (banned) statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
+				if (banned) {
+					statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
+					statements.push(env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(id));
+				}
 			}
 		}
 
