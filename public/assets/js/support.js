@@ -39,7 +39,7 @@
 		</button>
 		<section class="bx-panel" id="bxPanel" role="dialog" aria-label="Blocky destek sohbeti" hidden>
 			<header class="bx-head">
-				<span class="bx-avatar" aria-hidden="true">B</span>
+				<img class="bx-avatar" src="/assets/img/blocky.png" alt="" width="42" height="42" decoding="async" aria-hidden="true" />
 				<div class="bx-id">
 					<strong>Blocky</strong>
 					<span><i class="bx-dot"></i> Çevrimiçi · AI destek</span>

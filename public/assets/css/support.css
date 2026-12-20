@@ -182,16 +182,14 @@
 
 .bx-avatar {
 	flex: 0 0 auto;
-	width: 36px;
-	height: 36px;
-	border-radius: 50%;
-	display: grid;
-	place-items: center;
-	font-size: 15px;
-	font-weight: 800;
-	color: #04131f;
-	background: radial-gradient(circle at 30% 25%, var(--acc-2, #9be0ff), var(--acc, #5cc8ff));
-	box-shadow: 0 4px 12px rgba(92, 200, 255, 0.32);
+	width: 42px;
+	height: 42px;
+	display: block;
+	object-fit: contain;
+	background: transparent;
+	border-radius: 0;
+	box-shadow: none;
+	filter: drop-shadow(0 4px 10px rgba(40, 150, 220, 0.4));
 }
 
 .bx-id {
