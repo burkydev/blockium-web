@@ -16,3 +16,6 @@ download/
 node_modules/
 .wrangler/
 .vercel/
+
+# Sohbetten alınan referans görseller (siteye dahil değil)
+uploads/
