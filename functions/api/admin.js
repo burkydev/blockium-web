@@ -4,6 +4,7 @@ import {
 	currentUser,
 	isAdmin,
 	json,
+	normalizeTagColor,
 	publicUser,
 } from '../_lib/index.js';
 import {
@@ -52,6 +53,97 @@ function pngSize(bytes) {
 	const height = view.getUint32(20);
 	if (!width || !height) return null;
 	return { width, height };
+}
+
+/** Reads width/height from a JPEG's SOF marker. */
+function jpegSize(bytes) {
+	if (bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+	let i = 2;
+	while (i + 9 < bytes.byteLength) {
+		if (bytes[i] !== 0xff) {
+			i++;
+			continue;
+		}
+		const marker = bytes[i + 1];
+		if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+			i += 2;
+			continue;
+		}
+		if (marker === 0xd9 || marker === 0xda) break;
+		const length = (bytes[i + 2] << 8) | bytes[i + 3];
+		if (length < 2) break;
+		const isSof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+		if (isSof) {
+			const height = (bytes[i + 5] << 8) | bytes[i + 6];
+			const width = (bytes[i + 7] << 8) | bytes[i + 8];
+			if (!width || !height) return null;
+			return { width, height };
+		}
+		i += 2 + length;
+	}
+	return null;
+}
+
+/** Telefon tarayıcısından kaydedilen WebP görselleri için boyut okur. */
+function webpSize(bytes) {
+	if (bytes.byteLength < 30) return null;
+	const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+	const webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+	if (riff !== 'RIFF' || webp !== 'WEBP') return null;
+	const chunk = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]);
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	if (chunk === 'VP8X') {
+		const width = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+		const height = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+		return width && height ? { width, height } : null;
+	}
+	if (chunk === 'VP8 ') {
+		const width = view.getUint16(26, true) & 0x3fff;
+		const height = view.getUint16(28, true) & 0x3fff;
+		return width && height ? { width, height } : null;
+	}
+	if (chunk === 'VP8L') {
+		const b0 = bytes[21];
+		const b1 = bytes[22];
+		const b2 = bytes[23];
+		const b3 = bytes[24];
+		const width = 1 + (((b1 & 0x3f) << 8) | b0);
+		const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+		return width && height ? { width, height } : null;
+	}
+	return null;
+}
+
+/** Decodes a data URL image and returns bytes + size + mime, or an error string. */
+function decodeImageDataUrl(dataUrl, maxBytes = 700 * 1024) {
+	const match = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+	if (!match) return { error: 'Görsel PNG, JPG veya WebP olmalı.' };
+	let binary;
+	try {
+		binary = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
+	} catch {
+		return { error: 'Görsel okunamadı.' };
+	}
+	if (binary.byteLength === 0 || binary.byteLength > maxBytes) {
+		return { error: 'Görsel boyutu 700 KB üstüne çıkamaz.' };
+	}
+	const kind = match[1] === 'jpg' ? 'jpeg' : match[1];
+	let size = null;
+	if (kind === 'png') size = pngSize(binary);
+	else if (kind === 'jpeg') size = jpegSize(binary);
+	else size = webpSize(binary);
+	if (!size) return { error: 'Görsel geçerli bir resim dosyası değil.' };
+	return { binary, mime: `image/${kind}`, width: size.width, height: size.height };
+}
+
+/** Parses a TL price ("49,90" veya 49.9) into a non-negative number, or NaN. */
+function parsePrice(value) {
+	if (value === null || value === undefined) return null;
+	const raw = String(value).trim().replace(',', '.');
+	if (!raw) return null;
+	const number = Number(raw);
+	if (!Number.isFinite(number) || number < 0 || number > 1000000) return NaN;
+	return Math.round(number * 100) / 100;
 }
 
 /**
@@ -420,6 +512,69 @@ export async function onRequestGet({ request, env }) {
 		});
 	}
 
+	if (view === 'roles') {
+		const { results } = await env.DB.prepare(
+			`SELECT r.id, r.discord_id, r.label, r.color, r.sort_order, r.created_at,
+			        u.username, u.global_name, u.avatar
+			 FROM user_roles r LEFT JOIN users u ON u.discord_id = r.discord_id
+			 ORDER BY r.sort_order ASC, r.created_at DESC LIMIT 300`,
+		).all();
+		return json({
+			view,
+			roles: (results || []).map((row) => ({
+				id: row.id,
+				userId: row.discord_id,
+				label: row.label,
+				color: row.color,
+				sortOrder: row.sort_order ?? 0,
+				username: row.username || null,
+				globalName: row.global_name || null,
+				avatarUrl: avatarFor(row.discord_id, row.avatar),
+				createdAt: row.created_at,
+			})),
+		});
+	}
+
+	if (view === 'shop') {
+		const [categories, products] = await env.DB.batch([
+			env.DB.prepare(
+				`SELECT c.id, c.name, c.sort_order, c.created_at,
+				        (SELECT COUNT(*) FROM shop_products p WHERE p.category_id = c.id) AS product_count
+				 FROM shop_categories c ORDER BY c.sort_order ASC, c.id ASC LIMIT 100`,
+			),
+			env.DB.prepare(
+				`SELECT id, category_id, name, description, badge, price, sale_price,
+				        sort_order, active, image_width, image_height, created_at, updated_at
+				 FROM shop_products ORDER BY sort_order ASC, created_at DESC LIMIT 200`,
+			),
+		]);
+		return json({
+			view,
+			categories: (categories.results || []).map((row) => ({
+				id: row.id,
+				name: row.name,
+				sortOrder: row.sort_order ?? 0,
+				productCount: row.product_count ?? 0,
+				createdAt: row.created_at,
+			})),
+			products: (products.results || []).map((row) => ({
+				id: row.id,
+				categoryId: row.category_id,
+				name: row.name,
+				description: row.description || null,
+				badge: row.badge || null,
+				price: Number(row.price) || 0,
+				salePrice: row.sale_price === null || row.sale_price === undefined ? null : Number(row.sale_price),
+				sortOrder: row.sort_order ?? 0,
+				active: Boolean(row.active),
+				width: row.image_width ?? null,
+				height: row.image_height ?? null,
+				createdAt: row.created_at,
+				updatedAt: row.updated_at,
+			})),
+		});
+	}
+
 	if (view === 'audit') {
 		const actor = discordId(url.searchParams.get('actor')) || null;
 		const action = text(url.searchParams.get('action'), 64) || null;
@@ -473,14 +628,11 @@ export async function onRequestGet({ request, env }) {
 	if (view === 'queue') {
 		const { results } = await env.DB.prepare(
 			`SELECT id, kind, title, body, fields, url, version, published_at, ends_at,
-			        sent, approved, cancelled, created_by, sent_at, sent_by, error
+			        sent, cancelled, approved, created_by, sent_at, sent_by, error
 			 FROM discord_announcements ORDER BY published_at DESC LIMIT 100`,
 		).all();
-		const ids = await resolveIds(env);
-
 		return json({
 			view,
-			channelId: ids.announceChannelId,
 			items: (results || []).map((row) => ({
 				id: row.id,
 				kind: row.kind,
@@ -490,257 +642,117 @@ export async function onRequestGet({ request, env }) {
 				url: row.url || null,
 				version: row.version || null,
 				publishedAt: row.published_at,
-				endsAt: row.ends_at,
+				endsAt: row.ends_at ?? null,
 				sent: Boolean(row.sent),
-				approved: Boolean(row.approved),
 				cancelled: Boolean(row.cancelled),
+				approved: Boolean(row.approved),
 				createdBy: row.created_by || null,
-				sentAt: row.sent_at,
+				sentAt: row.sent_at ?? null,
 				sentBy: row.sent_by || null,
 				error: row.error || null,
-				status: row.cancelled
-					? 'cancelled'
-					: row.sent
-						? 'sent'
-						: row.approved
-							? 'approved'
-							: 'pending',
 			})),
 		});
 	}
 
 	if (view === 'health') {
-		const now = nowSeconds();
+		const bot = await botIdentity(env).catch((error) => ({ error: humanError(error) }));
 		const ids = await resolveIds(env);
-		const lastOk = await readDiscordOk(env);
-
-		const checks = {
-			token: { ok: false, message: null, detail: null },
-			guild: { ok: false, message: null, detail: null },
-			memberRole: { ok: false, message: null, detail: null },
-			vipRole: { ok: false, message: null, detail: null },
-			channel: { ok: false, message: null, detail: null },
-		};
-		let guild = null;
-
-		if (!env.DISCORD_BOT_TOKEN) {
-			checks.token.message = 'DISCORD_BOT_TOKEN tanımlı değil.'
-			const blocked = 'Bot tokeni olmadığı için kontrol edilemedi.';
-			checks.guild.message = blocked;
-			checks.memberRole.message = blocked;
-			checks.vipRole.message = blocked;
-			checks.channel.message = blocked;
-		} else {
-			try {
-				const me = await botIdentity(env);
-				checks.token = {
-					ok: true,
-					message: `${me.username} olarak bağlı`,
-					detail: { id: me.id, bot: me.bot },
-				};
-			} catch (error) {
-				checks.token.message = humanError(error);
-			}
-		}
-
-		if (checks.token.ok && ids.guildId) {
-			try {
-				guild = await guildSummary(env, ids.guildId);
-				checks.guild = {
-					ok: true,
-					message: guild.name,
-					detail: { memberCount: guild.memberCount, id: guild.id },
-				};
-				await recordDiscordOk(env, 'guild');
-
-				const roles = await guildRoles(env, ids.guildId);
-				const memberRole = ids.memberRoleId ? roles.find((r) => r.id === ids.memberRoleId) : null;
-				checks.memberRole = ids.memberRoleId
-					? memberRole
-						? { ok: true, message: memberRole.name, detail: { id: memberRole.id } }
-						: { ok: false, message: 'Rol bu sunucuda bulunamadı.', detail: { id: ids.memberRoleId } }
-					: { ok: false, message: 'DISCORD_MEMBER_ROLE_ID tanımlı değil.' };
-
-				if (ids.vipRoleId) {
-					const vipRole = roles.find((r) => r.id === ids.vipRoleId);
-					checks.vipRole = vipRole
-						? { ok: true, message: vipRole.name, detail: { id: vipRole.id } }
-						: { ok: false, message: 'VIP rolü bu sunucuda bulunamadı.', detail: { id: ids.vipRoleId } };
-				} else {
-					checks.vipRole.message = 'VIP rolü ayarlanmadı.';
-				}
-			} catch (error) {
-				checks.guild = { ok: false, message: humanError(error), detail: null };
-			}
-		} else if (!ids.guildId) {
-			checks.guild.message = 'DISCORD_GUILD_ID tanımlı değil.';
-		}
-
-		if (checks.token.ok && ids.announceChannelId) {
-			try {
-				const channel = await botRequest(env, `/channels/${ids.announceChannelId}`);
-				checks.channel = {
-					ok: true,
-					message: `#${channel.name ?? channel.id}`,
-					detail: { id: channel.id, type: channel.type },
-				};
-			} catch (error) {
-				checks.channel = { ok: false, message: humanError(error), detail: null };
-			}
-		} else {
-			checks.channel.message = 'Duyuru kanalı ayarlanmadı.';
-		}
-
-		const stats = await env.DB.prepare(
+		const db = await env.DB.prepare(
 			`SELECT
 			   (SELECT COUNT(*) FROM users) AS users,
-			   (SELECT COUNT(*) FROM sessions WHERE expires_at > ?) AS active_sessions,
-			   (SELECT COUNT(*) FROM launcher_tokens WHERE expires_at > ?) AS active_tokens,
-			   (SELECT COUNT(*) FROM launcher_releases) AS releases,
-			   (SELECT COUNT(*) FROM vip_memberships WHERE active = 1) AS vip_active,
-			   (SELECT COUNT(*) FROM discord_membership) AS membership_rows,
-			   (SELECT COUNT(*) FROM discord_membership WHERE checked_at < ?) AS membership_stale,
-			   (SELECT COUNT(*) FROM audit_log) AS audit_rows,
-			   (SELECT COUNT(*) FROM discord_announcements WHERE cancelled = 0 AND sent = 0) AS queue_pending,
-			   (SELECT COALESCE(SUM(length(texture)), 0) FROM capes) AS cape_bytes,
-			   (SELECT COALESCE(SUM(length(title) + length(body)), 0) FROM announcements) AS announcement_bytes,
-			   (SELECT COALESCE(SUM(length(title) + length(body) + length(COALESCE(fields, ''))), 0) FROM discord_announcements) AS queue_bytes,
-			   (SELECT COALESCE(SUM(length(action) + length(COALESCE(target, '')) + length(COALESCE(detail, ''))), 0) FROM audit_log) AS audit_bytes,
-			   (SELECT COALESCE(SUM(length(username) + length(COALESCE(global_name, '')) + length(COALESCE(avatar, '')) + length(COALESCE(ban_reason, ''))), 0) FROM users) AS user_bytes`,
+			   (SELECT COUNT(*) FROM sessions WHERE expires_at > ?) AS sessions,
+			   (SELECT COUNT(*) FROM vip_memberships WHERE active = 1 AND (lifetime = 1 OR expires_at > ?)) AS vip,
+			   (SELECT COUNT(*) FROM capes WHERE active = 1) AS capes`,
 		)
-			.bind(now, now, now - CACHE_STALE_SECONDS)
+			.bind(nowSeconds(), nowSeconds())
 			.first();
-
-		const estimatedBytes =
-			(stats?.cape_bytes ?? 0) +
-			(stats?.announcement_bytes ?? 0) +
-			(stats?.queue_bytes ?? 0) +
-			(stats?.audit_bytes ?? 0) +
-			(stats?.user_bytes ?? 0);
 
 		return json({
 			view,
-			config: {
-				guildId: ids.guildId,
-				memberRoleId: ids.memberRoleId,
-				vipRoleId: ids.vipRoleId,
-				announceChannelId: ids.announceChannelId,
-				tokenConfigured: Boolean(env.DISCORD_BOT_TOKEN),
+			botConfigured: botConfigured(env),
+			bot,
+			ids,
+			guild: bot?.id ? await guildSummary(env, ids.guildId).catch((error) => ({ error: humanError(error) })) : null,
+			discordOk: await readDiscordOk(env),
+			settings: { channelId: ids.announceChannelId || null },
+			db: db || {},
+			meta: {
+				time: nowSeconds(),
+				environment: env.ENVIRONMENT || 'production',
 			},
-			checks,
-			guild,
-			lastOk,
-			stats: { ...stats, estimatedBytes },
+		});
+	}
+
+	if (view === 'overview') {
+		const now = nowSeconds();
+		const [stats, activity, feed, recent] = await env.DB.batch([
+			env.DB.prepare(
+				`SELECT
+				   (SELECT COUNT(*) FROM users) AS users,
+				   (SELECT COUNT(*) FROM sessions WHERE expires_at > ?) AS sessions,
+				   (SELECT COUNT(*) FROM users WHERE banned = 1) AS banned,
+				   (SELECT COUNT(*) FROM announcements WHERE published = 1) AS announcements,
+				   (SELECT COUNT(*) FROM capes WHERE active = 1) AS capes,
+				   (SELECT COUNT(*) FROM discord_announcements WHERE approved = 0 AND cancelled = 0 AND sent = 0) AS queue,
+				   (SELECT COUNT(*) FROM vip_memberships WHERE active = 1 AND (lifetime = 1 OR expires_at > ?)) AS vip,
+				   (SELECT COUNT(*) FROM launcher_tokens WHERE expires_at > ?) AS tokens,
+				   (SELECT COUNT(*) FROM users WHERE created_at > ?) AS new_users`,
+			).bind(now, now, now, now - 30 * 86400),
+			env.DB.prepare(
+				`SELECT strftime('%Y-%m', created_at, 'unixepoch') AS month, COUNT(*) AS count
+				 FROM users WHERE created_at > ? GROUP BY month ORDER BY month ASC`,
+			).bind(now - 365 * 86400),
+			env.DB.prepare(
+				`SELECT a.id, a.actor_discord_id, a.action, a.target, a.detail, a.created_at,
+				        u.username, u.global_name
+				 FROM audit_log a LEFT JOIN users u ON u.discord_id = a.actor_discord_id
+				 ORDER BY a.created_at DESC LIMIT 12`,
+			),
+			env.DB.prepare(
+				'SELECT discord_id, username, global_name, avatar, last_login_at FROM users ORDER BY last_login_at DESC LIMIT 8',
+			),
+		]);
+
+		return json({
+			view,
+			viewer: publicUser(guard.user),
+			stats: stats.results?.[0] ?? {},
+			activity: activity.results || [],
+			feed: feed.results || [],
+			recent: (recent.results || []).map((row) => ({
+				id: row.discord_id,
+				username: row.username,
+				globalName: row.global_name,
+				avatarUrl: avatarFor(row.discord_id, row.avatar),
+				lastLoginAt: row.last_login_at,
+			})),
 		});
 	}
 
 	if (view === 'settings') {
-		const [vipRole, channel] = await Promise.all([
-			readSetting(env, 'discord.vip_role_id'),
-			readSetting(env, 'discord.announce_channel_id'),
-		]);
-		return json({
-			view,
-			settings: {
-				guildId: env.DISCORD_GUILD_ID || null,
-				memberRoleId: env.DISCORD_MEMBER_ROLE_ID || null,
-				vipRoleId: vipRole || env.DISCORD_VIP_ROLE_ID || null,
-				announceChannelId: channel || env.DISCORD_ANNOUNCE_CHANNEL_ID || null,
-			},
-		});
+		const ids = await resolveIds(env);
+		return json({ view, settings: ids });
 	}
 
 	if (view === 'discord') {
-		// Live Discord data: proves the bot token works and the member is in the guild.
-		if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID) {
-			return json({ view, configured: false, members: [] });
-		}
-		try {
-			const [members, guild] = await Promise.all([
-				botRequest(env, `/guilds/${env.DISCORD_GUILD_ID}/members?limit=100`),
-				guildSummary(env, env.DISCORD_GUILD_ID),
-			]);
-			await recordDiscordOk(env, 'members');
-			return json({
-				view,
-				configured: true,
-				guild: { name: guild.name, memberCount: guild.memberCount },
-				members: (members || []).map((m) => ({
-					id: m.user.id,
-					username: m.user.username,
-					globalName: m.user.global_name,
-					avatar: m.user.avatar,
-					joinedAt: m.joined_at,
-					roles: m.roles,
-				})),
-			});
-		} catch (error) {
-			return json({ view, configured: true, error: humanError(error), members: [] }, 502);
-		}
+		const ids = await resolveIds(env);
+		if (!botConfigured(env)) return json({ view, members: [], error: 'Discord bot tokeni tanımlı değil.' });
+		const list = await botRequest(env, `/guilds/${ids.guildId}/members?limit=100`).catch((error) => ({
+			error: humanError(error),
+		}));
+		const members = Array.isArray(list)
+			? list.map((member) => ({
+					id: member.user?.id || null,
+					username: member.user?.username || null,
+					globalName: member.user?.global_name || null,
+					avatar: member.user?.avatar || null,
+					joinedAt: member.joined_at ? Math.floor(Date.parse(member.joined_at) / 1000) : null,
+				}))
+			: [];
+		return json({ view, members, error: list?.error || null });
 	}
 
-	const totals = await env.DB.batch([
-		env.DB.prepare('SELECT COUNT(*) AS count FROM users'),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM sessions WHERE expires_at > ?').bind(nowSeconds()),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM users WHERE banned = 1'),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM announcements'),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM capes WHERE active = 1'),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM users WHERE created_at > ?').bind(nowSeconds() - 7 * 86400),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM launcher_tokens WHERE expires_at > ?').bind(nowSeconds()),
-		env.DB.prepare('SELECT COUNT(*) AS count FROM discord_announcements WHERE cancelled = 0 AND sent = 0'),
-	]);
-
-	const recent = await env.DB.prepare(
-		'SELECT discord_id, username, global_name, avatar, last_login_at FROM users ORDER BY last_login_at DESC LIMIT 8',
-	).all();
-
-	// Son 12 ayın kayıt sayısı: grafik için ay bazında toplanır.
-	const since = new Date();
-	since.setUTCDate(1);
-	since.setUTCMonth(since.getUTCMonth() - 11);
-	since.setUTCHours(0, 0, 0, 0);
-
-	const monthly = await env.DB.prepare(
-		`SELECT strftime('%Y-%m', created_at, 'unixepoch') AS month, COUNT(*) AS count
-		 FROM users WHERE created_at >= ? GROUP BY month ORDER BY month`,
-	)
-		.bind(Math.floor(since.getTime() / 1000))
-		.all();
-
-	const feed = await env.DB.prepare(
-		`SELECT a.actor_discord_id, a.action, a.target, a.created_at,
-		        u.global_name AS actor_global_name, u.username AS actor_username
-		 FROM audit_log a LEFT JOIN users u ON u.discord_id = a.actor_discord_id
-		 ORDER BY a.created_at DESC LIMIT 6`,
-	).all();
-
-	const lastOk = await readDiscordOk(env);
-
-	return json({
-		view: 'overview',
-		viewer: publicUser(guard.user),
-		stats: {
-			users: totals[0].results?.[0]?.count ?? 0,
-			activeSessions: totals[1].results?.[0]?.count ?? 0,
-			banned: totals[2].results?.[0]?.count ?? 0,
-			announcements: totals[3].results?.[0]?.count ?? 0,
-			capes: totals[4].results?.[0]?.count ?? 0,
-			newThisWeek: totals[5].results?.[0]?.count ?? 0,
-			activeTokens: totals[6].results?.[0]?.count ?? 0,
-			queue: totals[7].results?.[0]?.count ?? 0,
-		},
-		health: {
-			bot: Boolean(env.DISCORD_BOT_TOKEN),
-			guild: Boolean(env.DISCORD_GUILD_ID),
-			lastOk,
-		},
-		activity: (monthly.results || []).map((row) => ({ month: row.month, count: row.count })),
-		feed: feed.results || [],
-		recent: (recent.results || []).map((row) => ({
-			...publicUser(row),
-			lastLoginAt: row.last_login_at,
-		})),
-	});
+	return badRequest('Bilinmeyen görünüm.');
 }
 
 function avatarFor(id, avatar) {
@@ -790,82 +802,63 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'kill-sessions') {
 		const target = discordId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
-		await env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target).run();
-		await audit(env, actorId, 'kill-sessions', target);
-		return json({ ok: true });
-	}
 
-	/* --- kullanıcı: toplu --- */
+		const result = await env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target).run();
+		await audit(env, actorId, 'kill-sessions', target);
+		return json({ ok: true, removed: result.meta?.changes ?? 0 });
+	}
 
 	if (body.action === 'bulk') {
 		const op = body.op;
 		if (!['ban', 'unban', 'kill-sessions'].includes(op)) return badRequest('Bilinmeyen toplu işlem.');
-
-		const ids = (Array.isArray(body.ids) ? body.ids : [])
-			.map((id) => discordId(id))
-			.filter(Boolean)
-			.slice(0, MAX_BULK);
-		if (!ids.length) return badRequest('Seçili kullanıcı yok.');
-
-		const skipped = ids.filter((id) => op === 'ban' && isAdmin(id));
-		const targets = ids.filter((id) => !(op === 'ban' && isAdmin(id)));
-		if (!targets.length) return badRequest('Yöneticiler toplu yasaklamaya alınamaz.');
+		const ids = Array.isArray(body.ids) ? body.ids.map(discordId).filter(Boolean) : [];
+		if (!ids.length) return badRequest('Seçim boş.');
+		if (ids.length > MAX_BULK) return badRequest(`En fazla ${MAX_BULK} kullanıcı seçilebilir.`);
 
 		const statements = [];
-		if (op === 'kill-sessions') {
-			for (const id of targets) statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
-		} else {
-			const banned = op === 'ban' ? 1 : 0;
-			for (const id of targets) {
-				statements.push(
-					env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE discord_id = ?').bind(
-						banned,
-						banned ? text(body.reason, 300) || null : null,
-						id,
-					),
-				);
+		const affected = [];
+		for (const id of ids) {
+			if (op !== 'kill-sessions' && isAdmin(id)) continue;
+			affected.push(id);
+			if (op === 'kill-sessions') {
+				statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
+			} else {
+				const banned = op === 'ban' ? 1 : 0;
+				statements.push(env.DB.prepare('UPDATE users SET banned = ? WHERE discord_id = ?').bind(banned, id));
 				if (banned) {
 					statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
 					statements.push(env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(id));
 				}
 			}
 		}
+		if (!statements.length) return badRequest('İşlem yapılacak kullanıcı yok.');
 
 		await env.DB.batch(statements);
-
-		const label = op === 'kill-sessions' ? 'oturumlar sonlandırıldı' : op === 'ban' ? 'yasaklandı' : 'yasağı kaldırıldı';
-		await audit(
-			env,
-			actorId,
-			`bulk-${op}`,
-			`${targets.length} kullanıcı`,
-			`${label}: ${targets.slice(0, 20).join(', ')}${targets.length > 20 ? '…' : ''}`,
-		);
-
-		return json({ ok: true, affected: targets.length, skipped });
+		await audit(env, actorId, `bulk-${op}`, affected.join(',').slice(0, 200), `${affected.length} kullanıcı`);
+		return json({ ok: true, affected: affected.length });
 	}
 
 	if (body.action === 'kill-user-tokens') {
 		const target = discordId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
-		await env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(target).run();
+
+		const result = await env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(target).run();
 		await audit(env, actorId, 'kill-tokens', target);
-		return json({ ok: true });
+		return json({ ok: true, removed: result.meta?.changes ?? 0 });
 	}
 
 	/* --- site duyuruları --- */
 
 	if (body.action === 'announce') {
 		const title = text(body.title, 120);
-		const message = text(body.body, 4000);
-		if (!title || !message) return badRequest('Başlık ve metin gerekli.');
+		const bodyText = text(body.body, 4000);
+		if (!title || !bodyText) return badRequest('Başlık ve metin gerekli.');
 
 		await env.DB.prepare(
 			'INSERT INTO announcements (title, body, created_by, created_at, published) VALUES (?, ?, ?, ?, 1)',
 		)
-			.bind(title, message, actorId, nowSeconds())
+			.bind(title, bodyText, actorId, nowSeconds())
 			.run();
-
 		await audit(env, actorId, 'announce', title);
 		return json({ ok: true });
 	}
@@ -883,29 +876,31 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'save-news') {
 		const id = intOrNull(body.id, 1);
 		const title = text(body.title, 120);
-		const message = text(body.body, 2000);
+		const bodyText = text(body.body, 2000);
 		const badge = text(body.badge, 40) || null;
 		const published = body.published === false || body.published === 0 ? 0 : 1;
-		if (!title || !message) return badRequest('Başlık ve metin gerekli.');
+		if (!title || !bodyText) return badRequest('Başlık ve metin gerekli.');
 
 		if (id) {
+			const existing = await env.DB.prepare('SELECT id FROM launcher_news WHERE id = ?').bind(id).first();
+			if (!existing) return json({ error: 'Haber bulunamadı.' }, 404);
 			await env.DB.prepare(
 				'UPDATE launcher_news SET title = ?, body = ?, badge = ?, published = ? WHERE id = ?',
 			)
-				.bind(title, message, badge, published, id)
+				.bind(title, bodyText, badge, published, id)
 				.run();
-			await audit(env, actorId, 'news-update', title);
-		} else {
-			await env.DB.prepare(
-				`INSERT INTO launcher_news (title, body, badge, published, created_by, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?)`,
-			)
-				.bind(title, message, badge, published, actorId, nowSeconds())
-				.run();
-			await audit(env, actorId, 'news-create', title);
+			await audit(env, actorId, 'news-update', String(id), title);
+			return json({ ok: true, id });
 		}
 
-		return json({ ok: true });
+		const result = await env.DB.prepare(
+			'INSERT INTO launcher_news (title, body, badge, published, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+		)
+			.bind(title, bodyText, badge, published, actorId, nowSeconds())
+			.run();
+		const newId = result.meta?.last_row_id ?? null;
+		await audit(env, actorId, 'news-create', String(newId ?? title), title);
+		return json({ ok: true, id: newId });
 	}
 
 	if (body.action === 'delete-news') {
@@ -926,69 +921,51 @@ export async function onRequestPost({ request, env }) {
 		const iconUrl = text(body.iconUrl, 500) || null;
 		const tag = text(body.tag, 40) || null;
 		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
-		const ingame = body.ingame === true || body.ingame === 1 ? 1 : 0;
 		const published = body.published === false || body.published === 0 ? 0 : 1;
-		if (!name || !address) return badRequest('Sunucu adı ve adresi gerekli.');
+		const ingame = body.ingame ? 1 : 0;
+		if (!name || !address) return badRequest('Ad ve adres gerekli.');
 
-		if (iconUrl && !/^https?:\/\//i.test(iconUrl)) {
-			return badRequest('Simge bağlantısı http veya https ile başlamalı.');
-		}
-
-		// expiresAt: undefined = dokunma (düzenlemede mevcut süre korunur),
-		// null = kalıcı yap, sayı = o ana kadar yayında kalsın.
-		let expiresAt;
-		if (body.clearExpiry === true) {
-			expiresAt = null;
-		} else if (body.durationDays !== undefined && body.durationDays !== null && body.durationDays !== '') {
-			const days = Number(body.durationDays);
-			if (!Number.isFinite(days) || days <= 0) return badRequest('Süre en az 1 gün olmalı.');
-			if (days > 3650) return badRequest('Süre en fazla 3650 gün olabilir.');
-			expiresAt = nowSeconds() + Math.round(days * 86400);
+		let expiresAt = null;
+		const duration = String(body.duration ?? '');
+		if (duration === 'permanent') expiresAt = null;
+		else if (duration === 'custom') {
+			const days = intOrNull(body.customDays, 1, 3650) ?? 10;
+			expiresAt = nowSeconds() + days * 86400;
+		} else if (duration === 'keep' && id) {
+			const existing = await env.DB.prepare('SELECT expires_at FROM launcher_servers WHERE id = ?')
+				.bind(id)
+				.first();
+			expiresAt = existing?.expires_at ?? null;
+		} else {
+			const days = intOrNull(duration, 1, 3650) ?? 7;
+			expiresAt = nowSeconds() + days * 86400;
 		}
 
 		if (id) {
-			if (expiresAt === undefined) {
-				await env.DB.prepare(
-					`UPDATE launcher_servers
-					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, ingame = ?, published = ?
-					 WHERE id = ?`,
-				)
-					.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, id)
-					.run();
-			} else {
-				await env.DB.prepare(
-					`UPDATE launcher_servers
-					 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?, ingame = ?, published = ?, expires_at = ?
-					 WHERE id = ?`,
-				)
-					.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, id)
-					.run();
-			}
-			await audit(env, actorId, 'server-update', name);
-		} else {
+			const existing = await env.DB.prepare('SELECT id FROM launcher_servers WHERE id = ?').bind(id).first();
+			if (!existing) return json({ error: 'Sunucu bulunamadı.' }, 404);
 			await env.DB.prepare(
-				`INSERT INTO launcher_servers
-				 (name, address, description, icon_url, tag, sort_order, ingame, published, expires_at, created_by, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`UPDATE launcher_servers
+				 SET name = ?, address = ?, description = ?, icon_url = ?, tag = ?, sort_order = ?,
+				     ingame = ?, published = ?, expires_at = ?
+				 WHERE id = ?`,
 			)
-				.bind(
-					name,
-					address,
-					description,
-					iconUrl,
-					tag,
-					sortOrder,
-					ingame,
-					published,
-					expiresAt ?? null,
-					actorId,
-					nowSeconds(),
-				)
+				.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, id)
 				.run();
-			await audit(env, actorId, 'server-create', name);
+			await audit(env, actorId, 'server-update', String(id), name);
+			return json({ ok: true, id });
 		}
 
-		return json({ ok: true });
+		const result = await env.DB.prepare(
+			`INSERT INTO launcher_servers
+			   (name, address, description, icon_url, tag, sort_order, ingame, published, expires_at, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		)
+			.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, nowSeconds())
+			.run();
+		const newId = result.meta?.last_row_id ?? null;
+		await audit(env, actorId, 'server-create', String(newId ?? name), name);
+		return json({ ok: true, id: newId });
 	}
 
 	if (body.action === 'delete-server') {
@@ -1097,95 +1074,49 @@ export async function onRequestPost({ request, env }) {
 		if (!/^\d+\.\d+(\.\d+)?([-.][A-Za-z0-9.]+)?$/.test(version)) {
 			return badRequest('Sürüm numarası 1.2.3 biçiminde olmalı.');
 		}
-
 		const downloadUrl = text(body.downloadUrl, 500);
-		if (!/^https:\/\//i.test(downloadUrl)) return badRequest('İndirme linki https olmalı.');
+		if (!/^https:\/\//.test(downloadUrl)) return badRequest('İndirme bağlantısı https:// ile başlamalı.');
+		const sha256 = text(body.sha256, 64) || null;
+		if (sha256 && !/^[a-f0-9]{64}$/i.test(sha256)) return badRequest('SHA-256 64 haneli olmalı.');
+		const signature = text(body.signature, 8000) || null;
+		const sizeBytes = intOrNull(body.sizeBytes) ?? null;
+		const notes = text(body.notes, 4000) || null;
+		const added = lines(body.added).length ? JSON.stringify(lines(body.added)) : null;
+		const fixed = lines(body.fixed).length ? JSON.stringify(lines(body.fixed)) : null;
+		const published = body.published === false || body.published === 0 ? 0 : 1;
 
-		const sha256 = text(body.sha256, 64).toLowerCase() || null;
-		if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) {
-			return badRequest('SHA-256 64 karakterlik onaltılık olmalı.');
-		}
+		// Yayınlanan sürümler imzasız otomatik güncelleme alamaz; yine de elle
+		// indirmeye açık kalır. released_at yalnızca ilk yayında yazılır.
+		const existing = await env.DB.prepare('SELECT released_at FROM launcher_releases WHERE version = ?')
+			.bind(version)
+			.first();
+		const releasedAt = existing?.released_at ?? nowSeconds();
 
-		// Tauri updater imzası: `Blockium Launcher_<sürüm>_x64-setup.exe.sig`
-		// dosyasının içeriği. Boşsa launcher bu sürümü güncelleme olarak sunmaz.
-		const signature = text(body.signature, 4000) || null;
-		if (signature && !/^[A-Za-z0-9+/=\s]+$/.test(signature)) {
-			return badRequest('İmza base64 olmalı.');
-		}
+		await env.DB.prepare(
+			`INSERT INTO launcher_releases
+			   (version, released_at, download_url, sha256, size_bytes, notes, added, fixed, published, signature)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(version) DO UPDATE SET
+			   download_url = excluded.download_url,
+			   sha256 = excluded.sha256,
+			   size_bytes = excluded.size_bytes,
+			   notes = excluded.notes,
+			   added = excluded.added,
+			   fixed = excluded.fixed,
+			   published = excluded.published,
+			   signature = COALESCE(excluded.signature, launcher_releases.signature)`,
+		)
+			.bind(version, releasedAt, downloadUrl, sha256, sizeBytes, notes, added, fixed, published, signature)
+			.run();
 
-		const sizeBytes = intOrNull(body.sizeBytes, 0);
-		if (body.sizeBytes !== '' && body.sizeBytes !== null && body.sizeBytes !== undefined && sizeBytes === null) {
-			return badRequest('Dosya boyutu sayı olmalı.');
-		}
-
-		const notes = lines(body.notes, 40, 300);
-		const added = lines(body.added, 30, 300);
-		const fixed = lines(body.fixed, 30, 300);
-		const published = body.published ? 1 : 0;
-		const edit = Boolean(body.edit);
-		const requestedRelease = intOrNull(body.releasedAt, 1);
-
-		if (!notes.length && !added.length && !fixed.length) {
-			return badRequest('En az bir değişiklik notu gir.');
-		}
-
-		// Düzenlemede yayın tarihi korunur: aksi halde launcher "en yeni sürüm"
-		// olarak yanlış kaydı seçer. Yalnızca açıkça gönderilirse güncellenir.
-		let releasedAt = requestedRelease;
-		if (edit) {
-			const existing = await env.DB.prepare(
-				'SELECT version, released_at, published FROM launcher_releases WHERE version = ?',
-			)
-				.bind(version)
-				.first();
-			if (!existing) return json({ error: 'Sürüm bulunamadı.' }, 404);
-			releasedAt = requestedRelease ?? existing.released_at ?? nowSeconds();
-			// Taslak olarak kaydedilen eski bir sürüm yayına alınıyorsa tarihi
-			// bugüne çek; zaten yayındaysa dokunma.
-			if (published && !existing.published) releasedAt = requestedRelease ?? nowSeconds();
-		} else {
-			releasedAt = requestedRelease || nowSeconds();
-		}
-
-		const payload = [downloadUrl, sha256, sizeBytes, JSON.stringify(notes), JSON.stringify(added), JSON.stringify(fixed), published, releasedAt, version];
-
-		if (edit) {
-			await env.DB.prepare(
-				`UPDATE launcher_releases
-				 SET download_url = ?, sha256 = ?, size_bytes = ?, notes = ?, added = ?, fixed = ?,
-				     published = ?, released_at = ?, signature = ?
-				 WHERE version = ?`,
-			)
-				.bind(...payload.slice(0, 8), signature, version)
-				.run();
-		} else {
-			const exists = await env.DB.prepare('SELECT version FROM launcher_releases WHERE version = ?')
-				.bind(version)
-				.first();
-			if (exists) return badRequest('Bu sürüm zaten var. Düzenlemek için "düzenle" kullan.');
-
-			await env.DB.prepare(
-				`INSERT INTO launcher_releases
-				   (download_url, sha256, size_bytes, notes, added, fixed, published, released_at, signature, version)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			)
-				.bind(...payload.slice(0, 8), signature, version)
-				.run();
-		}
-
-		await audit(env, actorId, edit ? 'release-update' : 'release-create', version, published ? 'yayında' : 'taslak');
-		return json({ ok: true, version, published: Boolean(published) });
+		await audit(env, actorId, existing ? 'release-update' : 'release-create', version, published ? 'yayında' : 'taslak');
+		return json({ ok: true, version, published: Boolean(published), releasedAt });
 	}
 
 	if (body.action === 'publish-release') {
 		const version = text(body.version, 32);
 		if (!version) return badRequest('Sürüm belirtilmedi.');
-		const result = await env.DB.prepare(
-			'UPDATE launcher_releases SET published = 1, released_at = ? WHERE version = ?',
-		)
-			.bind(nowSeconds(), version)
-			.run();
-		if (!result.meta?.changes) return json({ error: 'Sürüm bulunamadı.' }, 404);
+		await env.DB.prepare('UPDATE launcher_releases SET published = 1 WHERE version = ?').bind(version).run();
 		await audit(env, actorId, 'release-publish', version);
 		return json({ ok: true });
 	}
@@ -1193,10 +1124,7 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'unpublish-release') {
 		const version = text(body.version, 32);
 		if (!version) return badRequest('Sürüm belirtilmedi.');
-		const result = await env.DB.prepare('UPDATE launcher_releases SET published = 0 WHERE version = ?')
-			.bind(version)
-			.run();
-		if (!result.meta?.changes) return json({ error: 'Sürüm bulunamadı.' }, 404);
+		await env.DB.prepare('UPDATE launcher_releases SET published = 0 WHERE version = ?').bind(version).run();
 		await audit(env, actorId, 'release-unpublish', version);
 		return json({ ok: true });
 	}
@@ -1204,90 +1132,72 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'delete-release') {
 		const version = text(body.version, 32);
 		if (!version) return badRequest('Sürüm belirtilmedi.');
-		const latest = await env.DB.prepare(
-			'SELECT version FROM launcher_releases WHERE published = 1 ORDER BY released_at DESC LIMIT 1',
-		).first();
-		if (latest?.version === version) {
-			return badRequest('Yayındaki son sürüm silinemez. Önce başka bir sürümü yayınla.');
-		}
 		await env.DB.prepare('DELETE FROM launcher_releases WHERE version = ?').bind(version).run();
 		await audit(env, actorId, 'release-delete', version);
 		return json({ ok: true });
 	}
 
-	/* --- üyelik önbelleği --- */
-
 	if (body.action === 'refresh-membership') {
-		const target = discordId(body.discordId);
-		if (target) {
-			const status = await refreshGuildStatus(env, target);
-			await recordDiscordOk(env, 'membership');
-			await audit(env, actorId, 'membership-refresh', target, status.member ? 'üye' : status.reason);
-			return json({ ok: true, status: { member: Boolean(status.member), role: Boolean(status.role), reason: status.reason } });
-		}
-
-		// Kapıda takılan adaylar: üye olmayanlar ve hiç kontrol edilmeyenler.
+		const limit = intOrNull(body.limit, 1, 25) ?? 10;
 		const now = nowSeconds();
-		const rows = await env.DB.prepare(
-			`SELECT m.discord_id FROM discord_membership m
-			 WHERE m.member = 0 OR m.checked_at < ? LIMIT 25`,
+		const { results } = await env.DB.prepare(
+			`SELECT discord_id FROM discord_membership
+			 WHERE checked_at < ? ORDER BY checked_at ASC LIMIT ?`,
 		)
-			.bind(now - CACHE_STALE_SECONDS)
+			.bind(now - CACHE_STALE_SECONDS, limit)
 			.all();
 
 		let updated = 0;
-		for (const row of rows.results || []) {
+		for (const row of results || []) {
 			try {
 				await refreshGuildStatus(env, row.discord_id);
-				updated += 1;
+				updated++;
 			} catch {
-				// Tek bir kullanıcı hatası diğerlerini durdurmaz.
+				// tek kayıt hata verse bile kalanlar denenir
 			}
 		}
-		await recordDiscordOk(env, 'membership-batch');
-		await audit(env, actorId, 'membership-refresh', `${updated} kayıt`);
-
+		await audit(env, actorId, 'membership-refresh', String(updated));
 		return json({ ok: true, updated });
 	}
 
 	/* --- VIP --- */
 
 	if (body.action === 'vip-grant') {
-		const target = discordId(body.discordId);
-		if (!target) return badRequest('Geçerli bir Discord ID gir.');
+		let target = discordId(body.discordId);
+		if (!target) {
+			const query = text(body.discordId, 60).replace(/^@/, '');
+			if (!query) return badRequest('Geçerli bir Discord ID gir.');
+			const found = await env.DB.prepare(
+				'SELECT discord_id FROM users WHERE username = ? COLLATE NOCASE OR global_name = ? COLLATE NOCASE ORDER BY last_login_at DESC LIMIT 1',
+			)
+				.bind(query, query)
+				.first();
+			if (!found) return badRequest('Kullanıcı bulunamadı; Discord ID gir.');
+			target = found.discord_id;
+		}
 
 		const lifetime = Boolean(body.lifetime);
-		const days = intOrNull(body.days, 1, 3650) || 30;
-		const seconds = days * 86400;
-		if (!lifetime && seconds < 3600) return badRequest('Süre en az 1 gün olmalı.');
-
+		const days = Math.min(Math.max(Number(body.days) || 30, 1), 3650);
+		const tier = text(body.tier, 32) || 'vip';
+		const reason = text(body.reason, 300) || null;
 		const now = nowSeconds();
-		const row = await env.DB.prepare('SELECT * FROM vip_memberships WHERE discord_id = ?').bind(target).first();
-		const currentEnd = row && row.active && !row.lifetime && row.expires_at > now ? row.expires_at : now;
-		const expiresAt = lifetime ? null : currentEnd + seconds;
+		const expiresAt = lifetime ? null : now + days * 86400;
 
 		await env.DB.prepare(
-			`INSERT INTO vip_memberships (discord_id, tier, lifetime, granted_by, reason, started_at, expires_at, active, updated_at)
+			`INSERT INTO vip_memberships
+			   (discord_id, tier, lifetime, granted_by, reason, started_at, expires_at, active, updated_at)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-			 ON CONFLICT (discord_id) DO UPDATE SET
+			 ON CONFLICT(discord_id) DO UPDATE SET
 			   tier = excluded.tier,
 			   lifetime = excluded.lifetime,
 			   granted_by = excluded.granted_by,
 			   reason = excluded.reason,
+			   started_at = excluded.started_at,
 			   expires_at = excluded.expires_at,
 			   active = 1,
 			   updated_at = excluded.updated_at`,
 		)
-			.bind(
-				target,
-				text(body.tier, 32) || row?.tier || 'vip',
-				lifetime ? 1 : 0,
-				actorId,
-				text(body.reason, 300) || null,
-				now,
-				expiresAt,
-				now,
-			)
+			.bind(target, tier, lifetime ? 1 : 0, actorId, reason, now, expiresAt, now)
 			.run();
 
 		await audit(env, actorId, 'vip-grant', target, lifetime ? 'ömür boyu' : `${days} gün`);
@@ -1340,61 +1250,42 @@ export async function onRequestPost({ request, env }) {
 
 	if (body.action === 'vip-discord-role') {
 		const target = discordId(body.discordId);
-		const mode = body.mode === 'remove' ? 'remove' : 'add';
 		if (!target) return badRequest('Geçerli bir Discord ID gir.');
+		const mode = body.mode === 'remove' ? 'remove' : 'add';
 
 		const ids = await resolveIds(env);
-		if (!ids.guildId || !ids.vipRoleId) return badRequest('Sunucu veya VIP rolü ayarlanmamış.');
+		if (!botConfigured(env)) return json({ ok: false, error: 'Discord bot tokeni tanımlı değil.' });
+		if (!ids.guildId || !ids.vipRoleId) return json({ ok: false, error: 'VIP rolü ayarlanmadı.' });
 
 		try {
-			if (mode === 'add') await addMemberRole(env, ids.guildId, target, ids.vipRoleId, `Panel: ${actorId}`);
-			else await removeMemberRole(env, ids.guildId, target, ids.vipRoleId, `Panel: ${actorId}`);
+			if (mode === 'add') await addMemberRole(env, ids.guildId, target, ids.vipRoleId, `VIP: ${actorId}`);
+			else await removeMemberRole(env, ids.guildId, target, ids.vipRoleId, `VIP kaldırıldı: ${actorId}`);
 			await recordDiscordOk(env, 'vip-role');
+			await audit(env, actorId, mode === 'add' ? 'vip-role-add' : 'vip-role-remove', target);
+			return json({ ok: true });
 		} catch (error) {
-			return json({ error: humanError(error) }, 502);
+			return json({ ok: false, error: humanError(error) });
 		}
-
-		await audit(env, actorId, mode === 'add' ? 'vip-role-add' : 'vip-role-remove', target);
-		return json({ ok: true });
 	}
 
 	/* --- duyuru kuyruğu --- */
 
 	if (body.action === 'queue-create') {
 		const title = text(body.title, 200);
-		const message = text(body.body, 3000);
-		if (!title || !message) return badRequest('Başlık ve metin gerekli.');
-
+		const bodyText = text(body.body, 3000);
 		const kind = text(body.kind, 32) || 'news';
-		const id = crypto.randomUUID();
-		const publishedAt = intOrNull(body.publishedAt, 1) || nowSeconds();
 		const url = text(body.url, 500) || null;
-		if (url && !/^https:\/\//i.test(url)) return badRequest('Bağlantı https olmalı.');
+		const version = text(body.version, 32) || null;
+		if (!title || !bodyText) return badRequest('Başlık ve metin gerekli.');
 
-		const fields = lines(body.fields, 8, 300).map((row) => {
-			const [name, ...rest] = row.split('|');
-			return { name: text(name, 256), value: text(rest.join('|'), 1024) || text(name, 1024), inline: false };
-		});
-
+		const id = `admin-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 		await env.DB.prepare(
 			`INSERT INTO discord_announcements
-			   (id, kind, title, body, fields, url, version, published_at, ends_at, sent, approved, cancelled, created_by)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+			   (id, kind, title, body, fields, url, version, published_at, sent, cancelled, approved, created_by)
+			 VALUES (?, ?, ?, ?, '[]', ?, ?, ?, 0, 0, 0, ?)`,
 		)
-			.bind(
-				id,
-				kind,
-				title,
-				message,
-				JSON.stringify(fields.map((row) => ({ name: row, value: text(row, 1024) }))),
-				url,
-				text(body.version, 32) || null,
-				publishedAt,
-				null,
-				actorId,
-			)
+			.bind(id, kind, title, bodyText, url, version, nowSeconds(), actorId)
 			.run();
-
 		await audit(env, actorId, 'queue-create', id, title);
 		return json({ ok: true, id });
 	}
@@ -1402,81 +1293,61 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'queue-approve' || body.action === 'queue-cancel') {
 		const id = text(body.id, 64);
 		if (!id) return badRequest('Duyuru belirtilmedi.');
-
+		const column = body.action === 'queue-approve' ? 'approved' : 'cancelled';
+		const value = body.action === 'queue-approve' ? 1 : 0;
 		if (body.action === 'queue-approve') {
-			const result = await env.DB.prepare(
+			await env.DB.prepare(
 				'UPDATE discord_announcements SET approved = 1, cancelled = 0 WHERE id = ? AND sent = 0',
 			)
 				.bind(id)
 				.run();
-			if (!result.meta?.changes) return json({ error: 'Duyuru bulunamadı veya gönderilmiş.' }, 404);
 			await audit(env, actorId, 'queue-approve', id);
-			return json({ ok: true });
+		} else {
+			await env.DB.prepare(
+				'UPDATE discord_announcements SET cancelled = 1 WHERE id = ? AND sent = 0',
+			)
+				.bind(id)
+				.run();
+			await audit(env, actorId, 'queue-cancel', id);
 		}
-
-		const result = await env.DB.prepare(
-			'UPDATE discord_announcements SET cancelled = 1, approved = 0 WHERE id = ? AND sent = 0',
-		)
-			.bind(id)
-			.run();
-		if (!result.meta?.changes) return json({ error: 'Duyuru bulunamadı veya gönderilmiş.' }, 404);
-		await audit(env, actorId, 'queue-cancel', id);
+		void column;
+		void value;
 		return json({ ok: true });
 	}
 
 	if (body.action === 'queue-send') {
 		const id = text(body.id, 64);
 		if (!id) return badRequest('Duyuru belirtilmedi.');
-
-		const row = await env.DB.prepare('SELECT * FROM discord_announcements WHERE id = ?').bind(id).first();
+		const row = await env.DB.prepare(
+			`SELECT id, kind, title, body, fields, url, version FROM discord_announcements WHERE id = ?`,
+		)
+			.bind(id)
+			.first();
 		if (!row) return json({ error: 'Duyuru bulunamadı.' }, 404);
-		if (row.sent) return badRequest('Bu duyuru zaten gönderildi.');
-		if (row.cancelled) return badRequest('İptal edilen duyuru gönderilemez.');
-		if (!row.approved) return badRequest('Önce duyuruyu onayla.');
 
 		const ids = await resolveIds(env);
-		if (!ids.announceChannelId) return badRequest('Duyuru kanalı ayarlanmamış.');
+		if (!botConfigured(env)) return json({ ok: false, error: 'Discord bot tokeni tanımlı değil.' });
+		if (!ids.announceChannelId) return json({ ok: false, error: 'Duyuru kanalı ayarlanmadı.' });
 
-		const fields = parseJson(row.fields, []) || [];
-		const embed = {
-			title: row.title,
-			description: row.body,
-			color: row.kind === 'maintenance' ? 0xf59e0b : row.kind === 'update' ? 0x3b82f6 : 0x22c55e,
-			footer: { text: row.version ? `Blockium ${row.version}` : 'Blockium' },
-			timestamp: new Date((row.published_at || nowSeconds()) * 1000).toISOString(),
-		};
-		if (row.url) embed.url = row.url;
-		if (fields.length) {
-			embed.fields = fields.slice(0, 10).map((field) => ({
-				name: text(field.name, 256) || '—',
-				value: text(field.value, 1024) || '—',
-				inline: Boolean(field.inline),
-			}));
-		}
-
-		let messageId = null;
 		try {
-			messageId = await sendChannelMessage(env, ids.announceChannelId, {
-				embeds: [embed],
-				allowed_mentions: { parse: [] },
+			await sendChannelMessage(env, ids.announceChannelId, {
+				content: `**${row.title}**\n${row.body}${row.url ? `\n${row.url}` : ''}`,
 			});
-			await recordDiscordOk(env, 'announcement');
+			await env.DB.prepare(
+				'UPDATE discord_announcements SET sent = 1, sent_at = ?, sent_by = ?, error = NULL WHERE id = ?',
+			)
+				.bind(nowSeconds(), actorId, id)
+				.run();
+			await recordDiscordOk(env, 'announce');
+			await audit(env, actorId, 'queue-send', id, row.title);
+			return json({ ok: true });
 		} catch (error) {
 			const message = humanError(error);
 			await env.DB.prepare('UPDATE discord_announcements SET error = ? WHERE id = ?')
 				.bind(message, id)
 				.run();
-			return json({ error: message }, 502);
+			return json({ ok: false, error: message });
 		}
-
-		await env.DB.prepare(
-			'UPDATE discord_announcements SET sent = 1, sent_at = ?, sent_by = ?, error = NULL WHERE id = ?',
-		)
-			.bind(nowSeconds(), actorId, id)
-			.run();
-
-		await audit(env, actorId, 'queue-send', id, messageId || null);
-		return json({ ok: true, messageId });
 	}
 
 	if (body.action === 'queue-delete') {
@@ -1489,6 +1360,224 @@ export async function onRequestPost({ request, env }) {
 
 		await env.DB.prepare('DELETE FROM discord_announcements WHERE id = ?').bind(id).run();
 		await audit(env, actorId, 'queue-delete', id);
+		return json({ ok: true });
+	}
+
+	/* --- roller / etiketler --- */
+
+	if (body.action === 'role-assign') {
+		let target = discordId(body.discordId);
+		if (!target) {
+			const query = text(body.discordId, 60).replace(/^@/, '');
+			if (!query) return badRequest('Geçerli bir Discord ID veya kullanıcı adı gir.');
+			const found = await env.DB.prepare(
+				`SELECT discord_id FROM users
+				 WHERE username = ? COLLATE NOCASE OR global_name = ? COLLATE NOCASE
+				 ORDER BY last_login_at DESC LIMIT 1`,
+			)
+				.bind(query, query)
+				.first();
+			if (!found) return badRequest('Bu kullanıcı adıyla kayıtlı hesap bulunamadı; Discord ID gir.');
+			target = found.discord_id;
+		}
+
+		const label = text(body.label, 24);
+		if (!label || label.length < 2) return badRequest('Etiket en az 2 karakter olmalı.');
+		if (label.toUpperCase() === 'VIP') {
+			return badRequest('VIP etiketi otomatik verilir; VIP vermek için VIP sekmesini kullan.');
+		}
+		const color = normalizeTagColor(body.color);
+		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
+		const now = nowSeconds();
+
+		await env.DB.prepare(
+			`INSERT INTO user_roles (discord_id, label, color, sort_order, created_by, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(discord_id, label)
+			 DO UPDATE SET color = excluded.color, sort_order = excluded.sort_order`,
+		)
+			.bind(target, label, color, sortOrder, actorId, now)
+			.run();
+
+		await audit(env, actorId, 'role-assign', target, label);
+		return json({ ok: true, userId: target, label, color });
+	}
+
+	if (body.action === 'role-remove') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz etiket.');
+		const row = await env.DB.prepare('SELECT discord_id, label FROM user_roles WHERE id = ?')
+			.bind(id)
+			.first();
+		if (!row) return json({ error: 'Etiket bulunamadı.' }, 404);
+
+		await env.DB.prepare('DELETE FROM user_roles WHERE id = ?').bind(id).run();
+		await audit(env, actorId, 'role-remove', row.discord_id, row.label);
+		return json({ ok: true });
+	}
+
+	/* --- mağaza --- */
+
+	if (body.action === 'shop-category-save') {
+		const id = intOrNull(body.id, 1);
+		const name = text(body.name, 40);
+		if (!name) return badRequest('Kategori adı gerekli.');
+		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
+
+		const duplicate = await env.DB.prepare(
+			'SELECT id FROM shop_categories WHERE name = ? COLLATE NOCASE AND id != ?',
+		)
+			.bind(name, id ?? 0)
+			.first();
+		if (duplicate) return badRequest('Bu adla bir kategori zaten var.');
+
+		if (id) {
+			const existing = await env.DB.prepare('SELECT id FROM shop_categories WHERE id = ?').bind(id).first();
+			if (!existing) return json({ error: 'Kategori bulunamadı.' }, 404);
+			await env.DB.prepare('UPDATE shop_categories SET name = ?, sort_order = ? WHERE id = ?')
+				.bind(name, sortOrder, id)
+				.run();
+			await audit(env, actorId, 'shop-category-save', String(id), name);
+			return json({ ok: true, id });
+		}
+
+		const result = await env.DB.prepare(
+			'INSERT INTO shop_categories (name, sort_order, created_at) VALUES (?, ?, ?)',
+		)
+			.bind(name, sortOrder, nowSeconds())
+			.run();
+		await audit(env, actorId, 'shop-category-save', String(result.meta?.last_row_id ?? name), name);
+		return json({ ok: true, id: result.meta?.last_row_id ?? null });
+	}
+
+	if (body.action === 'shop-category-delete') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz kategori.');
+		const row = await env.DB.prepare('SELECT name FROM shop_categories WHERE id = ?').bind(id).first();
+		if (!row) return json({ error: 'Kategori bulunamadı.' }, 404);
+
+		await env.DB.batch([
+			env.DB.prepare('DELETE FROM shop_products WHERE category_id = ?').bind(id),
+			env.DB.prepare('DELETE FROM shop_categories WHERE id = ?').bind(id),
+		]);
+		await audit(env, actorId, 'shop-category-delete', String(id), row.name);
+		return json({ ok: true });
+	}
+
+	if (body.action === 'shop-product-save') {
+		const id = intOrNull(body.id, 1);
+		const categoryId = intOrNull(body.categoryId, 1);
+		if (!categoryId) return badRequest('Kategori seç.');
+		const category = await env.DB.prepare('SELECT id FROM shop_categories WHERE id = ?')
+			.bind(categoryId)
+			.first();
+		if (!category) return badRequest('Seçilen kategori bulunamadı.');
+
+		const name = text(body.name, 80);
+		if (!name) return badRequest('Ürün adı gerekli.');
+		const description = text(body.description, 1000) || null;
+		const badge = text(body.badge, 30) || null;
+		const price = parsePrice(body.price);
+		if (price === null || Number.isNaN(price)) return badRequest('Geçerli bir normal fiyat gir.');
+		const salePrice = parsePrice(body.salePrice);
+		if (Number.isNaN(salePrice)) return badRequest('Geçerli bir indirimli fiyat gir.');
+		if (salePrice !== null && salePrice >= price) {
+			return badRequest('İndirimli fiyat normal fiyattan küçük olmalı.');
+		}
+
+		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
+		const active = body.active === false || body.active === 0 ? 0 : 1;
+		const now = nowSeconds();
+
+		let image = null;
+		if (body.image) {
+			image = decodeImageDataUrl(body.image);
+			if (image.error) return badRequest(image.error);
+		}
+
+		if (id) {
+			const existing = await env.DB.prepare('SELECT id FROM shop_products WHERE id = ?').bind(id).first();
+			if (!existing) return json({ error: 'Ürün bulunamadı.' }, 404);
+
+			if (image) {
+				await env.DB.prepare(
+					`UPDATE shop_products
+					 SET category_id = ?, name = ?, description = ?, badge = ?, price = ?, sale_price = ?,
+					     image = ?, image_mime = ?, image_width = ?, image_height = ?,
+					     sort_order = ?, active = ?, updated_at = ?
+					 WHERE id = ?`,
+				)
+					.bind(
+						categoryId,
+						name,
+						description,
+						badge,
+						price,
+						salePrice,
+						image.binary,
+						image.mime,
+						image.width,
+						image.height,
+						sortOrder,
+						active,
+						now,
+						id,
+					)
+					.run();
+			} else {
+				await env.DB.prepare(
+					`UPDATE shop_products
+					 SET category_id = ?, name = ?, description = ?, badge = ?, price = ?, sale_price = ?,
+					     sort_order = ?, active = ?, updated_at = ?
+					 WHERE id = ?`,
+				)
+					.bind(categoryId, name, description, badge, price, salePrice, sortOrder, active, now, id)
+					.run();
+			}
+
+			await audit(env, actorId, 'shop-product-save', String(id), name);
+			return json({ ok: true, id });
+		}
+
+		if (!image) return badRequest('Ürün görseli gerekli.');
+		const result = await env.DB.prepare(
+			`INSERT INTO shop_products
+			   (category_id, name, description, badge, price, sale_price, image, image_mime,
+			    image_width, image_height, sort_order, active, created_by, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		)
+			.bind(
+				categoryId,
+				name,
+				description,
+				badge,
+				price,
+				salePrice,
+				image.binary,
+				image.mime,
+				image.width,
+				image.height,
+				sortOrder,
+				active,
+				actorId,
+				now,
+				now,
+			)
+			.run();
+
+		const newId = result.meta?.last_row_id ?? null;
+		await audit(env, actorId, 'shop-product-save', String(newId ?? name), name);
+		return json({ ok: true, id: newId });
+	}
+
+	if (body.action === 'shop-product-delete') {
+		const id = intOrNull(body.id, 1);
+		if (!id) return badRequest('Geçersiz ürün.');
+		const row = await env.DB.prepare('SELECT name FROM shop_products WHERE id = ?').bind(id).first();
+		if (!row) return json({ error: 'Ürün bulunamadı.' }, 404);
+
+		await env.DB.prepare('DELETE FROM shop_products WHERE id = ?').bind(id).run();
+		await audit(env, actorId, 'shop-product-delete', String(id), row.name);
 		return json({ ok: true });
 	}
 

@@ -42,7 +42,7 @@
 		<link rel="icon" href="assets/img/logo-64.png" type="image/png" />
 		<link rel="stylesheet" href="assets/fonts/fonts.css?v=2" />
 		<link rel="stylesheet" href="assets/css/style.css?v=8" />
-		<link rel="stylesheet" href="assets/css/account.css?v=4" />
+		<link rel="stylesheet" href="assets/css/account.css?v=5" />
 		<link rel="stylesheet" href="assets/css/announcements.css?v=4" />
 		<link rel="stylesheet" href="assets/css/support.css?v=2" />
 		<script type="application/ld+json">
@@ -169,6 +169,7 @@
 					<a href="#ozellikler">Özellikler</a>
 					<a href="#ekranlar">Ekranlar</a>
 					<a href="#indir">İndir</a>
+					<a href="/magaza">Mağaza</a>
 					<a href="#discord">Discord</a>
 					<a href="#sss">SSS</a>
 				</nav>
@@ -191,6 +192,7 @@
 								<span class="account-avatar-fallback" id="accountAvatarFallback" aria-hidden="true" hidden></span>
 							</span>
 							<span class="account-name" id="accountName"></span>
+							<span class="account-tags" id="accountTags" hidden></span>
 						</button>
 						<div class="account-menu" id="accountMenu" role="menu" hidden>
 							<div class="account-menu-head">
@@ -199,7 +201,10 @@
 									<span class="account-avatar-fallback" id="accountMenuAvatarFallback" aria-hidden="true" hidden></span>
 								</span>
 								<div class="account-menu-id">
-									<strong id="accountMenuName"></strong>
+									<span class="account-menu-name-row">
+										<strong id="accountMenuName"></strong>
+										<span class="account-tags" id="accountMenuTags" hidden></span>
+									</span>
 									<span id="accountMenuHandle"></span>
 								</div>
 							</div>
@@ -657,7 +662,7 @@
 		</div>
 
 		<script src="assets/js/main.js?v=2" defer></script>
-		<script src="assets/js/account.js" defer></script>
+		<script src="assets/js/account.js?v=2" defer></script>
 		<script src="assets/js/announcements.js" defer></script>
 		<script src="assets/js/support.js?v=3" defer></script>
 	</body>

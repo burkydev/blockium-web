@@ -1,4 +1,4 @@
-import { currentUser, json, publicUser } from '../../_lib/index.js';
+import { currentUser, json, loadUserTags, publicUser } from '../../_lib/index.js';
 import {
 	DISCORD_INVITE,
 	guildStatus,
@@ -16,6 +16,8 @@ import {
 export async function onRequestGet({ request, env }) {
 	const user = await currentUser(request, env);
 	if (!user) return json({ user: null });
+
+	user.tags = await loadUserTags(env, user.discord_id);
 
 	const membership = await guildStatus(env, user.discord_id);
 	const message = membershipMessage(membership);

@@ -92,6 +92,92 @@
 	white-space: nowrap;
 }
 
+.account-tags {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	flex-wrap: nowrap;
+}
+
+.account-name + .account-tags {
+	margin-left: 0.05rem;
+}
+
+.account-tag {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.16rem 0.48rem;
+	border-radius: 999px;
+	font-family: var(--font-label);
+	font-size: 0.58rem;
+	font-weight: 800;
+	letter-spacing: 0.05em;
+	line-height: 1.25;
+	white-space: nowrap;
+	text-transform: uppercase;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.account-tag--gold {
+	background: linear-gradient(180deg, #ffe066, #f5b81a);
+	color: #2a1c00;
+}
+
+.account-tag--red {
+	background: linear-gradient(180deg, #ff8a8a, #e04343);
+	color: #2b0505;
+}
+
+.account-tag--blue {
+	background: linear-gradient(180deg, #8bd4ff, #3a9ef0);
+	color: #041a2e;
+}
+
+.account-tag--green {
+	background: linear-gradient(180deg, #8ef0b0, #35b56a);
+	color: #04220f;
+}
+
+.account-tag--purple {
+	background: linear-gradient(180deg, #c9a6ff, #8a5cf0);
+	color: #170833;
+}
+
+.account-tag--orange {
+	background: linear-gradient(180deg, #ffbe7a, #f0852a);
+	color: #2b1200;
+}
+
+.account-tag--pink {
+	background: linear-gradient(180deg, #ffa6d8, #e555a8);
+	color: #2c041b;
+}
+
+.account-tag--gray {
+	background: linear-gradient(180deg, #cfd9e4, #8d9cae);
+	color: #101820;
+}
+
+.account-menu-name-row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.hesap-name-row {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+}
+
+.hesap-name-row .account-tag {
+	font-size: 0.64rem;
+	padding: 0.2rem 0.55rem;
+}
+
 .account-menu {
 	position: absolute;
 	top: calc(100% + 0.55rem);

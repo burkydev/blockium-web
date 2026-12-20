@@ -46,6 +46,23 @@ function setAvatar(image, user, fallbackId) {
 	image.hidden = false
 }
 
+function renderTags(containerId, tags) {
+	const container = document.getElementById(containerId)
+	if (!container) return
+	container.replaceChildren()
+	const list = Array.isArray(tags) ? tags : []
+	for (const tag of list) {
+		const label = String(tag?.label || '').trim()
+		if (!label) continue
+		const pill = document.createElement('span')
+		const color = String(tag?.color || 'gold').toLowerCase()
+		pill.className = `account-tag account-tag--${/^[a-z]+$/.test(color) ? color : 'gold'}`
+		pill.textContent = label
+		container.appendChild(pill)
+	}
+	container.hidden = container.childElementCount === 0
+}
+
 function render(next) {
 	viewer = next
 	const signedIn = Boolean(next)
@@ -56,6 +73,8 @@ function render(next) {
 	if (!signedIn) {
 		if (menu) menu.hidden = true
 		if (userButton) userButton.setAttribute('aria-expanded', 'false')
+		renderTags('accountTags', [])
+		renderTags('accountMenuTags', [])
 		return
 	}
 
@@ -67,6 +86,8 @@ function render(next) {
 	if (nameNode) nameNode.textContent = name
 	if (menuName) menuName.textContent = name
 	if (handle) handle.textContent = `@${next.username}`
+	renderTags('accountTags', next.tags)
+	renderTags('accountMenuTags', next.tags)
 
 	setAvatar(document.getElementById('accountAvatar'), next, 'accountAvatarFallback')
 	setAvatar(document.getElementById('accountMenuAvatar'), next, 'accountMenuAvatarFallback')

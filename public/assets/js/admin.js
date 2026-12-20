@@ -17,6 +17,8 @@ const titles = {
 	users: ['Kullanıcılar', 'Satıra tıkla, kullanıcının tüm kayıtlarını gör.'],
 	user: ['Kullanıcı detayı', 'Oturumlar, tokenler, pelerin, VIP ve denetim geçmişi.'],
 	vip: ['VIP', 'Elle VIP ver, süre belirle, Discord rolünü tetikle.'],
+	roles: ['Roller & Taglar', 'Kullanıcı adının sağında görünen rol etiketlerini yönet.'],
+	shop: ['Mağaza', 'Kategoriler, ürünler, görsel kırpma ve fiyatlar.'],
 	membership: ['Üyelik Kapısı', 'Kim sunucuda değil, önbellek ne zaman kontrol edildi.'],
 	releases: ['Sürümler', 'Launcher sürümlerini yayınla veya taslakta tut.'],
 	queue: ['Duyuru Kuyruğu', 'Discord duyurularını onayla, gönder veya iptal et.'],
@@ -69,6 +71,12 @@ const ACTION_LABELS = {
 	'vip-remove': ['VIP kaldır', 'VIP kaldırıldı'],
 	'vip-role-add': ['VIP rolü ver', 'Discord VIP rolü verildi'],
 	'vip-role-remove': ['VIP rolü al', 'Discord VIP rolü kaldırıldı'],
+	'role-assign': ['Rol etiketi ver', 'rol etiketi verildi'],
+	'role-remove': ['Rol etiketi kaldır', 'rol etiketi kaldırıldı'],
+	'shop-category-save': ['Kategori kaydet', 'mağaza kategorisi kaydedildi'],
+	'shop-category-delete': ['Kategori sil', 'mağaza kategorisi silindi'],
+	'shop-product-save': ['Ürün kaydet', 'mağaza ürünü kaydedildi'],
+	'shop-product-delete': ['Ürün sil', 'mağaza ürünü silindi'],
 	'queue-create': ['Kuyruğa ekle', 'duyuru taslağı oluşturuldu'],
 	'queue-approve': ['Kuyruk onay', 'duyuru onaylandı'],
 	'queue-cancel': ['Kuyruk iptal', 'duyuru iptal edildi'],
@@ -373,6 +381,8 @@ async function switchView(view, param = null) {
 		if (view === 'users') await loadUsers($('userQuery')?.value || '')
 		if (view === 'user') await loadUserDetail(currentUserId)
 		if (view === 'vip') await loadVip()
+		if (view === 'roles') await loadRoles()
+		if (view === 'shop') await loadShop()
 		if (view === 'membership') await loadMembership()
 		if (view === 'releases') await loadReleases()
 		if (view === 'queue') await loadQueue()
@@ -2112,6 +2122,664 @@ async function loadCapes() {
 	if ($('capeAdminEmpty')) $('capeAdminEmpty').hidden = data.capes.length > 0
 }
 
+/* ---------------- roller & taglar ---------------- */
+
+function tagPill(label, color) {
+	return el('span', `tag-badge tag-badge--${color || 'gold'}`, label)
+}
+
+async function loadRoles() {
+	const data = await api('/api/admin?view=roles')
+	const rows = $('roleRows')
+	if (!rows) return
+	if ($('roleCount')) $('roleCount').textContent = `${data.roles.length} etiket`
+
+	rows.replaceChildren(
+		...data.roles.map((entry) => {
+			const row = el('tr')
+			const userCell = el('td')
+			userCell.appendChild(
+				memberCell({ globalName: entry.globalName, username: entry.username, avatarUrl: entry.avatarUrl }),
+			)
+			userCell.appendChild(el('small', 'cell-sub', entry.userId))
+			row.appendChild(userCell)
+
+			const tagCell = el('td')
+			tagCell.appendChild(tagPill(entry.label, entry.color))
+			row.appendChild(tagCell)
+
+			row.appendChild(el('td', null, String(entry.sortOrder ?? 0)))
+			row.appendChild(el('td', null, formatDay(entry.createdAt)))
+
+			const actions = el('td', 'col-actions')
+			actions.appendChild(
+				button('Kaldır', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`“${entry.label}” etiketi ${entry.globalName || entry.username || entry.userId} kullanıcısından kaldırılsın mı?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'role-remove', id: entry.id })
+							toast('Etiket kaldırıldı.')
+							await loadRoles()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			row.appendChild(actions)
+			return row
+		}),
+	)
+
+	if (!data.roles.length) rows.appendChild(emptyRow(5, 'Henüz rol etiketi verilmedi.'))
+}
+
+async function assignRole(event) {
+	event.preventDefault()
+	const btn = event.target.querySelector('button[type="submit"]')
+	const body = {
+		action: 'role-assign',
+		discordId: $('roleUser').value.trim(),
+		label: $('roleLabel').value.trim(),
+		color: $('roleColor').value,
+		sortOrder: Number($('roleSort').value) || 0,
+	}
+	await busy(btn, async () => {
+		try {
+			const result = await post(body)
+			toast(`“${result.label}” etiketi verildi.`)
+			$('roleUser').value = ''
+			$('roleLabel').value = ''
+			$('roleSort').value = '0'
+			await loadRoles()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+/* ---------------- mağaza ---------------- */
+
+const SHOP_ASPECT = 16 / 10
+const SHOP_STAGE_BOX = { width: 260, height: 162.5 }
+
+const shopState = {
+	categories: [],
+	products: [],
+	editingId: null,
+	texture: null,
+	imageEl: null,
+	imgWidth: 0,
+	imgHeight: 0,
+	crop: null,
+	changed: false,
+}
+
+function formatTry(value) {
+	const number = Number(value) || 0
+	if (number <= 0) return 'Ücretsiz'
+	const hasFraction = Math.round(number * 100) % 100 !== 0
+	return `₺${number.toLocaleString('tr-TR', {
+		minimumFractionDigits: hasFraction ? 2 : 0,
+		maximumFractionDigits: 2,
+	})}`
+}
+
+function effectivePrices(price, salePrice) {
+	const normal = Number(price) || 0
+	const hasSale = salePrice !== null && salePrice !== '' && Number.isFinite(Number(salePrice))
+	const sale = hasSale ? Number(salePrice) : null
+	if (sale !== null && sale < normal) return { old: normal, current: sale, discounted: true }
+	return { old: null, current: normal, discounted: false }
+}
+
+function shopCategoryName(id) {
+	const found = shopState.categories.find((category) => category.id === Number(id))
+	return found ? found.name : 'Kategorisiz'
+}
+
+function renderShopCategoryOptions(selectedId) {
+	const select = $('shopProductCategory')
+	if (!select) return
+	const current = selectedId ?? (Number(select.value) || shopState.categories[0]?.id || null)
+	select.replaceChildren(
+		...shopState.categories.map((category) => {
+			const option = el('option', null, category.name)
+			option.value = String(category.id)
+			return option
+		}),
+	)
+	if (current && shopState.categories.some((category) => category.id === Number(current))) {
+		select.value = String(current)
+	}
+}
+
+function renderShopCategories() {
+	const list = $('shopCategoryList')
+	if (!list) return
+	list.replaceChildren(
+		...shopState.categories.map((category) => {
+			const item = el('li', 'shop-admin-cat')
+			const text = el('span', 'shop-admin-cat-text')
+			text.appendChild(el('strong', null, category.name))
+			text.appendChild(el('small', null, `${category.productCount} ürün · sıra ${category.sortOrder}`))
+			item.appendChild(text)
+
+			const actions = el('div', 'row-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', () => {
+					$('shopCategoryId').value = String(category.id)
+					$('shopCategoryName').value = category.name
+					$('shopCategorySort').value = String(category.sortOrder ?? 0)
+					$('shopCategorySubmit').textContent = 'Kategoriyi kaydet'
+					$('shopCategoryCancel').hidden = false
+					$('shopCategoryName').focus()
+				}),
+			)
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					const extra = category.productCount ? ` İçindeki ${category.productCount} ürün de silinecek.` : ''
+					if (!window.confirm(`“${category.name}” kategorisi silinsin mi?${extra}`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'shop-category-delete', id: category.id })
+							toast('Kategori silindi.')
+							if (shopState.editingId) {
+								const product = shopState.products.find((row) => row.id === shopState.editingId)
+								if (product && product.categoryId === category.id) resetShopForm()
+							}
+							await loadShop()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			item.appendChild(actions)
+			return item
+		}),
+	)
+	if ($('shopCategoryEmpty')) $('shopCategoryEmpty').hidden = shopState.categories.length > 0
+}
+
+function resetShopCategoryForm() {
+	if ($('shopCategoryId')) $('shopCategoryId').value = ''
+	if ($('shopCategoryName')) $('shopCategoryName').value = ''
+	if ($('shopCategorySort')) $('shopCategorySort').value = '0'
+	if ($('shopCategorySubmit')) $('shopCategorySubmit').textContent = 'Kategori ekle'
+	if ($('shopCategoryCancel')) $('shopCategoryCancel').hidden = true
+}
+
+async function saveShopCategory(event) {
+	event.preventDefault()
+	const btn = $('shopCategorySubmit')
+	const id = $('shopCategoryId').value ? Number($('shopCategoryId').value) : null
+	const body = {
+		action: 'shop-category-save',
+		id: id || undefined,
+		name: $('shopCategoryName').value.trim(),
+		sortOrder: Number($('shopCategorySort').value) || 0,
+	}
+	await busy(btn, async () => {
+		try {
+			await post(body)
+			toast(id ? 'Kategori güncellendi.' : 'Kategori eklendi.')
+			resetShopCategoryForm()
+			await loadShop()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+function defaultShopCrop(width, height) {
+	let cropWidth = width
+	let cropHeight = width / SHOP_ASPECT
+	if (cropHeight > height) {
+		cropHeight = height
+		cropWidth = height * SHOP_ASPECT
+	}
+	return clampShopCrop(
+		{ x: (width - cropWidth) / 2, y: (height - cropHeight) / 2, w: cropWidth, h: cropHeight },
+		width,
+		height,
+	)
+}
+
+function clampShopCrop(crop, width, height) {
+	const maxW = Math.max(1, Math.min(width, height * SHOP_ASPECT))
+	const w = Math.min(Math.max(1, crop.w), maxW)
+	const h = w / SHOP_ASPECT
+	return {
+		x: Math.min(Math.max(0, crop.x), width - w),
+		y: Math.min(Math.max(0, crop.y), height - h),
+		w,
+		h,
+	}
+}
+
+function shopZoomLevel() {
+	if (!shopState.crop || !shopState.imgWidth) return 1
+	const base = defaultShopCrop(shopState.imgWidth, shopState.imgHeight)
+	return Math.max(1, base.w / shopState.crop.w)
+}
+
+function setShopZoom(level) {
+	if (!shopState.crop || !shopState.imageEl) return
+	const base = defaultShopCrop(shopState.imgWidth, shopState.imgHeight)
+	const w = Math.max(12, base.w / Math.max(1, level))
+	const h = w / SHOP_ASPECT
+	const cx = shopState.crop.x + shopState.crop.w / 2
+	const cy = shopState.crop.y + shopState.crop.h / 2
+	shopState.crop = clampShopCrop({ x: cx - w / 2, y: cy - h / 2, w, h }, shopState.imgWidth, shopState.imgHeight)
+	shopState.changed = true
+	updateShopEditor()
+}
+
+function updateShopLiveFields() {
+	const category = $('shopProductCategory')
+	if ($('shopLiveCategory')) $('shopLiveCategory').textContent = category?.selectedOptions?.[0]?.textContent || 'Kategori'
+	if ($('shopLiveName')) $('shopLiveName').textContent = $('shopProductName')?.value.trim() || 'Ürün adı'
+	if ($('shopLiveDesc')) $('shopLiveDesc').textContent = $('shopProductDescription')?.value.trim() || 'Ürün açıklaması burada görünecek.'
+	const badge = $('shopProductBadge')?.value.trim() || ''
+	if ($('shopLiveBadge')) {
+		$('shopLiveBadge').textContent = badge
+		$('shopLiveBadge').hidden = !badge
+	}
+	const priceRaw = $('shopProductPrice')?.value
+	const saleRaw = $('shopProductSale')?.value
+	const prices = effectivePrices(priceRaw === '' ? 0 : priceRaw, saleRaw === '' || saleRaw === undefined ? null : saleRaw)
+	if ($('shopLivePrice')) $('shopLivePrice').textContent = formatTry(prices.current)
+	if ($('shopLivePriceOld')) {
+		$('shopLivePriceOld').hidden = !prices.discounted
+		$('shopLivePriceOld').textContent = prices.discounted ? formatTry(prices.old) : ''
+	}
+}
+
+function updateShopStageImage() {
+	if (!shopState.crop || !shopState.imageEl) return
+	const crop = shopState.crop
+	const frameWidth = SHOP_STAGE_BOX.width
+	const scale = frameWidth / crop.w
+	const image = $('shopStageImage')
+	if (image) {
+		image.src = shopState.texture
+		image.style.position = 'absolute'
+		image.style.maxWidth = 'none'
+		image.style.maxHeight = 'none'
+		image.style.width = `${shopState.imgWidth * scale}px`
+		image.style.height = `${shopState.imgHeight * scale}px`
+		image.style.left = `${-crop.x * scale}px`
+		image.style.top = `${-crop.y * scale}px`
+	}
+
+	const live = $('shopLiveImage')
+	if (live) {
+		live.src = shopState.texture
+		const inv = 1 / crop.w
+		live.style.position = 'absolute'
+		live.style.maxWidth = 'none'
+		live.style.maxHeight = 'none'
+		live.style.width = `${shopState.imgWidth * inv * 100}%`
+		live.style.height = `${shopState.imgHeight * inv * SHOP_ASPECT * 100}%`
+		live.style.left = `${-crop.x * inv * 100}%`
+		live.style.top = `${-crop.y * inv * SHOP_ASPECT * 100}%`
+	}
+
+	const level = shopZoomLevel()
+	if ($('shopZoom')) {
+		$('shopZoom').value = String(Math.min(Number($('shopZoom').max), Math.max(1, level)))
+	}
+	if ($('shopZoomValue')) $('shopZoomValue').textContent = `${level.toFixed(1)}×`
+	if ($('shopCropReadout')) {
+		$('shopCropReadout').textContent = `${shopState.imgWidth}×${shopState.imgHeight} görsel · kırpılan ${Math.round(crop.w)}×${Math.round(crop.h)} px`
+	}
+	if ($('shopEditorMeta')) {
+		$('shopEditorMeta').textContent = `${shopState.imgWidth}×${shopState.imgHeight} görsel · sürükle, tekerlekle yakınlaştır`
+	}
+}
+
+function updateShopEditor() {
+	updateShopStageImage()
+	updateShopLiveFields()
+}
+
+function openShopEditorForImage(image, { changed = true, crop = null, status = '' } = {}) {
+	shopState.imageEl = image
+	shopState.texture = image.datasetUrl || image.src
+	shopState.imgWidth = image.naturalWidth || image.width
+	shopState.imgHeight = image.naturalHeight || image.height
+	shopState.crop = crop || defaultShopCrop(shopState.imgWidth, shopState.imgHeight)
+	shopState.changed = changed
+	if ($('shopEditor')) $('shopEditor').hidden = false
+	if ($('shopImageStatus')) $('shopImageStatus').textContent = status
+	updateShopEditor()
+}
+
+function closeShopEditor() {
+	if ($('shopEditor')) $('shopEditor').hidden = true
+	shopState.texture = null
+	shopState.imageEl = null
+	shopState.imgWidth = 0
+	shopState.imgHeight = 0
+	shopState.crop = null
+	shopState.changed = false
+	if ($('shopZoom')) $('shopZoom').value = '1'
+	if ($('shopZoomValue')) $('shopZoomValue').textContent = '1.0×'
+	if ($('shopImageStatus')) $('shopImageStatus').textContent = ''
+}
+
+async function pickShopFile(file) {
+	if (!file) return
+	if (!String(file.type).startsWith('image/')) return toast('Dosya bir görsel olmalı.', true)
+	try {
+		const dataUrl = await readAsDataUrl(file)
+		const image = await loadImage(dataUrl)
+		image.datasetUrl = dataUrl
+		openShopEditorForImage(image, { changed: true, status: 'Yeni görsel seçildi; kırpıp kaydet.' })
+	} catch (error) {
+		toast(error.message, true)
+	}
+}
+
+function exportShopImage() {
+	if (!shopState.crop || !shopState.imageEl) return null
+	const canvas = document.createElement('canvas')
+	canvas.width = 800
+	canvas.height = 500
+	const context = canvas.getContext('2d')
+	if (!context) return null
+	const crop = shopState.crop
+	context.fillStyle = '#0c151f'
+	context.fillRect(0, 0, canvas.width, canvas.height)
+	context.drawImage(shopState.imageEl, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height)
+	return canvas.toDataURL('image/jpeg', 0.88)
+}
+
+function resetShopForm() {
+	shopState.editingId = null
+	if ($('shopProductId')) $('shopProductId').value = ''
+	if ($('shopProductName')) $('shopProductName').value = ''
+	if ($('shopProductBadge')) $('shopProductBadge').value = ''
+	if ($('shopProductPrice')) $('shopProductPrice').value = ''
+	if ($('shopProductSale')) $('shopProductSale').value = ''
+	if ($('shopProductDescription')) $('shopProductDescription').value = ''
+	if ($('shopProductSort')) $('shopProductSort').value = '0'
+	if ($('shopProductActive')) $('shopProductActive').checked = true
+	if ($('shopProductFile')) $('shopProductFile').value = ''
+	if ($('shopFormTitle')) $('shopFormTitle').textContent = 'Yeni ürün'
+	if ($('shopProductSubmit')) $('shopProductSubmit').textContent = 'Ürünü ekle'
+	if ($('shopProductCancel')) $('shopProductCancel').hidden = true
+	renderShopCategoryOptions()
+	closeShopEditor()
+	updateShopLiveFields()
+}
+
+async function editShopProduct(product) {
+	shopState.editingId = product.id
+	if ($('shopProductId')) $('shopProductId').value = String(product.id)
+	if ($('shopProductName')) $('shopProductName').value = product.name
+	if ($('shopProductBadge')) $('shopProductBadge').value = product.badge || ''
+	if ($('shopProductPrice')) $('shopProductPrice').value = String(product.price ?? 0)
+	if ($('shopProductSale')) $('shopProductSale').value = product.salePrice === null || product.salePrice === undefined ? '' : String(product.salePrice)
+	if ($('shopProductDescription')) $('shopProductDescription').value = product.description || ''
+	if ($('shopProductSort')) $('shopProductSort').value = String(product.sortOrder ?? 0)
+	if ($('shopProductActive')) $('shopProductActive').checked = Boolean(product.active)
+	if ($('shopProductFile')) $('shopProductFile').value = ''
+	renderShopCategoryOptions(product.categoryId)
+	if ($('shopFormTitle')) $('shopFormTitle').textContent = `Ürünü düzenle: ${product.name}`
+	if ($('shopProductSubmit')) $('shopProductSubmit').textContent = 'Değişiklikleri kaydet'
+	if ($('shopProductCancel')) $('shopProductCancel').hidden = false
+	updateShopLiveFields()
+
+	try {
+		const image = await loadImage(`/api/shop/image/${product.id}.png?t=${Date.now()}`)
+		image.datasetUrl = image.src
+		openShopEditorForImage(image, {
+			changed: false,
+			status: 'Mevcut görsel yüklendi. Kırpmayı değiştirmezsen görsel aynı kalır.',
+		})
+	} catch {
+		closeShopEditor()
+	}
+	if ($('shopProductForm')) $('shopProductForm').scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function saveShopProduct(event) {
+	event.preventDefault()
+	const btn = $('shopProductSubmit')
+	const id = shopState.editingId
+	const priceValue = $('shopProductPrice').value.trim()
+	const saleValue = $('shopProductSale').value.trim()
+	const body = {
+		action: 'shop-product-save',
+		id: id || undefined,
+		categoryId: Number($('shopProductCategory').value) || 0,
+		name: $('shopProductName').value.trim(),
+		description: $('shopProductDescription').value.trim(),
+		badge: $('shopProductBadge').value.trim(),
+		price: priceValue,
+		salePrice: saleValue === '' ? null : saleValue,
+		sortOrder: Number($('shopProductSort').value) || 0,
+		active: $('shopProductActive').checked,
+	}
+
+	if (priceValue === '' || !Number.isFinite(Number(priceValue.replace(',', '.')))) {
+		return toast('Geçerli bir normal fiyat gir.', true)
+	}
+	if (saleValue !== '' && Number(saleValue) >= Number(priceValue)) {
+		return toast('İndirimli fiyat normal fiyattan küçük olmalı.', true)
+	}
+	if (!id && !shopState.texture) return toast('Önce ürün görseli seç.', true)
+	if (shopState.texture && (!id || shopState.changed)) {
+		const image = exportShopImage()
+		if (!image) return toast('Görsel kırpılamadı.', true)
+		body.image = image
+	}
+
+	await busy(btn, async () => {
+		try {
+			await post(body)
+			toast(id ? 'Ürün güncellendi.' : 'Ürün eklendi.')
+			resetShopForm()
+			await loadShop()
+		} catch (error) {
+			toast(error.message, true)
+		}
+	})
+}
+
+function renderShopProducts() {
+	const grid = $('shopAdminGrid')
+	if (!grid) return
+	if ($('shopProductCount')) $('shopProductCount').textContent = `${shopState.products.length} ürün`
+
+	grid.replaceChildren(
+		...shopState.products.map((product) => {
+			const card = el('article', 'shop-admin-card')
+			const media = el('div', 'shop-admin-media')
+			const image = el('img')
+			image.alt = ''
+			image.loading = 'lazy'
+			image.src = `/api/shop/image/${product.id}.png`
+			media.appendChild(image)
+			media.appendChild(el('span', 'shop-live-cat', shopCategoryName(product.categoryId)))
+
+			const body = el('div', 'shop-admin-card-body')
+			body.appendChild(el('strong', null, product.name))
+			const prices = effectivePrices(product.price, product.salePrice)
+			const priceRow = el('span', 'shop-admin-price')
+			if (prices.discounted) priceRow.appendChild(el('s', null, formatTry(prices.old)))
+			priceRow.appendChild(el('b', null, formatTry(prices.current)))
+			body.appendChild(priceRow)
+
+			const meta = el('span', 'shop-admin-meta')
+			meta.appendChild(badge(product.active ? 'Yayında' : 'Gizli', product.active ? 'ok' : 'muted'))
+			meta.appendChild(el('small', null, `Sıra ${product.sortOrder}`))
+			body.appendChild(meta)
+
+			const actions = el('div', 'row-actions')
+			actions.appendChild(
+				button('Düzenle', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					busy(event.currentTarget, async () => {
+						try {
+							await editShopProduct(product)
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			actions.appendChild(
+				button('Sil', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
+					if (!window.confirm(`“${product.name}” ürünü silinsin mi?`)) return
+					busy(event.currentTarget, async () => {
+						try {
+							await post({ action: 'shop-product-delete', id: product.id })
+							toast('Ürün silindi.')
+							if (shopState.editingId === product.id) resetShopForm()
+							await loadShop()
+						} catch (error) {
+							toast(error.message, true)
+						}
+					})
+				}),
+			)
+			body.appendChild(actions)
+
+			card.appendChild(media)
+			card.appendChild(body)
+			return card
+		}),
+	)
+
+	if ($('shopAdminEmpty')) $('shopAdminEmpty').hidden = shopState.products.length > 0
+}
+
+async function loadShop() {
+	const data = await api('/api/admin?view=shop')
+	shopState.categories = data.categories || []
+	shopState.products = data.products || []
+	renderShopCategories()
+	renderShopCategoryOptions(shopState.editingId ? shopState.products.find((p) => p.id === shopState.editingId)?.categoryId : undefined)
+	renderShopProducts()
+	updateShopLiveFields()
+}
+
+function bindShopEditor() {
+	const stage = $('shopStage')
+	if (!stage) return
+	let dragging = null
+
+	stage.addEventListener('pointerdown', (event) => {
+		if (!shopState.crop) return
+		event.preventDefault()
+		dragging = { x: event.clientX, y: event.clientY }
+		stage.setPointerCapture(event.pointerId)
+		stage.classList.add('is-dragging')
+	})
+
+	stage.addEventListener('pointermove', (event) => {
+		if (!dragging || !shopState.crop) return
+		const dx = event.clientX - dragging.x
+		const dy = event.clientY - dragging.y
+		if (!dx && !dy) return
+		dragging = { x: event.clientX, y: event.clientY }
+		const scale = SHOP_STAGE_BOX.width / shopState.crop.w
+		shopState.crop = clampShopCrop(
+			{
+				x: shopState.crop.x - dx / scale,
+				y: shopState.crop.y - dy / scale,
+				w: shopState.crop.w,
+				h: shopState.crop.h,
+			},
+			shopState.imgWidth,
+			shopState.imgHeight,
+		)
+		shopState.changed = true
+		updateShopEditor()
+	})
+
+	function endDrag(event) {
+		if (!dragging) return
+		dragging = null
+		stage.classList.remove('is-dragging')
+		if (event && stage.hasPointerCapture && stage.hasPointerCapture(event.pointerId)) {
+			stage.releasePointerCapture(event.pointerId)
+		}
+	}
+	stage.addEventListener('pointerup', endDrag)
+	stage.addEventListener('pointercancel', endDrag)
+
+	stage.addEventListener(
+		'wheel',
+		(event) => {
+			if (!shopState.crop) return
+			event.preventDefault()
+			const level = shopZoomLevel() * (event.deltaY < 0 ? 1.12 : 1 / 1.12)
+			setShopZoom(level)
+		},
+		{ passive: false },
+	)
+
+	stage.addEventListener('keydown', (event) => {
+		if (!shopState.crop) return
+		const steps = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }
+		const step = steps[event.key]
+		if (!step) return
+		event.preventDefault()
+		shopState.crop = clampShopCrop(
+			{
+				x: shopState.crop.x + step[0],
+				y: shopState.crop.y + step[1],
+				w: shopState.crop.w,
+				h: shopState.crop.h,
+			},
+			shopState.imgWidth,
+			shopState.imgHeight,
+		)
+		shopState.changed = true
+		updateShopEditor()
+	})
+
+	$('shopZoom')?.addEventListener('input', () => {
+		if (!shopState.crop) return
+		setShopZoom(Number($('shopZoom').value) || 1)
+	})
+
+	$('shopResetCrop')?.addEventListener('click', () => {
+		if (!shopState.imageEl) return
+		shopState.crop = defaultShopCrop(shopState.imgWidth, shopState.imgHeight)
+		shopState.changed = true
+		updateShopEditor()
+	})
+
+	document.querySelectorAll('[data-shop-nudge]').forEach((node) => {
+		node.addEventListener('click', () => {
+			if (!shopState.crop) return
+			const steps = { left: [-2, 0], right: [2, 0], up: [0, -2], down: [0, 2] }
+			const step = steps[node.dataset.shopNudge] || [0, 0]
+			shopState.crop = clampShopCrop(
+				{
+					x: shopState.crop.x + step[0],
+					y: shopState.crop.y + step[1],
+					w: shopState.crop.w,
+					h: shopState.crop.h,
+				},
+				shopState.imgWidth,
+				shopState.imgHeight,
+			)
+			shopState.changed = true
+			updateShopEditor()
+		})
+	})
+
+	for (const id of ['shopProductName', 'shopProductDescription', 'shopProductBadge', 'shopProductPrice', 'shopProductSale']) {
+		$(id)?.addEventListener('input', updateShopLiveFields)
+	}
+	$('shopProductCategory')?.addEventListener('change', updateShopLiveFields)
+}
+
 /* ---------------- denetim ---------------- */
 
 function dateToSeconds(value, endOfDay = false) {
@@ -2289,6 +2957,19 @@ $('vipForm')?.addEventListener('submit', grantVip)
 $('vipLifetime')?.addEventListener('change', (event) => {
 	$('vipDays').disabled = event.target.checked
 })
+
+$('roleForm')?.addEventListener('submit', assignRole)
+
+$('shopCategoryForm')?.addEventListener('submit', saveShopCategory)
+$('shopCategoryCancel')?.addEventListener('click', resetShopCategoryForm)
+$('shopProductForm')?.addEventListener('submit', saveShopProduct)
+$('shopProductCancel')?.addEventListener('click', resetShopForm)
+$('shopProductFile')?.addEventListener('change', () => {
+	const file = $('shopProductFile').files?.[0]
+	if (!file) return
+	pickShopFile(file).catch((error) => toast(error.message, true))
+})
+bindShopEditor()
 
 $('refreshMembership')?.addEventListener('click', (event) =>
 	busy(event.currentTarget, async () => {

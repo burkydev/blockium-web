@@ -38,6 +38,21 @@ function renderProfile(user) {
 	const name = user.globalName || user.username
 	document.getElementById('displayName').textContent = name
 	document.getElementById('handle').textContent = `@${user.username}`
+
+	const tagHost = document.getElementById('displayTags')
+	if (tagHost) {
+		tagHost.replaceChildren()
+		for (const tag of Array.isArray(user.tags) ? user.tags : []) {
+			const label = String(tag?.label || '').trim()
+			if (!label) continue
+			const color = String(tag?.color || 'gold').toLowerCase()
+			const pill = document.createElement('span')
+			pill.className = `account-tag account-tag--${/^[a-z]+$/.test(color) ? color : 'gold'}`
+			pill.textContent = label
+			tagHost.appendChild(pill)
+		}
+		tagHost.hidden = tagHost.childElementCount === 0
+	}
 	document.getElementById('joinedAt').textContent = user.createdAt
 		? `${formatDate(user.createdAt)} tarihinden beri`
 		: ''
