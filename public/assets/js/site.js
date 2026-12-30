@@ -88,7 +88,18 @@
 			text = source?.textContent?.trim() || ''
 		}
 		if (!text || text === '—' || text === '…') return
-		flashCopy(button, await copyText(text))
+		const ok = await copyText(text)
+		flashCopy(button, ok)
+		const sponsorId = Number(button.getAttribute('data-sponsor-event') || 0)
+		if (ok && sponsorId > 0) {
+			const kind = button.getAttribute('data-sponsor-kind') === 'join' ? 'join' : 'copy'
+			fetch('/api/launcher/server-event', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ serverId: sponsorId, kind, source: 'site' }),
+				keepalive: true,
+			}).catch(() => {})
+		}
 	})
 
 	/* ---------- bildirim ---------- */

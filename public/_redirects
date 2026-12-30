@@ -3,3 +3,6 @@
 /launcher /indir/ 301
 /launcher/ /indir/ 301
 /indir /indir/ 301
+
+# Herkese açık topluluk profili (/u/kullanici) functions/u/[username].js
+# tarafından /u/index.html varlığına yönlendirilir.

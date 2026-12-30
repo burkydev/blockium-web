@@ -10,11 +10,13 @@
  */
 
 import {
+	ASSIGNABLE_ROLES,
 	base64ToBytes,
 	bytesToHex,
 	clientFingerprint,
 	generateTotpSecret,
 	hasStepUp,
+	isAssignableRole,
 	isLocalUserId,
 	loadRoles,
 	rateLimited,
@@ -25,7 +27,7 @@ import {
 	verifyPassword,
 	verifyTotp,
 } from './auth.js';
-import { json, randomToken, sha256Hex } from './index.js';
+import { audit, isAdmin, json, randomToken, sha256Hex } from './index.js';
 
 const MAX_PART_BYTES = 256 * 1024;
 const MAX_PARTS = 800;
@@ -232,6 +234,7 @@ export async function handleAdminExtGet(env, url, actorId) {
 				confirmedAt: mfa?.confirmed_at ?? null,
 			},
 			roles,
+			assignableRoles: [...ASSIGNABLE_ROLES],
 			admins: results || [],
 		});
 	}
@@ -399,8 +402,13 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 		if (guard) return guard;
 		const target = String(body.userId ?? '').trim().slice(0, 80);
 		const role = String(body.role ?? '').trim().toLowerCase();
-		if (!target || !['admin', 'moderator'].includes(role)) {
+		// `owner` veritabanından atanamaz; yalnızca dört personel rolü verilebilir.
+		if (!target || !isAssignableRole(role)) {
 			return json({ error: 'Geçersiz kullanıcı veya rol.' }, 400);
+		}
+		// Yerleşik kurucuların/yöneticilerin rolleri panelden değiştirilemez.
+		if (isAdmin(target)) {
+			return json({ error: 'Kurucu hesapların rolleri değiştirilemez.' }, 400);
 		}
 		const exists = await env.DB.prepare('SELECT discord_id FROM users WHERE discord_id = ?')
 			.bind(target)
@@ -421,6 +429,13 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 				.bind(target, role)
 				.run();
 		}
+		await audit(
+			env,
+			actor.discord_id,
+			action === 'role-grant' ? 'role-grant' : 'role-revoke',
+			target,
+			role,
+		);
 		return json({ ok: true });
 	}
 
@@ -726,6 +741,11 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	}
 
 	return null;
+}
+
+/** Adım şifresi gerektiren POST istekleri için ortak yardımcı. */
+export async function adminStepUpError(request, env, actorId) {
+	return requireStepUp(request, env, actorId);
 }
 
 /** Base64 yardımcısı testler ve diğer modüller için dışa aktarılır. */

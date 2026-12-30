@@ -5,8 +5,9 @@ import {
 	json,
 	publicUser,
 } from '../_lib/index.js';
-import { requireAdmin as requireAdminRole } from '../_lib/auth.js';
+import { normalizeUsername, requireAdmin as requireAdminRole } from '../_lib/auth.js';
 import { handleAdminExtGet, handleAdminExtPost } from '../_lib/admin-updates.js';
+import { handleCommunityAdminGet, handleCommunityAdminPost } from '../_lib/admin-community.js';
 import {
 	addMemberRole,
 	botConfigured,
@@ -27,11 +28,103 @@ import { refreshGuildStatus } from '../_lib/discord.js';
 import { parseJson, publicVip } from '../_lib/service.js';
 import { buildAnalytics } from '../_lib/admin-analytics.js';
 
-/** Admin guard: every route below re-checks the Discord ID on the server. */
-async function requireAdmin(request, env) {
-	const guard = await requireAdminRole(request, env);
+/**
+ * Görünüm → izin ve eylem → izin haritaları. Her istek sunucuda oturum, rol ve
+ * ilgili izin açısından yeniden denetlenir; istemcide gizlenen menü yalnızca
+ * görsel kolaylıktır. `owner` tüm izinlere sahiptir.
+ */
+const VIEW_PERMISSIONS = Object.freeze({
+	overview: 'dashboard',
+	analytics: 'analytics',
+	users: 'users',
+	user: 'users',
+	vip: 'vip',
+	shop: 'shop',
+	membership: 'membership',
+	releases: 'releases',
+	queue: 'content',
+	announcements: 'content',
+	news: 'content',
+	servers: 'content',
+	ingame: 'content',
+	discord: 'content',
+	settings: 'content',
+	capes: 'cosmetics',
+	audit: 'audit',
+	'site-updates': 'updates',
+	'launcher-updates': 'updates',
+	security: 'security',
+	health: 'health',
+	notifications: 'notifications',
+	badges: 'badges',
+	maintenance: 'maintenance',
+	roles: 'roles',
+	trends: 'dashboard',
+});
+
+const ACTION_PERMISSIONS = Object.freeze({
+	ban: 'users',
+	unban: 'users',
+	'kill-sessions': 'users',
+	bulk: 'users',
+	'kill-user-tokens': 'users',
+	announce: 'content',
+	'delete-announcement': 'content',
+	'save-news': 'content',
+	'delete-news': 'content',
+	'save-server': 'content',
+	'delete-server': 'content',
+	'queue-create': 'content',
+	'queue-approve': 'content',
+	'queue-cancel': 'content',
+	'queue-send': 'content',
+	'queue-delete': 'content',
+	'save-settings': 'content',
+	'add-cape': 'cosmetics',
+	'update-cape': 'cosmetics',
+	'delete-cape': 'cosmetics',
+	'save-release': 'releases',
+	'publish-release': 'releases',
+	'unpublish-release': 'releases',
+	'delete-release': 'releases',
+	'refresh-membership': 'membership',
+	'vip-grant': 'vip',
+	'vip-remove': 'vip',
+	'vip-discord-role': 'vip',
+	'shop-category-save': 'shop',
+	'shop-category-delete': 'shop',
+	'shop-product-save': 'shop',
+	'shop-product-delete': 'shop',
+	'site-release-init': 'updates',
+	'site-release-part': 'updates',
+	'site-release-finish': 'updates',
+	'site-release-cancel': 'updates',
+	'site-release-publish': 'updates',
+	'site-release-delete': 'updates',
+	'launcher-update-init': 'updates',
+	'launcher-update-part': 'updates',
+	'launcher-update-finish': 'updates',
+	'launcher-update-publish': 'updates',
+	'launcher-update-cancel': 'updates',
+	'launcher-update-delete': 'updates',
+	'mfa-setup': 'security',
+	'mfa-enable': 'security',
+	'mfa-disable': 'security',
+	'mfa-stepup': 'security',
+	'role-grant': 'roles',
+	'role-revoke': 'roles',
+	'notification-create': 'notifications',
+	'notification-delete': 'notifications',
+	'badge-grant': 'badges',
+	'badge-revoke': 'badges',
+	'maintenance-set': 'maintenance',
+});
+
+/** Admin guard: every route below re-checks the session, role and permission. */
+async function requireAdmin(request, env, options = {}) {
+	const guard = await requireAdminRole(request, env, options);
 	if (guard.error) return guard;
-	return { user: guard.user, roles: guard.roles };
+	return { user: guard.user, roles: guard.roles, permissions: guard.permissions };
 }
 
 const CACHE_STALE_SECONDS = 300;
@@ -209,6 +302,31 @@ function isDiscordAccount(id) {
 	return /^\d{15,25}$/.test(String(id ?? ''));
 }
 
+/**
+ * Kullanıcı adıyla kayıtlı (kullanıcı adı + şifre ya da Discord) site hesabını
+ * bulur. Önce normalize edilmiş kullanıcı adı, ardından görünen ad eşleşmesi
+ * denenir; böylece `local:...` hesaplarına VIP vermek için Discord ID gerekmez.
+ */
+async function findSiteAccountByQuery(env, raw) {
+	const query = text(raw, 60).replace(/^@/, '');
+	if (!query) return null;
+	const byUsername = await env.DB.prepare(
+		`SELECT u.discord_id, u.username, u.provider
+		 FROM auth_credentials c JOIN users u ON u.discord_id = c.user_id
+		 WHERE c.username_norm = ? LIMIT 1`,
+	)
+		.bind(normalizeUsername(query))
+		.first();
+	if (byUsername) return byUsername;
+	return (
+		(await env.DB.prepare(
+			'SELECT discord_id, username, provider FROM users WHERE username = ? COLLATE NOCASE OR global_name = ? COLLATE NOCASE ORDER BY last_login_at DESC LIMIT 1',
+		)
+			.bind(query, query)
+			.first()) || null
+	);
+}
+
 function lines(value, max = 40, itemMax = 300) {
 	if (Array.isArray(value)) {
 		return value.map((row) => text(row, itemMax)).filter(Boolean).slice(0, max);
@@ -250,14 +368,17 @@ function humanError(error) {
 /* ------------------------------------------------------------------ */
 
 export async function onRequestGet({ request, env }) {
-	const guard = await requireAdmin(request, env);
-	if (guard.error) return guard.error;
-
 	const url = new URL(request.url);
 	const view = url.searchParams.get('view') || 'overview';
+	const permission = VIEW_PERMISSIONS[view];
+	const guard = await requireAdmin(request, env, permission ? { permission } : {});
+	if (guard.error) return guard.error;
 
 	const ext = await handleAdminExtGet(env, url, guard.user.discord_id);
 	if (ext) return ext;
+
+	const community = await handleCommunityAdminGet(env, url, guard.user, guard.roles || new Set());
+	if (community) return community;
 
 	if (view === 'analytics') {
 		return json(await buildAnalytics(env, url));
@@ -297,6 +418,57 @@ export async function onRequestGet({ request, env }) {
 			 ${onlyIngame ? 'WHERE ingame = 1' : ''}
 			 ORDER BY ingame DESC, sort_order ASC, created_at DESC LIMIT 100`,
 		).all();
+		// Sponsor sayaçları: tıklama toplamı ve benzersiz kişi (visitor_hash).
+		// Tablo henüz yoksa (eski migration) sunucular yine de listelenir.
+		const totalsByKey = new Map();
+		const uniquesByKey = new Map();
+		let hasEvents = true;
+		try {
+			const [totals, uniques] = await Promise.all([
+				env.DB.prepare(
+					`SELECT server_id, kind, source, COUNT(*) AS n FROM server_events
+					 GROUP BY server_id, kind, source`,
+				).all(),
+				env.DB.prepare(
+					`SELECT server_id, kind, COUNT(DISTINCT visitor_hash) AS uniq FROM server_events
+					 GROUP BY server_id, kind`,
+				).all(),
+			]);
+			for (const row of totals.results || []) {
+				totalsByKey.set(`${row.server_id}:${row.kind}:${row.source}`, Number(row.n) || 0);
+			}
+			for (const row of uniques.results || []) {
+				uniquesByKey.set(`${row.server_id}:${row.kind}`, Number(row.uniq) || 0);
+			}
+		} catch {
+			hasEvents = false;
+		}
+		const serverStats = (id) => {
+			if (!hasEvents) {
+				return {
+					copiesSite: 0,
+					copiesLauncher: 0,
+					copiesTotal: 0,
+					uniqueCopiers: 0,
+					joinClicks: 0,
+					joinLauncher: 0,
+					uniqueJoiners: 0,
+				};
+			}
+			const copiesSite = totalsByKey.get(`${id}:copy:site`) || 0;
+			const copiesLauncher = totalsByKey.get(`${id}:copy:launcher`) || 0;
+			const joinClicks = totalsByKey.get(`${id}:join:site`) || 0;
+			const joinLauncher = totalsByKey.get(`${id}:join:launcher`) || 0;
+			return {
+				copiesSite,
+				copiesLauncher,
+				copiesTotal: copiesSite + copiesLauncher,
+				uniqueCopiers: uniquesByKey.get(`${id}:copy`) || 0,
+				joinClicks: joinClicks + joinLauncher,
+				joinLauncher,
+				uniqueJoiners: uniquesByKey.get(`${id}:join`) || 0,
+			};
+		};
 		return json({
 			view,
 			servers: (results || []).map((row) => ({
@@ -311,6 +483,7 @@ export async function onRequestGet({ request, env }) {
 				published: Boolean(row.published),
 				expiresAt: row.expires_at ?? null,
 				createdAt: row.created_at,
+				stats: serverStats(row.id),
 			})),
 		});
 	}
@@ -523,6 +696,7 @@ export async function onRequestGet({ request, env }) {
 					username: row.username,
 					globalName: row.global_name,
 					avatarUrl: avatarFor(row.discord_id, row.avatar),
+					accountMissing: !row.username,
 					expired,
 					remainingDays: remaining,
 					updatedAt: row.updated_at,
@@ -845,16 +1019,29 @@ function avatarFor(id, avatar) {
 /* ------------------------------------------------------------------ */
 
 export async function onRequestPost({ request, env }) {
-	const guard = await requireAdmin(request, env);
-	if (guard.error) return guard.error;
-
 	const body = await request.json().catch(() => null);
-	if (!body?.action) return badRequest('Eylem belirtilmedi.');
+	if (!body?.action) {
+		const base = await requireAdmin(request, env);
+		if (base.error) return base.error;
+		return badRequest('Eylem belirtilmedi.');
+	}
+	const permission = ACTION_PERMISSIONS[String(body.action)];
+	const guard = await requireAdmin(request, env, permission ? { permission } : {});
+	if (guard.error) return guard.error;
 
 	const actorId = guard.user.discord_id;
 
 	const ext = await handleAdminExtPost(request, env, body, guard.user, guard.roles || new Set());
 	if (ext) return ext;
+
+	const community = await handleCommunityAdminPost(
+		request,
+		env,
+		body,
+		guard.user,
+		guard.roles || new Set(),
+	);
+	if (community) return community;
 
 	/* --- kullanıcı: tekli --- */
 
@@ -1012,8 +1199,10 @@ export async function onRequestPost({ request, env }) {
 		}
 		const tag = text(body.tag, 40) || null;
 		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
-		const published = body.published === false || body.published === 0 ? 0 : 1;
 		const ingame = body.ingame ? 1 : 0;
+		// Sponsor sunucu launcher'da ve oyun içi multiplayer listesinde görünür;
+		// bu yüzden sponsor işaretli bir kayıt her zaman yayında tutulur.
+		const published = ingame ? 1 : body.published === false || body.published === 0 ? 0 : 1;
 		if (!name || !address) return badRequest('Ad ve adres gerekli.');
 
 		let expiresAt = null;
@@ -1043,8 +1232,14 @@ export async function onRequestPost({ request, env }) {
 			)
 				.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, id)
 				.run();
-			await audit(env, actorId, 'server-update', String(id), name);
-			return json({ ok: true, id });
+			await audit(
+				env,
+				actorId,
+				ingame ? 'server-sponsor' : 'server-update',
+				String(id),
+				ingame ? `${name} · sponsor` : name,
+			);
+			return json({ ok: true, id, ingame: Boolean(ingame) });
 		}
 
 		const result = await env.DB.prepare(
@@ -1055,8 +1250,14 @@ export async function onRequestPost({ request, env }) {
 			.bind(name, address, description, iconUrl, tag, sortOrder, ingame, published, expiresAt, nowSeconds())
 			.run();
 		const newId = result.meta?.last_row_id ?? null;
-		await audit(env, actorId, 'server-create', String(newId ?? name), name);
-		return json({ ok: true, id: newId });
+		await audit(
+			env,
+			actorId,
+			ingame ? 'server-sponsor' : 'server-create',
+			String(newId ?? name),
+			ingame ? `${name} · sponsor` : name,
+		);
+		return json({ ok: true, id: newId, ingame: Boolean(ingame) });
 	}
 
 	if (body.action === 'delete-server') {
@@ -1255,17 +1456,38 @@ export async function onRequestPost({ request, env }) {
 
 	if (body.action === 'vip-grant') {
 		let target = accountId(body.discordId);
-		if (!target) {
-			const query = text(body.discordId, 60).replace(/^@/, '');
-			if (!query) return badRequest('Geçerli bir Discord ID gir.');
-			const found = await env.DB.prepare(
-				'SELECT discord_id FROM users WHERE username = ? COLLATE NOCASE OR global_name = ? COLLATE NOCASE ORDER BY last_login_at DESC LIMIT 1',
+		let account = null;
+		if (target) {
+			account = await env.DB.prepare(
+				'SELECT discord_id, username, provider FROM users WHERE discord_id = ?',
 			)
-				.bind(query, query)
+				.bind(target)
 				.first();
-			if (!found) return badRequest('Kullanıcı bulunamadı; Discord ID gir.');
-			target = found.discord_id;
+			// Discord ID'si verilmiş ama doğrudan site hesabı yoksa bağlı site
+			// hesabına (discord_links) yönlendir; yoksa yetim VIP yazma.
+			if (!account && isDiscordAccount(target)) {
+				account =
+					(await env.DB.prepare(
+						`SELECT u.discord_id, u.username, u.provider
+						 FROM discord_links l JOIN users u
+						   ON u.discord_id = l.blockium_id OR u.username = l.blockium_id COLLATE NOCASE
+						 WHERE l.discord_id = ? LIMIT 1`,
+					)
+						.bind(target)
+						.first()) || null;
+				if (account) target = account.discord_id;
+			}
+		} else {
+			account = await findSiteAccountByQuery(env, body.discordId);
 		}
+		if (!account) {
+			return badRequest(
+				isDiscordAccount(String(body.discordId ?? '').trim())
+					? 'Bu Discord ID ile kayıtlı bir site hesabı yok. Kullanıcı adı/şifre hesabı için kullanıcı adını veya local:... kimliğini gir.'
+					: 'Site hesabı bulunamadı; kullanıcı adını veya local:... kimliğini kontrol et.',
+			);
+		}
+		target = account.discord_id;
 
 		const lifetime = Boolean(body.lifetime);
 		const days = Math.min(Math.max(Number(body.days) || 30, 1), 3650);
@@ -1311,7 +1533,7 @@ export async function onRequestPost({ request, env }) {
 			}
 		}
 
-		return json({ ok: true, discord });
+		return json({ ok: true, discord, target, username: account.username, provider: account.provider });
 	}
 
 	if (body.action === 'vip-remove') {

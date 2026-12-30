@@ -90,6 +90,21 @@
 		return result.data
 	}
 
+	// Diğer panel eklentileri (admin-community.js) adım şifreli POST'u kullanır.
+	window.adminSecurePost = securePost
+
+	const ROLE_LABELS = {
+		owner: 'Kurucu',
+		admin: 'Yönetici',
+		developer: 'Geliştirici',
+		moderator: 'Moderatör',
+		editor: 'Editör',
+	}
+
+	function roleLabel(role) {
+		return ROLE_LABELS[role] ? `${ROLE_LABELS[role]} (${role})` : role
+	}
+
 	function bytesToHex(bytes) {
 		return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
 	}
@@ -435,7 +450,7 @@
 		for (const row of admins) {
 			const tr = el('tr')
 			tr.appendChild(el('td', '', row.global_name || row.username ? `${row.global_name || row.username} (${row.user_id})` : row.user_id))
-			tr.appendChild(el('td', '', row.role))
+			tr.appendChild(el('td', '', roleLabel(row.role)))
 			const state = el('td')
 			state.appendChild(badge(row.active ? 'Aktif' : 'Pasif', row.active ? 'ok' : 'warn'))
 			tr.appendChild(state)
@@ -536,13 +551,15 @@
 	const baseSwitchView = window.switchView
 	if (typeof baseSwitchView === 'function') {
 		window.switchView = async function patchedSwitchView(view, param) {
+			if (typeof adminCanView === 'function' && !adminCanView(view)) return
 			await baseSwitchView.call(this, view, param)
 			try {
 				if (view === 'site-updates') await loadSiteUpdates()
 				if (view === 'launcher-updates') await loadLauncherUpdates()
 				if (view === 'security') await loadSecurity()
 			} catch (error) {
-				if (error.status === 401 || error.status === 403) showGate()
+				if (error.status === 401) showGate()
+				else if (error.status === 403) toast('Bu bölüm için yetkiniz yok.', true)
 				else toast(error.message, true)
 			}
 		}

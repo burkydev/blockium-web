@@ -703,8 +703,13 @@
 			render(data)
 		} catch (error) {
 			if (requestId !== state.requestId) return
-			if (error.status === 401 || error.status === 403) {
+			if (error.status === 401) {
 				if (typeof showGate === 'function') showGate()
+				return
+			}
+			if (error.status === 403) {
+				clearView()
+				setError('Bu bölüm için yetkiniz yok.')
 				return
 			}
 			clearView()
@@ -803,6 +808,7 @@
 		const baseSwitchView = window.switchView
 		if (typeof baseSwitchView === 'function') {
 			window.switchView = async function analyticsSwitchView(view, param) {
+				if (typeof adminCanView === 'function' && !adminCanView(view)) return
 				await baseSwitchView.call(this, view, param)
 				if (view === 'analytics') await loadAnalytics()
 			}

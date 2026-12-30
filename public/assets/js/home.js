@@ -142,6 +142,7 @@
 			const head = el('h4', 'server-name')
 			head.appendChild(document.createTextNode(server.name || 'Sunucu'))
 			if (server.tag) head.appendChild(el('span', 'server-tag', server.tag))
+			if (server.ingame) head.appendChild(el('span', 'server-tag server-tag--sponsor', 'Sponsor'))
 			item.appendChild(head)
 
 			if (server.address) {
@@ -150,6 +151,11 @@
 				const copy = el('button', 'server-copy', 'Kopyala')
 				copy.type = 'button'
 				copy.setAttribute('data-copy', server.address)
+				// Sponsor sunucularda kopyalama sayısı panelde görünür.
+				if (server.ingame && server.id) {
+					copy.setAttribute('data-sponsor-event', String(server.id))
+					copy.setAttribute('data-sponsor-kind', 'copy')
+				}
 				copy.setAttribute('aria-label', `${server.name || 'Sunucu'} adresini kopyala`)
 				row.appendChild(copy)
 				item.appendChild(row)

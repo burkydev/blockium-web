@@ -18,6 +18,113 @@ export const MAX_PASSWORD = 200;
 export const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 export const LOCAL_PREFIX = 'local:';
 
+/* --------------------------- rol ve izin matrisi --------------------------- */
+
+/**
+ * Yönetim paneli rolleri. `owner` yalnızca ADMIN_IDS hesaplarına verilir ve
+ * veritabanından atanamaz. Diğer roller `admin_roles` tablosunda tutulur.
+ */
+export const ALL_PERMISSIONS = Object.freeze([
+	'dashboard',
+	'analytics',
+	'users',
+	'vip',
+	'shop',
+	'membership',
+	'content',
+	'releases',
+	'cosmetics',
+	'notifications',
+	'badges',
+	'audit',
+	'health',
+	'security',
+	'updates',
+	'maintenance',
+	'roles',
+]);
+
+export const ROLE_DEFINITIONS = Object.freeze({
+	owner: {
+		label: 'Kurucu',
+		rank: 5,
+		permissions: ['*'],
+	},
+	admin: {
+		label: 'Yönetici',
+		rank: 4,
+		permissions: [
+			'dashboard',
+			'analytics',
+			'users',
+			'vip',
+			'shop',
+			'membership',
+			'content',
+			'releases',
+			'cosmetics',
+			'notifications',
+			'audit',
+			'health',
+			'security',
+		],
+	},
+	developer: {
+		label: 'Developer',
+		rank: 3,
+		permissions: ['dashboard', 'analytics', 'health', 'updates', 'maintenance', 'audit', 'security'],
+	},
+	moderator: {
+		label: 'Moderatör',
+		rank: 2,
+		permissions: ['dashboard', 'users', 'membership', 'badges', 'audit', 'security'],
+	},
+	editor: {
+		label: 'Editör',
+		rank: 1,
+		permissions: ['dashboard', 'analytics', 'content', 'shop', 'notifications', 'badges', 'audit', 'security'],
+	},
+});
+
+export const ASSIGNABLE_ROLES = Object.freeze(['admin', 'developer', 'moderator', 'editor']);
+
+export function isAssignableRole(role) {
+	return ASSIGNABLE_ROLES.includes(String(role || ''));
+}
+
+export function isStaff(roles) {
+	if (!roles) return false;
+	const list = roles instanceof Set ? roles : new Set(roles);
+	for (const role of list) {
+		if (role !== 'owner' && !ASSIGNABLE_ROLES.includes(role)) continue;
+		if (ROLE_DEFINITIONS[role]) return true;
+	}
+	return false;
+}
+
+/** Rollerin birleşik izin kümesi. `*` tüm izinleri açar. */
+export function permissionsForRoles(roles) {
+	const list = roles instanceof Set ? roles : new Set(roles);
+	const out = new Set();
+	for (const role of list) {
+		const def = ROLE_DEFINITIONS[role];
+		if (!def) continue;
+		if (def.permissions.includes('*')) return new Set(ALL_PERMISSIONS);
+		for (const permission of def.permissions) out.add(permission);
+	}
+	return out;
+}
+
+export function hasPermission(roles, permission) {
+	if (!permission) return true;
+	return permissionsForRoles(roles).has(permission);
+}
+
+export function roleLabels(roles) {
+	const list = roles instanceof Set ? roles : new Set(roles);
+	return [...list].map((role) => ROLE_DEFINITIONS[role]?.label || role).filter(Boolean);
+}
+
 /* --------------------------- şifre yardımcıları --------------------------- */
 
 function toBase64(bytes) {
@@ -366,13 +473,21 @@ export async function loadRoles(env, userId) {
 		)
 			.bind(userId)
 			.all();
-		for (const row of results || []) roles.add(String(row.role));
+		for (const row of results || []) {
+			const role = String(row.role || '').toLowerCase();
+			// `owner` yalnızca ADMIN_IDS üzerinden gelir; veritabanı satırı owner açamaz.
+			if (ASSIGNABLE_ROLES.includes(role)) roles.add(role);
+		}
 	} catch {
 		// admin_roles tablosu henüz yoksa yalnızca yerleşik yöneticiler geçerli.
 	}
 	return roles;
 }
 
+/**
+ * Personel kapısı: oturum + en az bir tanımlı personel rolü. `options.permission`
+ * verilirse ilgili izin de aranır; `options.stepUp` kritik işlem onayı ister.
+ */
 export async function requireAdmin(request, env, options = {}) {
 	if (!sameOrigin(request)) {
 		return { error: json({ error: 'İstek kaynağı doğrulanamadı.' }, 403) };
@@ -381,8 +496,11 @@ export async function requireAdmin(request, env, options = {}) {
 	if (!user) return { error: json({ error: 'Giriş yapmalısın.' }, 401) };
 	if (user.banned) return { error: json({ error: 'Bu hesap yasaklandı.' }, 403) };
 	const roles = await loadRoles(env, user.discord_id);
-	if (!roles.has('owner') && !roles.has('admin')) {
+	if (!isStaff(roles)) {
 		return { error: json({ error: 'Yetkin yok.' }, 403) };
+	}
+	if (options.permission && !hasPermission(roles, options.permission)) {
+		return { error: json({ error: 'Bu işlem için rolünün yetkisi yok.', code: 'forbidden_permission' }, 403) };
 	}
 	if (options.stepUp) {
 		const ok = await hasStepUp(request, env, user.discord_id);
@@ -398,7 +516,7 @@ export async function requireAdmin(request, env, options = {}) {
 			};
 		}
 	}
-	return { user, roles };
+	return { user, roles, permissions: permissionsForRoles(roles) };
 }
 
 export async function hasStepUp(request, env, userId) {

@@ -6,10 +6,13 @@
 		<title>Yönetim paneli | Blockium</title>
 		<meta name="robots" content="noindex, nofollow" />
 		<meta name="theme-color" content="#F5EFE3" />
-		<meta name="color-scheme" content="light" />
+		<meta name="color-scheme" content="light dark" />
 		<link rel="icon" href="../assets/img/logo-64.png" type="image/png" />
+		<script src="../assets/js/theme.js?v=1"></script>
 		<link rel="stylesheet" href="../assets/fonts/fonts.css?v=1" />
-		<link rel="stylesheet" href="../assets/css/admin-theme.css?v=1" />
+		<link rel="stylesheet" href="../assets/css/admin-theme.css?v=2" />
+		<link rel="stylesheet" href="../assets/css/community-admin.css?v=1" />
+		<link rel="stylesheet" href="../assets/css/theme.css?v=1" />
 	</head>
 	<body class="admin-body">
 		<a class="admin-skip" href="#adminMain">İçeriğe geç</a>
@@ -50,6 +53,14 @@
 					<button class="admin-nav-item" data-view="membership" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v10H2zM5 14h6v1.5H5z" /></svg>
 						Discord üyeliği
+					</button>
+					<button class="admin-nav-item" data-view="badges" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9M5.5 9.5 4 15l4-2 4 2-1.5-5.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+						Rozetler
+					</button>
+					<button class="admin-nav-item" data-view="notifications" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 5a4 4 0 0 0-8 0v3.5L2.5 11h11L12 8.5zM6.5 13h3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+						Bildirimler
 					</button>
 
 					<span class="admin-nav-label">İçerik</span>
@@ -103,6 +114,14 @@
 					<button class="admin-nav-item" data-view="security" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2 3.5v4.2C2 11.3 4.6 13.8 8 15c3.4-1.2 6-3.7 6-7.3V3.5z" /></svg>
 						Güvenlik
+					</button>
+					<button class="admin-nav-item" data-view="roles" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 10 6l5 .5-4 3.2 1.2 5L8 11.9 3.8 14.7 5 9.7 1 6.5 6 6z" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
+						Roller &amp; Yetkiler
+					</button>
+					<button class="admin-nav-item" data-view="maintenance" type="button">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.5a4 4 0 0 1-5.4-5.4L4 8.2V13h4.8l3.2-3.2zM3 13.5l2-2" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+						Bakım Modu
 					</button>
 					<button class="admin-nav-item" data-view="health" type="button">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S1 9.6 1 5.4A3.4 3.4 0 0 1 8 3a3.4 3.4 0 0 1 7 2.4C15 9.6 8 14 8 14z" /></svg>
@@ -213,6 +232,21 @@
 					<!-- ============ GENEL BAKIŞ ============ -->
 					<section class="admin-view" id="view-overview" data-view="overview">
 						<div class="admin-stat-grid" id="statGrid"></div>
+
+						<div class="admin-card" id="overviewTrendsCard">
+							<div class="admin-card-head">
+								<div>
+									<h2>Son 14 gün trendleri</h2>
+									<p>Giriş, kayıt, yeni kullanıcı ve indirmeler · saat dilimi UTC</p>
+								</div>
+								<div class="trend-legend" id="trendsLegend"></div>
+							</div>
+							<div class="trend-totals" id="trendsTotals"></div>
+							<div class="trend-chart-wrap">
+								<div class="trend-chart" id="trendsChart" role="img" aria-label="Son 14 gün trend grafiği"></div>
+								<p class="admin-empty" id="trendsEmpty" hidden>Son 14 günde trend verisi yok.</p>
+							</div>
+						</div>
 
 						<div class="admin-card" id="overviewHealthCard">
 							<div class="admin-card-head">
@@ -329,9 +363,9 @@
 							</div>
 							<form class="admin-form admin-form--split" id="vipForm">
 								<div class="field">
-									<label for="vipUser">Discord ID veya kullanıcı adı</label>
-									<input type="text" id="vipUser" placeholder="123456789012345678" autocomplete="off" required />
-									<span class="field-hint">ID kesin sonuç verir; kullanıcı adı seçicide aranır.</span>
+									<label for="vipUser">Kullanıcı adı, local:... kimliği veya Discord ID</label>
+									<input type="text" id="vipUser" placeholder="kullaniciadi veya local:..." autocomplete="off" required />
+									<span class="field-hint">Kullanıcı adı/şifre hesapları local:... kimliğiyle saklanır. VIP verirken kullanıcı adını yaz; yalnızca kayıtlı site hesaplarına VIP yazılır.</span>
 								</div>
 								<div class="field">
 									<label for="vipDays">Süre (gün)</label>
@@ -862,7 +896,7 @@
 									<input type="checkbox" id="serverIngame" />
 									<span>Sponsor sunucu</span>
 								</label>
-								<span class="field-hint">İşaretlenirse launcher'ın Sunucular sekmesinde "Sponsor" rozetiyle listenin en üstünde gösterilir.</span>
+								<span class="field-hint">İşaretlenirse launcher'ın Sunucular sekmesinde "Sponsor" rozetiyle listenin en üstünde gösterilir ve oyun içi multiplayer listesine kalıcı (silinemez) eklenir. İşaretlerken teyit istenir.</span>
 								<button class="admin-btn admin-btn--primary" type="submit">Sunucuyu kaydet</button>
 							</form>
 						</div>
@@ -900,14 +934,25 @@
 							<div class="field">
 								<span class="field-hint">
 									Sponsor sunucular launcher'ın Sunucular sekmesinde <strong>Sponsor</strong> rozetiyle listenin en üstünde gösterilir;
-									oyuncu karttan tek tıkla katılabilir. Yeni kayıt eklemek için form "Sunucular" sekmesinde,
-									kayıtta <em>Sponsor sunucu</em> kutusu işaretli olmalıdır.
+									oyuncu karttan tek tıkla katılabilir. Ayrıca her kurulumun oyun içi multiplayer listesinde kalıcı olarak
+									eklenir ve oyuncu tarafından silinemez. Aşağıda sitede/launcher'da adresin kaç kez kopyalandığı ve
+									launcher'da "Katıl" butonuna kaç kez basıldığı görünür.
 								</span>
 							</div>
 							<div class="admin-table-wrap">
 								<table class="admin-table">
 									<thead>
-										<tr><th>Sunucu</th><th>Adres</th><th>Sıra</th><th>Durum</th><th class="col-actions"></th></tr>
+										<tr>
+											<th>Sunucu</th>
+											<th>Adres</th>
+											<th>Site kopyalama</th>
+											<th>Launcher kopyalama</th>
+											<th>Katıl tıklaması</th>
+											<th>Kopyalayan kişi</th>
+											<th>Katılan kişi</th>
+											<th>Durum</th>
+											<th class="col-actions"></th>
+										</tr>
 									</thead>
 									<tbody id="ingameRows"></tbody>
 								</table>
@@ -1235,7 +1280,12 @@
 								</div>
 								<div class="field">
 									<label for="roleName">Rol</label>
-									<select id="roleName"><option value="admin">Admin</option><option value="moderator">Moderatör</option></select>
+									<select id="roleName">
+										<option value="admin">Yönetici (Admin)</option>
+										<option value="developer">Geliştirici (Developer)</option>
+										<option value="moderator">Moderatör</option>
+										<option value="editor">Editör</option>
+									</select>
 								</div>
 								<button class="admin-btn admin-btn--primary" type="submit">Rol ver</button>
 							</form>
@@ -1393,6 +1443,202 @@
 
 						<p class="admin-hint" id="anNote"></p>
 					</section>
+
+					<!-- ============ BİLDİRİMLER ============ -->
+					<section class="admin-view" id="view-notifications" data-view="notifications" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Bildirim gönder</h2>
+									<p>Hesap panelindeki bildirim merkezine duyuru veya hedefli mesaj ekle. Kritik işlemde adım şifresi istenir.</p>
+								</div>
+							</div>
+							<form class="admin-form admin-form--split" id="notificationForm" novalidate>
+								<div class="field">
+									<label for="notificationTitle">Başlık</label>
+									<input type="text" id="notificationTitle" maxlength="120" placeholder="Yeni sezon başladı" required />
+								</div>
+								<div class="field">
+									<label for="notificationKind">Tür</label>
+									<select id="notificationKind">
+										<option value="info">Bilgi</option>
+										<option value="success">Başarılı</option>
+										<option value="warning">Uyarı</option>
+										<option value="event">Etkinlik</option>
+									</select>
+								</div>
+								<div class="field">
+									<label for="notificationTarget">Hedef kullanıcı <small>boş bırak = herkese açık</small></label>
+									<input type="text" id="notificationTarget" maxlength="80" placeholder="Discord ID, local:... veya kullanıcı adı" />
+								</div>
+								<div class="field">
+									<label for="notificationLink">Bağlantı <small>isteğe bağlı, site içi yol</small></label>
+									<input type="text" id="notificationLink" maxlength="300" placeholder="/hesap/ veya /magaza/" />
+								</div>
+								<div class="field field--wide">
+									<label for="notificationBody">Metin</label>
+									<textarea id="notificationBody" rows="3" maxlength="1000" placeholder="Bildirim içeriği…" required></textarea>
+								</div>
+								<button class="admin-btn admin-btn--primary" type="submit" id="notificationSubmit">Bildirimi yayınla</button>
+							</form>
+							<p class="admin-hint" id="notificationStatus" role="status" aria-live="polite"></p>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Yayındaki bildirimler</h2>
+									<p>Aktif bildirimler ve okunma sayıları</p>
+								</div>
+								<button class="admin-link" type="button" id="notificationsReload">Yenile</button>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead><tr><th>Başlık</th><th>Tür</th><th>Hedef</th><th>Okunma</th><th>Tarih</th><th></th></tr></thead>
+									<tbody id="notificationRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ ROZETLER ============ -->
+					<section class="admin-view" id="view-badges" data-view="badges" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Rozet kataloğu</h2>
+									<p>Otomatik rozetler kurallarla verilir; panelden yalnızca elle verilebilen rozetler atanabilir.</p>
+								</div>
+							</div>
+							<div class="badge-catalog" id="badgeCatalog"></div>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Elle rozet ver</h2>
+									<p>Kullanıcı adı, Discord ID veya local:... ile hedefle.</p>
+								</div>
+							</div>
+							<form class="admin-form admin-form--split" id="badgeForm" novalidate>
+								<div class="field">
+									<label for="badgeUserId">Kullanıcı</label>
+									<input type="text" id="badgeUserId" maxlength="80" placeholder="Discord ID, local:... veya kullanıcı adı" required />
+								</div>
+								<div class="field">
+									<label for="badgeSelect">Rozet</label>
+									<select id="badgeSelect"></select>
+								</div>
+								<button class="admin-btn admin-btn--primary" type="submit" id="badgeSubmit">Rozet ver</button>
+							</form>
+							<p class="admin-hint" id="badgeStatus" role="status" aria-live="polite"></p>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Verilen rozetler</h2>
+									<p>Son 250 rozet kaydı</p>
+								</div>
+								<button class="admin-link" type="button" id="badgesReload">Yenile</button>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead><tr><th>Kullanıcı</th><th>Rozet</th><th>Kaynak</th><th>Veren</th><th>Tarih</th><th></th></tr></thead>
+									<tbody id="badgeRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ BAKIM MODU ============ -->
+					<section class="admin-view" id="view-maintenance" data-view="maintenance" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Bakım modu</h2>
+									<p>Etkinleştirildiğinde ziyaretçilere bakım sayfası gösterilir. Yönetim paneli, API ve oturum açmış personel erişimi açık kalır.</p>
+								</div>
+							</div>
+							<form class="admin-form" id="maintenanceForm" novalidate>
+								<div class="field admin-check">
+									<label>
+										<input type="checkbox" id="maintenanceEnabled" />
+										Bakım modunu etkinleştir
+									</label>
+								</div>
+								<div class="field field--wide">
+									<label for="maintenanceMessage">Bakım mesajı <small>en fazla 300 karakter</small></label>
+									<textarea id="maintenanceMessage" rows="3" maxlength="300" placeholder="Blockium kısa bir bakımda. Lütfen birazdan tekrar dene."></textarea>
+								</div>
+								<div class="admin-actions-row">
+									<button class="admin-btn admin-btn--primary" type="submit" id="maintenanceSubmit">Kaydet</button>
+									<button class="admin-btn admin-btn--ghost" type="button" id="maintenanceReload">Yenile</button>
+								</div>
+							</form>
+							<p class="admin-hint" id="maintenanceStatus" role="status" aria-live="polite"></p>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Son bakım değişiklikleri</h2>
+									<p>Denetim kaydından son 10 işlem</p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead><tr><th>Durum</th><th>Mesaj</th><th>Yönetici</th><th>Tarih</th></tr></thead>
+									<tbody id="maintenanceHistoryRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+
+					<!-- ============ ROLLER & YETKİLER ============ -->
+					<section class="admin-view" id="view-roles" data-view="roles" hidden>
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Roller ve yetkiler</h2>
+									<p>Her istekte sunucuda doğrulanan v3 yetki matrisi. Rol verme/kaldırma yalnızca kurucu hesaba açıktır.</p>
+								</div>
+								<button class="admin-link" type="button" data-goto="security">Güvenlik bölümünde rol ver →</button>
+							</div>
+							<div class="roles-owners" id="rolesOwners"></div>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Rol tanımları</h2>
+									<p>Her rolün izin listesi</p>
+								</div>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead><tr><th>Rol</th><th>Yetkiler</th><th>Atanabilir</th></tr></thead>
+									<tbody id="roleDefinitionRows"></tbody>
+								</table>
+							</div>
+						</div>
+
+						<div class="admin-card">
+							<div class="admin-card-head">
+								<div>
+									<h2>Rol atamaları</h2>
+									<p>Veritabanındaki rol kayıtları</p>
+								</div>
+								<button class="admin-link" type="button" id="rolesReload">Yenile</button>
+							</div>
+							<div class="admin-table-wrap">
+								<table class="admin-table">
+									<thead><tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>Tarih</th><th>Veren</th></tr></thead>
+									<tbody id="roleAdminRows"></tbody>
+								</table>
+							</div>
+						</div>
+					</section>
 				</div>
 			</main>
 		</div>
@@ -1400,9 +1646,10 @@
 		<div class="an-tooltip" id="anTooltip" role="status" aria-live="polite"></div>
 
 		<script src="../assets/js/capes.js?v=2"></script>
-		<script src="../assets/js/admin.js?v=11"></script>
-		<script src="../assets/js/admin-updates.js?v=1"></script>
-		<script src="../assets/js/admin-analytics.js?v=1"></script>
+		<script src="../assets/js/admin.js?v=13"></script>
+		<script src="../assets/js/admin-updates.js?v=3"></script>
+		<script src="../assets/js/admin-analytics.js?v=2"></script>
+		<script src="../assets/js/admin-community.js?v=2"></script>
 		<script src="../assets/js/admin-shell.js?v=1"></script>
 	</body>
 </html>

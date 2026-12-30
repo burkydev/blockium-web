@@ -8,9 +8,10 @@ import {
 	readCookie,
 	sha256Hex,
 } from '../../_lib/index.js';
-import { LAUNCHER_PORT_COOKIE } from './login.js';
+import { LAUNCHER_PORT_COOKIE, REFERRAL_COOKIE } from './login.js';
 import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
 import { timingSafeEqual } from '../../_lib/auth.js';
+import { applyReferral, evaluateBadges } from '../../_lib/community.js';
 
 /** Loopback port the launcher is listening on, or null. */
 function launcherPort(value) {
@@ -35,10 +36,12 @@ export async function onRequestGet(context) {
 	const state = url.searchParams.get('state');
 	const expectedState = readCookie(request, STATE_COOKIE);
 	const port = launcherPort(readCookie(request, LAUNCHER_PORT_COOKIE) ?? '');
+	const referralCode = readCookie(request, REFERRAL_COOKIE);
 	const secure = url.protocol === 'https:';
 	const clear = [
 		cookie(STATE_COOKIE, '', { maxAge: 0, secure }),
 		cookie(LAUNCHER_PORT_COOKIE, '', { maxAge: 0, secure }),
+		cookie(REFERRAL_COOKIE, '', { maxAge: 0, secure }),
 	];
 
 	if (url.searchParams.has('error')) {
@@ -115,6 +118,10 @@ export async function onRequestGet(context) {
 	// Analitik: yeni hesaplar (az önce oluşturulan satır) kayıt + giriş sayılır.
 	const isNewAccount = Number(account?.created_at) >= now - 10;
 	if (isNewAccount) {
+		if (referralCode) {
+			await applyReferral(env, { code: referralCode, newUserId: profile.id, now }).catch(() => null);
+		}
+		await evaluateBadges(env, profile.id, now).catch(() => null);
 		runInBackground(context, () =>
 			trackAuthEvent(env, { userId: profile.id, kind: 'register', provider: 'discord' }),
 		);

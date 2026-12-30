@@ -51,12 +51,58 @@
 	const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/
 	const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 	const AVATAR_MAX_INPUT_BYTES = 8 * 1024 * 1024
+	const REF_KEY = 'blockium_ref'
+	const REF_RE = /^[A-Z0-9]{4,16}$/i
+	const DISCORD_LOGIN_URL = '/api/auth/login'
 
 	let user = null
 	let account = null
 	let selectedCapeId = null
 	let capeBusy = false
 	let hashScrolled = false
+
+	/* ---------- davet kodu yakalama (?ref=CODE) ---------- */
+
+	function readStoredRef() {
+		try {
+			const value = window.localStorage.getItem(REF_KEY) || ''
+			return REF_RE.test(value.trim()) ? value.trim().toUpperCase() : ''
+		} catch {
+			return ''
+		}
+	}
+
+	function storeRef(code) {
+		try {
+			if (code) window.localStorage.setItem(REF_KEY, code)
+			else window.localStorage.removeItem(REF_KEY)
+		} catch {
+			// Depolama kapalıysa davet kodu yalnızca URL'de kalır.
+		}
+	}
+
+	function captureReferral() {
+		const params = new URLSearchParams(window.location.search)
+		const rawRef = params.get('ref')
+		if (rawRef && REF_RE.test(rawRef.trim())) {
+			const code = rawRef.trim().toUpperCase()
+			storeRef(code)
+			params.delete('ref')
+			const query = params.toString()
+			window.history.replaceState(
+				{},
+				'',
+				`${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+			)
+		}
+		const stored = readStoredRef()
+		if (stored) {
+			const discordLink = document.querySelector('a[href="/api/auth/login"]')
+			if (discordLink) discordLink.href = `${DISCORD_LOGIN_URL}?ref=${encodeURIComponent(stored)}`
+		}
+	}
+
+	captureReferral()
 
 	/* ---------- küçük yardımcılar ---------- */
 
@@ -216,11 +262,14 @@
 		if (registerSubmit?.disabled) return
 		setBusy(registerSubmit, true, 'Hesap oluşturuluyor…')
 		try {
+			const ref = readStoredRef()
 			await postJson('/api/auth/register', {
 				username,
 				password,
 				displayName: displayName || undefined,
+				ref: ref || undefined,
 			})
+			storeRef('')
 			registerForm.reset()
 			await boot({ silent: true })
 			if (user) B.showNotice('Hesabın oluşturuldu, giriş yapıldı.')
@@ -311,6 +360,8 @@
 			const label = link.querySelector('[data-account-label]') || link
 			label.textContent = user.globalName || user.username || 'Hesap'
 		})
+
+		document.dispatchEvent(new CustomEvent('blockium:user', { detail: user }))
 	}
 
 	/* ---------- hesap bilgisi ve oturumlar ---------- */
@@ -765,6 +816,7 @@
 			clearMsg(avatarOk)
 			clearMsg(avatarError)
 			applyTabFromUrl()
+			document.dispatchEvent(new CustomEvent('blockium:user', { detail: null }))
 			return
 		}
 
@@ -789,6 +841,8 @@
 			setCapeStatus('Pelerinler yüklenemedi.', 'error')
 		}
 	}
+
+	window.BlockiumAccount = { getUser: () => user }
 
 	$('accountRetry')?.addEventListener('click', () => void boot())
 	window.addEventListener('hashchange', focusHashSection)

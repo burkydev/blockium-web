@@ -6,7 +6,7 @@ import {
 	loadVipMembership,
 	publicUser,
 } from '../_lib/index.js';
-import { loadRoles, sameOrigin } from '../_lib/auth.js';
+import { isStaff, loadRoles, permissionsForRoles, roleLabels, sameOrigin } from '../_lib/auth.js';
 
 /**
  * Returns the signed-in member (with role tags and VIP membership), or null
@@ -24,10 +24,18 @@ export async function onRequestGet({ request, env }) {
 	]);
 	user.tags = tags;
 	const roleList = [...roles];
-	// panel yetkisi: yerleşik yönetici (ADMIN_IDS) ya da owner/admin rolü
-	const panelAdmin = roles.has('owner') || roles.has('admin');
+	// Panel yetkisi: ADMIN_IDS (owner) veya tanımlı dört personel rolünden biri.
+	const panelAdmin = isStaff(roles);
+	const permissions = panelAdmin ? [...permissionsForRoles(roles)] : [];
 	return json({
-		user: { ...publicUser(user), admin: panelAdmin, roles: roleList, ...vip },
+		user: {
+			...publicUser(user),
+			admin: panelAdmin,
+			roles: roleList,
+			roleLabels: roleLabels(roles),
+			permissions,
+			...vip,
+		},
 	});
 }
 

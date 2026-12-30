@@ -7,12 +7,15 @@
 :root {
 	/* Renk */
 	--cream: #f5efe3;
+	--bg: var(--cream);
 	--cream-2: #efe7d8;
 	--paper: #fbf8f2;
 	--white: #fffdf9;
+	--head-bg: rgba(245, 239, 227, 0.9);
 	--navy: #1e293b;
 	--navy-2: #0f172a;
 	--navy-3: #334155;
+	--ink: var(--navy);
 	--navy-soft: rgba(30, 41, 59, 0.06);
 	--gold: #c5a46d;
 	--gold-ink: #8a6a3a;
@@ -83,7 +86,7 @@ html {
 body {
 	margin: 0;
 	min-height: 100vh;
-	background: var(--cream);
+	background: var(--bg);
 	color: var(--text);
 	font-family: var(--font);
 	font-size: 16px;
@@ -130,7 +133,7 @@ h4 {
 	font-weight: 700;
 	line-height: 1.12;
 	letter-spacing: -0.025em;
-	color: var(--navy);
+	color: var(--ink);
 }
 
 p {
@@ -262,7 +265,7 @@ ol {
 	position: sticky;
 	top: 0;
 	z-index: 70;
-	background: rgba(245, 239, 227, 0.9);
+	background: var(--head-bg);
 	border-bottom: 1px solid var(--line);
 	-webkit-backdrop-filter: blur(16px) saturate(1.2);
 	backdrop-filter: blur(16px) saturate(1.2);
@@ -281,7 +284,7 @@ ol {
 	align-items: center;
 	gap: var(--s3);
 	flex: 0 0 auto;
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 1.22rem;
 	font-weight: 800;
 	letter-spacing: -0.03em;
@@ -321,7 +324,7 @@ ol {
 
 .nav a:hover {
 	background: var(--navy-soft);
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .nav a.is-active {
@@ -351,7 +354,7 @@ ol {
 	border-radius: var(--r-sm);
 	border: 1px solid var(--line);
 	background: var(--paper);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.78rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
@@ -366,7 +369,7 @@ ol {
 	border: 1px solid var(--line-2);
 	border-radius: var(--r-sm);
 	background: var(--paper);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.86rem;
 	font-weight: 600;
 	cursor: pointer;
@@ -446,17 +449,17 @@ ol {
 .btn--ghost {
 	background: transparent;
 	border-color: var(--line-2);
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .btn--ghost:hover {
 	background: var(--paper);
-	border-color: var(--navy);
+	border-color: var(--ink);
 }
 
 .btn--light {
 	background: var(--paper);
-	color: var(--navy);
+	color: var(--ink);
 	border-color: var(--line);
 }
 
@@ -503,7 +506,7 @@ ol {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 	font-size: 0.9rem;
 	border-bottom: 1px solid var(--gold-line);
@@ -642,7 +645,7 @@ ol {
 }
 
 .chip strong {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 700;
 }
 
@@ -706,7 +709,7 @@ ol {
 	position: relative;
 	z-index: 0;
 	height: calc(var(--s8) * 0.5);
-	background: var(--cream);
+	background: var(--bg);
 }
 
 /* ---------- Bölümler ---------- */
@@ -988,7 +991,7 @@ ol {
 	display: flex;
 	align-items: center;
 	gap: var(--s2);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.96rem;
 	font-weight: 700;
 }
@@ -1179,7 +1182,7 @@ ol {
 	border-radius: var(--r-pill);
 	border: 1px solid var(--line-2);
 	background: var(--paper);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.76rem;
 	font-weight: 600;
 	cursor: pointer;
@@ -1193,7 +1196,7 @@ ol {
 
 .copy-btn.is-done {
 	background: var(--navy);
-	border-color: var(--navy);
+	border-color: var(--ink);
 	color: var(--cream);
 }
 
@@ -1264,7 +1267,7 @@ ol {
 
 .split-list li strong {
 	display: block;
-	color: var(--navy);
+	color: var(--ink);
 }
 
 /* ---------- Duyurular, haberler, sunucular ---------- */
@@ -1378,7 +1381,7 @@ ol {
 	padding: 3px 10px;
 	border-radius: var(--r-xs);
 	background: var(--navy-soft);
-	color: var(--navy);
+	color: var(--ink);
 	font-family: var(--font-code);
 	font-size: 0.8rem;
 }
@@ -1407,7 +1410,7 @@ ol {
 	border: 1px solid var(--line-2);
 	border-radius: var(--r-pill);
 	background: var(--paper);
-	color: var(--navy);
+	color: var(--ink);
 	font: inherit;
 	font-size: 0.76rem;
 	font-weight: 600;
@@ -1494,7 +1497,7 @@ ol {
 	display: block;
 	font-size: 1.15rem;
 	font-weight: 800;
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .invite-stats span {
@@ -1559,7 +1562,7 @@ ol {
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--s2);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.86rem;
 	font-weight: 600;
 }
@@ -1601,7 +1604,7 @@ ol {
 	justify-content: space-between;
 	gap: var(--s4);
 	padding: var(--s4) var(--s5);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 1rem;
 	font-weight: 600;
 	list-style: none;
@@ -1630,7 +1633,7 @@ ol {
 .faq details[open] summary::after {
 	content: '–';
 	background: var(--navy);
-	border-color: var(--navy);
+	border-color: var(--ink);
 	color: var(--gold);
 }
 
@@ -1646,7 +1649,7 @@ ol {
 }
 
 .faq-body a {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 	border-bottom: 1px solid var(--gold-line);
 }
@@ -1862,7 +1865,7 @@ ol {
 }
 
 .breadcrumb a:hover {
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .breadcrumb span[aria-hidden] {
@@ -1941,13 +1944,13 @@ ol {
 }
 
 .prose a {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 	border-bottom: 1px solid var(--gold-line);
 }
 
 .prose strong {
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .prose .note-box {
@@ -1956,7 +1959,7 @@ ol {
 	border-radius: var(--r-md);
 	border: 1px solid var(--gold-line);
 	background: var(--gold-soft);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.92rem;
 }
 
@@ -1975,7 +1978,7 @@ ol {
 	padding: 4px 12px;
 	border-radius: var(--r-pill);
 	background: var(--navy-soft);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.82rem;
 	font-weight: 600;
 }
@@ -2064,7 +2067,7 @@ ol {
 	padding: var(--s1);
 	border-radius: var(--r-sm);
 	border: 1px solid var(--line);
-	background: var(--cream);
+	background: var(--bg);
 }
 
 .auth-tab {
@@ -2080,7 +2083,7 @@ ol {
 }
 
 .auth-tab:hover {
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .auth-tab.is-active {
@@ -2105,7 +2108,7 @@ ol {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.84rem;
 	font-weight: 600;
 }
@@ -2129,7 +2132,7 @@ ol {
 	border-radius: var(--r-sm);
 	border: 1px solid var(--line-2);
 	background: var(--white);
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 0.94rem;
 	outline: none;
 	transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease), background 0.16s var(--ease);
@@ -2144,7 +2147,7 @@ ol {
 }
 
 .input:focus {
-	border-color: var(--navy);
+	border-color: var(--ink);
 	box-shadow: 0 0 0 3px rgba(197, 164, 109, 0.3);
 	background: var(--white);
 }
@@ -2187,7 +2190,7 @@ select.input {
 
 .eye:hover {
 	background: var(--navy-soft);
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .eye .icon {
@@ -2251,7 +2254,7 @@ select.input {
 }
 
 .auth-note a {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 	border-bottom: 1px solid var(--gold-line);
 }
@@ -2264,7 +2267,7 @@ select.input {
 }
 
 .auth-foot a {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 }
 
@@ -2424,7 +2427,7 @@ select.input {
 .dash-nav a:hover,
 .dash-nav button:hover {
 	background: var(--navy-soft);
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .dash-nav a.is-active {
@@ -2578,7 +2581,7 @@ select.input {
 	margin-top: var(--s1);
 	font-size: 1.35rem;
 	font-weight: 800;
-	color: var(--navy);
+	color: var(--ink);
 	letter-spacing: -0.02em;
 }
 
@@ -2594,7 +2597,7 @@ select.input {
 	padding: var(--s3) var(--s4);
 	border-radius: var(--r-sm);
 	border: 1px solid var(--line);
-	background: var(--cream);
+	background: var(--bg);
 	font-size: 0.88rem;
 }
 
@@ -2687,7 +2690,7 @@ select.input {
 .release-version {
 	font-size: 1.15rem;
 	font-weight: 800;
-	color: var(--navy);
+	color: var(--ink);
 	letter-spacing: -0.02em;
 }
 
@@ -2769,7 +2772,7 @@ select.input {
 
 .release-side dd {
 	margin: 0;
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 600;
 	text-align: right;
 }
@@ -2840,7 +2843,7 @@ select.input {
 	place-items: center;
 	width: 100%;
 	height: 100%;
-	color: var(--navy);
+	color: var(--ink);
 	font-size: 1.9rem;
 	font-weight: 800;
 }
@@ -2895,7 +2898,7 @@ select.input {
 }
 
 .check-list li strong {
-	color: var(--navy);
+	color: var(--ink);
 }
 
 .req-table {
@@ -2919,7 +2922,7 @@ select.input {
 }
 
 .req-table td {
-	color: var(--navy);
+	color: var(--ink);
 	font-weight: 500;
 }
 

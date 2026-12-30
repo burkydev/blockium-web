@@ -15,8 +15,10 @@ import {
 	publicUser,
 } from '../../_lib/index.js';
 import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
+import { normalizeReferralCode } from '../../_lib/community.js';
 
 export const LAUNCHER_PORT_COOKIE = 'blockium_launcher_port';
+export const REFERRAL_COOKIE = 'blockium_ref';
 
 /** Loopback port the launcher is listening on, or null when it is not a launcher sign-in. */
 export function launcherPort(value) {
@@ -74,6 +76,15 @@ export async function onRequestGet({ request, env }) {
 		);
 	} else {
 		headers.append('Set-Cookie', cookie(LAUNCHER_PORT_COOKIE, '', { maxAge: 0, secure }));
+	}
+	// Davet bağlantısıyla başlayan Discord girişi: kod OAuth dönüşüne kadar
+	// kısa ömürlü çerezde taşınır, callback yeni hesapta işleyip temizler.
+	const referralCode = normalizeReferralCode(url.searchParams.get('ref'));
+	if (referralCode) {
+		headers.append(
+			'Set-Cookie',
+			cookie(REFERRAL_COOKIE, referralCode, { maxAge: 1800, secure }),
+		);
 	}
 
 	return new Response(null, { status: 302, headers });

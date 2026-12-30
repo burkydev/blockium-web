@@ -14,8 +14,10 @@ import {
 	loadUserTags,
 	loadVipMembership,
 	publicUser,
+	readCookie,
 } from '../../_lib/index.js';
 import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
+import { applyReferral, evaluateBadges } from '../../_lib/community.js';
 
 function randomId(bytes = 12) {
 	const values = crypto.getRandomValues(new Uint8Array(bytes));
@@ -85,6 +87,14 @@ export async function onRequestPost(context) {
 		}
 		return json({ error: 'Hesap oluşturulamadı. Lütfen tekrar dene.' }, 500);
 	}
+
+	// Davet kodu (gövdedeki ref veya Discord akışından kalan çerez) yeni hesap
+	// oluşturulduktan sonra işlenir; ödüller yalnızca bir kez yazılır.
+	const referralCode = body.ref || readCookie(request, 'blockium_ref');
+	if (referralCode) {
+		await applyReferral(env, { code: referralCode, newUserId: userId, now }).catch(() => null);
+	}
+	await evaluateBadges(env, userId, now).catch(() => null);
 
 	const session = await createSession(request, env, userId);
 	runInBackground(context, () =>

@@ -30,6 +30,70 @@ const titles = {
 	capes: ['Skin & Pelerin', 'Kullanıcılara özel skin ve pelerinler ekle.'],
 	audit: ['İşlem Geçmişi', 'Kim, hangi eylemi, ne zaman yaptı.'],
 	health: ['Sağlık', 'Bot, sunucu, rol, kanal ve veritabanı durumu.'],
+	notifications: ['Bildirimler', 'Hesap paneli bildirim merkezine duyuru veya hedefli mesaj gönder.'],
+	badges: ['Rozetler', 'Rozet kataloğu, elle rozet verme ve verilen rozetler.'],
+	maintenance: ['Bakım Modu', 'Siteyi geçici olarak bakım altına al ve mesajı yönet.'],
+	roles: ['Roller & Yetkiler', 'v3 rol tanımları, izin matrisi, kurucu hesaplar ve rol atamaları.'],
+}
+
+/**
+ * Görünüm → gerekli izin haritası. Sunucu tarafındaki VIEW_PERMISSIONS ile
+ * aynıdır; burada yalnızca menü gizleme ve istenmeyen istekleri önlemek için
+ * kullanılır. Asıl yetki kontrolü her zaman API'de yapılır.
+ */
+const VIEW_PERMISSIONS = Object.freeze({
+	overview: 'dashboard',
+	analytics: 'analytics',
+	users: 'users',
+	user: 'users',
+	vip: 'vip',
+	shop: 'shop',
+	membership: 'membership',
+	releases: 'releases',
+	queue: 'content',
+	announcements: 'content',
+	news: 'content',
+	servers: 'content',
+	ingame: 'content',
+	discord: 'content',
+	capes: 'cosmetics',
+	audit: 'audit',
+	'site-updates': 'updates',
+	'launcher-updates': 'updates',
+	security: 'security',
+	health: 'health',
+	notifications: 'notifications',
+	badges: 'badges',
+	maintenance: 'maintenance',
+	roles: 'roles',
+})
+
+function adminCanView(view) {
+	const needed = VIEW_PERMISSIONS[view]
+	if (!needed) return true
+	const permissions = Array.isArray(window.AdminSession?.permissions) ? window.AdminSession.permissions : []
+	return permissions.includes('*') || permissions.includes(needed)
+}
+
+function adminApplyNavPermissions() {
+	for (const tab of document.querySelectorAll('.admin-nav-item[data-view]')) {
+		const allowed = adminCanView(tab.dataset.view)
+		tab.hidden = !allowed
+		tab.disabled = !allowed
+	}
+	for (const section of document.querySelectorAll('.admin-view[data-view]')) {
+		if (!adminCanView(section.dataset.view)) section.hidden = true
+	}
+}
+
+function adminFirstAllowedView() {
+	for (const view of Object.keys(titles)) {
+		if (view === 'user') continue
+		if (!adminCanView(view)) continue
+		const tab = document.querySelector(`.admin-nav-item[data-view="${view}"]`)
+		if (tab && !tab.hidden) return view
+	}
+	return 'overview'
 }
 
 const ICONS = {
@@ -59,6 +123,7 @@ const ACTION_LABELS = {
 	'server-create': ['Sunucu ekle', 'launcher sunucusu eklendi'],
 	'server-update': ['Sunucu düzenle', 'launcher sunucusu güncellendi'],
 	'server-delete': ['Sunucu sil', 'launcher sunucusu silindi'],
+	'server-sponsor': ['Sponsor sunucu', 'sponsor sunucu kaydedildi'],
 	'add-cape': ['Pelerin ekle', 'pelerin eklendi'],
 	'delete-cape': ['Pelerin sil', 'pelerin silindi'],
 	'release-create': ['Sürüm ekle', 'yeni sürüm eklendi'],
@@ -373,12 +438,27 @@ async function boot() {
 	if (panel) panel.hidden = false
 	if (adminStatus) adminStatus.hidden = false
 
+	window.AdminSession = {
+		viewer,
+		permissions: Array.isArray(viewer.permissions) ? viewer.permissions : [],
+	}
+	adminApplyNavPermissions()
 	renderSideUser(viewer)
 	const initial = parseHash()
-	await switchView(titles[initial.view] ? initial.view : 'overview', initial.id)
+	const requested = titles[initial.view] ? initial.view : 'overview'
+	const initialView = adminCanView(requested) ? requested : adminFirstAllowedView()
+	await switchView(initialView, initial.id)
 }
 
 async function switchView(view, param = null) {
+	if (!adminCanView(view)) {
+		const fallback = adminFirstAllowedView()
+		if (view !== fallback) {
+			toast('Bu bölüm için yetkiniz yok.', true)
+			if (fallback !== view) return switchView(fallback, null)
+		}
+		return false
+	}
 	currentView = view
 	if (view === 'user') currentUserId = param || currentUserId
 
@@ -417,7 +497,8 @@ async function switchView(view, param = null) {
 		if (view === 'audit') await loadAudit()
 		if (view === 'health') await loadHealth()
 	} catch (error) {
-		if (error.status === 401 || error.status === 403) showGate()
+		if (error.status === 401) showGate()
+		else if (error.status === 403) toast('Bu bölüm için yetkiniz yok.', true)
 		else toast(error.message, true)
 	}
 }
@@ -802,8 +883,15 @@ async function loadUserDetail(id) {
 			]),
 		)
 	} else {
-		vipCard.appendChild(el('p', 'admin-empty', 'VIP vermek için VIP sekmesini kullan.'))
+		vipCard.appendChild(el('p', 'admin-empty', 'Bu hesapta aktif VIP yok.'))
 	}
+	vipCard.appendChild(
+		button(data.vip?.active ? 'VIP’yi güncelle' : 'VIP ver', 'admin-btn admin-btn--tiny', () => {
+			const input = $('vipUser')
+			if (input) input.value = user.id
+			switchView('vip')
+		}),
+	)
 
 	const membershipCard = detailCard(
 		'Discord üyeliği',
@@ -897,9 +985,15 @@ async function loadVip() {
 				memberCell({ globalName: entry.globalName, username: entry.username, avatarUrl: entry.avatarUrl }),
 			)
 			userCell.appendChild(el('small', 'cell-sub', entry.userId))
+			if (entry.accountMissing) {
+				userCell.appendChild(
+					el('small', 'cell-sub', 'Bu ID bir site hesabına bağlı değil; VIP oyuna yansımaz. Kullanıcı adıyla yeniden ver.'),
+				)
+			}
 			row.appendChild(userCell)
 
 			const state = el('td')
+			if (entry.accountMissing) state.appendChild(badge('Hesap yok', 'muted'))
 			if (entry.expired) state.appendChild(badge('Süresi doldu', 'muted'))
 			else if (!entry.active) state.appendChild(badge('Pasif', 'muted'))
 			else state.appendChild(badge(entry.lifetime ? 'Ömür boyu' : 'Aktif', 'vip'))
@@ -965,11 +1059,12 @@ async function grantVip(event) {
 	await busy(btn, async () => {
 		try {
 			const result = await post(body)
-			if (result.discord === 'ok') toast('VIP verildi, Discord rolü eklendi.')
-			else if (result.discord === 'site_account') toast('VIP verildi. Site hesabı olduğu için Discord rolü atlandı.')
-			else if (result.discord === 'not_configured') toast('VIP verildi. Bot tokeni tanımlı olmadığı için rol eklenmedi.', true)
-			else if (result.discord === 'role_missing') toast('VIP verildi. VIP rolü ayarlanmadığı için Discord atlandı.')
-			else toast(`VIP verildi ama rol eklenemedi: ${result.discord}`, true)
+			const who = result.username ? `@${result.username}` : 'hesaba'
+			if (result.discord === 'ok') toast(`${who} hesabına VIP verildi, Discord rolü eklendi.`)
+			else if (result.discord === 'site_account') toast(`${who} hesabına VIP verildi. Site hesabı olduğu için Discord rolü atlandı.`)
+			else if (result.discord === 'not_configured') toast(`${who} hesabına VIP verildi. Bot tokeni tanımlı olmadığı için rol eklenmedi.`, true)
+			else if (result.discord === 'role_missing') toast(`${who} hesabına VIP verildi. VIP rolü ayarlanmadığı için Discord atlandı.`)
+			else toast(`${who} hesabına VIP verildi ama rol eklenemedi: ${result.discord}`, true)
 			$('vipUser').value = ''
 			$('vipReason').value = ''
 			await loadVip()
@@ -1574,6 +1669,8 @@ function resetServerForm() {
 	$('serverDescription').value = ''
 	$('serverPublished').checked = true
 	$('serverIngame').checked = false
+	delete $('serverIngame').dataset.confirmed
+	$('serverPublished').disabled = false
 	$('serverDuration').value = 'permanent'
 	$('serverCustomDays').value = '10'
 	$('serverCustomDaysField').hidden = true
@@ -1598,6 +1695,9 @@ function editServer(item) {
 	$('serverDescription').value = item.description || ''
 	$('serverPublished').checked = item.published
 	$('serverIngame').checked = Boolean(item.ingame)
+	if (item.ingame) $('serverIngame').dataset.confirmed = '1'
+	else delete $('serverIngame').dataset.confirmed
+	$('serverPublished').disabled = Boolean(item.ingame)
 
 	const keep = $('serverDuration').querySelector('option[value="keep"]')
 	const hint = $('serverDurationHint')
@@ -1697,15 +1797,24 @@ async function loadIngameServers() {
 		...data.servers.map((item) => {
 			const row = el('tr')
 
+			const stats = item.stats || {}
 			const nameCell = el('td')
 			nameCell.appendChild(el('strong', null, `★ ${item.name}`))
+			const statMeta = el('small', null, `Sıra ${item.sortOrder ?? 0}`)
+			nameCell.appendChild(statMeta)
 			row.appendChild(nameCell)
 
 			row.appendChild(el('td', null, item.address))
-			row.appendChild(el('td', null, String(item.sortOrder ?? 0)))
+			const num = (value) => Number(value || 0).toLocaleString('tr-TR')
+			row.appendChild(el('td', null, num(stats.copiesSite)))
+			row.appendChild(el('td', null, num(stats.copiesLauncher)))
+			row.appendChild(el('td', null, num(stats.joinLauncher ?? stats.joinClicks)))
+			row.appendChild(el('td', null, num(stats.uniqueCopiers)))
+			row.appendChild(el('td', null, num(stats.uniqueJoiners)))
 
 			const status = el('td')
 			status.appendChild(item.published ? badge('Yayında', 'ok') : badge('Taslak', 'muted'))
+			status.appendChild(el('small', null, ' Kalıcı'))
 			row.appendChild(status)
 
 			const actions = el('td', 'col-actions')
@@ -1722,7 +1831,7 @@ async function loadIngameServers() {
 
 	if (!data.servers.length) {
 		rows.appendChild(
-			emptyRow(5, 'Sponsor sunucu yok. "Yeni sponsor sunucu" ile ekleyebilirsin.'),
+			emptyRow(9, 'Sponsor sunucu yok. "Yeni sponsor sunucu" ile ekleyebilirsin.'),
 		)
 	}
 }
@@ -1731,6 +1840,16 @@ async function saveServer(event) {
 	event.preventDefault()
 	const id = $('serverId').value
 	const mode = $('serverDuration').value
+	const sponsorBox = $('serverIngame')
+	const sponsor = Boolean(sponsorBox?.checked)
+	const serverName = $('serverName').value.trim()
+	if (sponsor && sponsorBox.dataset.confirmed !== '1') {
+		const ok = window.confirm(
+			`"${serverName || 'Bu sunucu'}" sponsor sunucu olarak kaydedilsin mi?\n\nSponsor sunucular launcher'da öne çıkar ve oyun içi multiplayer listesine kalıcı (silinemez) eklenir.`,
+		)
+		if (!ok) return
+		sponsorBox.dataset.confirmed = '1'
+	}
 	const payload = {
 		action: 'save-server',
 		id: id || undefined,
@@ -1740,8 +1859,8 @@ async function saveServer(event) {
 		sortOrder: Number($('serverSort').value) || 0,
 		iconUrl: $('serverIcon').value,
 		description: $('serverDescription').value,
-		published: $('serverPublished').checked,
-		ingame: $('serverIngame').checked,
+		published: sponsor ? true : $('serverPublished').checked,
+		ingame: sponsor,
 	}
 
 	// "keep" seçiliyse süre alanı hiç gönderilmez; API mevcut bitişi korur.
@@ -1763,9 +1882,17 @@ async function saveServer(event) {
 	await busy(btn, async () => {
 		try {
 			await post(payload)
-			toast(id ? 'Sunucu güncellendi.' : 'Sunucu eklendi.')
+			toast(
+				sponsor
+					? id
+						? 'Sponsor sunucu güncellendi ve yayına alındı.'
+						: 'Sponsor sunucu eklendi ve yayına alındı.'
+					: id
+						? 'Sunucu güncellendi.'
+						: 'Sunucu eklendi.',
+			)
 			resetServerForm()
-			await loadServers()
+			await Promise.all([loadServers(), loadIngameServers().catch(() => {})])
 		} catch (error) {
 			toast(error.message, true)
 		}
@@ -2871,6 +2998,11 @@ $('ingameNew')?.addEventListener('click', () => {
 	switchView('servers')
 	resetServerForm()
 	$('serverIngame').checked = true
+	$('serverIngame').dataset.confirmed = '1'
+	if ($('serverPublished')) {
+		$('serverPublished').checked = true
+		$('serverPublished').disabled = true
+	}
 	$('serverFormTitle').textContent = 'Yeni sponsor sunucu'
 	$('serverName')?.focus()
 })
@@ -2949,6 +3081,28 @@ $('newsCancel')?.addEventListener('click', resetNewsForm)
 $('serverForm')?.addEventListener('submit', saveServer)
 $('serverCancel')?.addEventListener('click', resetServerForm)
 $('serverDuration')?.addEventListener('change', updateServerDurationFields)
+$('serverIngame')?.addEventListener('change', (event) => {
+	const box = event.currentTarget
+	const name = ($('serverName')?.value || '').trim() || 'Bu sunucu'
+	if (box.checked) {
+		const ok = window.confirm(
+			`"${name}" sponsor sunucu olarak işaretlensin mi?\n\nSponsor sunucular launcher'ın Sunucular sekmesinde öne çıkar ve her kurulumun oyun içi multiplayer listesine kalıcı (silinemez) eklenir.`,
+		)
+		if (!ok) {
+			box.checked = false
+			delete box.dataset.confirmed
+			return
+		}
+		box.dataset.confirmed = '1'
+		if ($('serverPublished')) $('serverPublished').checked = true
+	} else {
+		delete box.dataset.confirmed
+	}
+	if ($('serverPublished')) $('serverPublished').disabled = box.checked
+})
+$('serverName')?.addEventListener('input', () => {
+	if ($('serverIngame')?.checked) delete $('serverIngame').dataset.confirmed
+})
 $('auditFilters')?.addEventListener('submit', async (event) => {
 	event.preventDefault()
 	try {

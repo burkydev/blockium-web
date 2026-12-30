@@ -1,0 +1,197 @@
+/* ==========================================================================
+   Blockium Admin — v3 topluluk bölümleri (bildirim, rozet, bakım, roller)
+   ve genel bakış trend grafiği. admin-theme.css token'larını kullanır.
+   ========================================================================== */
+
+.admin-cell-sub {
+	display: block;
+	margin-top: 2px;
+	color: var(--text-3, #6b7688);
+	font-size: 0.78rem;
+	font-weight: 500;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.admin-hint.is-error {
+	color: var(--err, #b4453b);
+	font-weight: 600;
+}
+
+/* --------------------------- trend kartı --------------------------- */
+
+.trend-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.trend-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-2, #465368);
+	font-size: 0.78rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.trend-legend-item i {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+}
+
+.trend-totals {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	gap: 10px;
+	margin-bottom: 14px;
+}
+
+.trend-total {
+	padding: 10px 12px;
+	border: 1px solid var(--line, rgba(30, 41, 59, 0.12));
+	border-radius: var(--r-md, 12px);
+	background: var(--paper, #fbf8f2);
+}
+
+.trend-total span {
+	display: block;
+	color: var(--text-3, #6b7688);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.trend-total strong {
+	display: block;
+	margin-top: 3px;
+	color: var(--text, #1e293b);
+	font-size: 1.25rem;
+	line-height: 1.1;
+}
+
+.trend-chart-wrap {
+	position: relative;
+	min-height: 160px;
+}
+
+.trend-chart svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 280px;
+}
+
+/* --------------------------- rozet kataloğu --------------------------- */
+
+.badge-catalog {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+.badge-lib-card {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 14px;
+	border: 1px solid var(--line, rgba(30, 41, 59, 0.12));
+	border-radius: var(--r-md, 12px);
+	background: var(--paper, #fbf8f2);
+}
+
+.badge-lib-icon {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: var(--gold-soft, rgba(197, 164, 109, 0.16));
+	font-size: 1.2rem;
+	line-height: 1;
+}
+
+.badge-lib-body {
+	min-width: 0;
+	flex: 1 1 auto;
+}
+
+.badge-lib-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.badge-lib-head strong {
+	color: var(--text, #1e293b);
+	font-size: 0.92rem;
+}
+
+.badge-lib-body p {
+	margin: 4px 0 6px;
+	color: var(--text-2, #465368);
+	font-size: 0.82rem;
+	line-height: 1.5;
+}
+
+.badge-lib-meta {
+	color: var(--text-3, #6b7688);
+	font-size: 0.74rem;
+	font-weight: 600;
+}
+
+/* --------------------------- roller --------------------------- */
+
+.roles-owners {
+	display: grid;
+	gap: 10px;
+}
+
+.roles-owner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--line, rgba(30, 41, 59, 0.12));
+	border-radius: var(--r-md, 12px);
+	background: var(--paper, #fbf8f2);
+}
+
+.roles-owner strong {
+	color: var(--text, #1e293b);
+	font-size: 0.95rem;
+}
+
+.roles-owner small {
+	flex: 1 1 auto;
+	min-width: 0;
+	color: var(--text-3, #6b7688);
+	font-size: 0.8rem;
+	overflow-wrap: anywhere;
+}
+
+/* --------------------------- bakım --------------------------- */
+
+#maintenanceMessage {
+	min-height: 92px;
+	resize: vertical;
+	line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+	.trend-chart svg {
+		min-width: 520px;
+	}
+	.trend-chart-wrap {
+		overflow-x: auto;
+	}
+}
