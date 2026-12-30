@@ -28,6 +28,7 @@ export async function onRequestGet({ request, env }) {
 			id: row.id,
 			name: row.name,
 			url: `${url.origin}/api/capes/${row.id}.png`,
+			vipOnly: false,
 			equipped: row.id === equippedId,
 			width: row.tex_width,
 			height: row.tex_height,

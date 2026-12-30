@@ -1,61 +1,94 @@
-# Blockium — site ve API
+# Blockium — site, hesap paneli ve yönetim paneli
 
-`https://blockium.com.tr` adresinde yayınlanan Blockium Launcher sitesi. Cloudflare
-Pages üzerinde çalışır, build adımı yoktur:
+Blockium Launcher'ın tanıtım sitesi, kullanıcı hesap paneli, yönetim paneli ve
+API'si. Cloudflare Pages üzerinde çalışır; build adımı yoktur:
 
-- **Statik site** (`public/`): tanıtım sayfası, sürüm arşivi, hesap sayfası ve 404.
-  CDN'den servis edilir; harici CDN, font servisi veya izleme betiği yoktur.
-- **API** (`functions/`): Discord OAuth girişi, launcher girişi, sürüm/haber/sunucu
-  uçları, pelerin galerisi ve Discord botu uçları. Veri deposu **Cloudflare D1**
-  (`blockium-db`).
+- **Statik site** (`public/`): ana sayfa, indirme, mağaza, sürüm arşivi, SSS,
+  ekip, destek, gizlilik, şartlar, hesap paneli, yönetim paneli ve 404.
+- **API** (`functions/`): Discord OAuth, kullanıcı adı + şifre hesapları,
+  launcher uçları, pelerin/kozmetik, mağaza, destek, analitik ve yönetim
+  uçları. Veri deposu **Cloudflare D1** (`blockium-db`).
+- Harici CDN, font servisi, izleme betiği veya grafik kütüphanesi yoktur.
 
 ```
 Blockium-web/
-├─ public/                     statik çıktı (Pages "build output" dizini)
-│  ├─ index.html               ana sayfa (launcher, indirme, sunucular, haberler, pelerinler, SSS)
-│  ├─ surumler/index.html      sürüm arşivi ve SHA-256 doğrulama
-│  ├─ hesap/index.html         Discord oturumu, üyelik durumu, pelerin seçimi
-│  ├─ 404.html                 bulunamadı sayfası
+├─ public/                       statik çıktı (Pages "build output" dizini)
+│  ├─ index.html                 ana sayfa
+│  ├─ indir/ magaza/ surumler/   indirme, mağaza ve sürüm arşivi
+│  ├─ sss/ ekip/ destek/         bilgi ve destek sayfaları
+│  ├─ gizlilik/ sartlar/         404.html
+│  ├─ hesap/index.html           kullanıcı paneli (noindex)
+│  ├─ admin/index.html           yönetim paneli (sunucu tarafı rol korumalı)
 │  ├─ assets/
-│  │  ├─ css/site.css          tüm tasarım sistemi
-│  │  ├─ js/                   site.js (ortak), home.js, surumler.js, hesap.js
-│  │  ├─ fonts/                Archivo variable (latin + latin-ext, self-hosted)
-│  │  └─ img/                  logo.svg, og.png
-│  ├─ _headers                 güvenlik başlıkları (CSP dahil) ve önbellek kuralları
-│  ├─ _redirects               www → apex, eski /launcher → /#indir
-│  ├─ robots.txt, sitemap.xml
-├─ functions/                  Pages Functions (API)
-│  ├─ _lib/                    oturum, imza, servis anahtarı, Discord yardımcıları
-│  └─ api/
-│     ├─ auth/                 Discord OAuth2 girişi, callback, launcher loopback (join)
-│     ├─ capes/                pelerin galerisi; doku /api/capes/<id>.png
-│     ├─ me.js                 oturum bilgisi (GET) / çıkış (DELETE)
-│     ├─ launcher/             releases, news, servers, token, me, membership, update
-│     └─ discord/              bot uçları (invite, vip, profile, link-code, launcher, announcements)
-├─ migrations/                 D1 şeması (0001–0014)
-└─ wrangler.toml               D1 bağlantısı ve ortam değişkenleri
+│  │  ├─ css/                    site.css (ortak tasarım sistemi), admin-theme.css
+│  │  │                          ve sayfa CSS'leri
+│  │  ├─ js/                     site.js, sayfa betikleri; admin*.js (SPA)
+│  │  ├─ fonts/                  Outfit + Archivo (self-hosted woff2)
+│  │  └─ img/                    Blockium logosu ve görselleri
+│  ├─ _headers                   güvenlik başlıkları (CSP dahil) ve önbellek
+│  ├─ _redirects                 www → apex, eski yollar
+│  └─ robots.txt, sitemap.xml
+├─ functions/                    Pages Functions (API)
+│  ├─ _lib/                      oturum, roller, imza, analitik, güncellemeler
+│  ├─ admin/                     yönetim paneli middleware'i (owner/admin)
+│  └─ api/                       auth, account, me, capes, cosmetics, shop,
+│                                support, track, announcements, launcher/*
+├─ migrations/                   D1 şeması (0001–0016)
+└─ wrangler.toml                 D1 bağlantısı ve ortam değişkenleri
 ```
 
-## Tasarım
+## Tasarım sistemi
 
-İsviçre tipografik afiş yönü: beyaz zemin, siyah mürekkep, tek vurgu Klein mavisi
-(`#002fa7`), tek yazı ailesi Archivo variable, görünür 12 kolon hairline grid.
-Köşe yuvarlaklığı, gölge, gradient yoktur. İmza öğesi, açılışta mavi karelere
-düşerek tamamlanan piksel "B" bloğudur (`block-art`); aynı motif `logo.svg` ve
-`favicon` olarak kullanılır. `prefers-reduced-motion` desteği vardır.
+Krem (`#F5EFE3`), lacivert (`#1E293B`) ve altın (`#C5A46D`) paleti; Outfit
+yazı tipi; 4px tabanlı boşluk ölçeği (`--s1`–`--s8`); ortak buton, input, kart,
+tablo, modal, bildirim, sidebar, dropdown ve stat kartı bileşenleri. Renk ve
+gradyanlar rastgele değildir; renkli tonlar yalnızca durum anlamı taşır. Tüm
+sayfalar, hesap paneli ve yönetim paneli aynı token'ları kullanır.
+`prefers-reduced-motion` desteklenir, odak halkaları görünürdür.
 
-- Durum ve metinler yalnızca gerçek API yanıtlarından gelir. Veri yoksa veya istek
-  başarısızsa uydurma içerik gösterilmez; "—", boş durum ya da hata notu yazılır.
-- İçerik güncellemek için HTML düzenlemek gerekmez: sürümler `launcher_releases`,
-  haberler `launcher_news`, sunucular `launcher_servers`, pelerinler `capes`
-  tablolarından okunur.
-- Yeni sürüm çıkınca kurulum dosyasını GitHub Releases'e yükle ve D1'deki
-  `launcher_releases` kaydını güncelle; site ve launcher aynı kaydı kullanır.
+- Durum ve metinler yalnızca gerçek API yanıtlarından gelir. Veri yoksa veya
+  istek başarısızsa uydurma içerik gösterilmez; boş durum ya da hata notu yazılır.
+- Yönetim panelindeki analitikte ölçülemeyen metrikler (kurulum sayısı, online
+  launcher kullanıcısı, launcher içi aktivite) uydurulmaz; "Ölçülemiyor" olarak
+  raporlanır.
+
+## Hesaplar ve yönetim paneli
+
+- **Hesap paneli** (`/hesap/`): Discord veya kullanıcı adı + şifre oturumu,
+  profil bilgileri, VIP durumu, pelerin seçimi, oturum kapatma.
+- **Yönetim paneli** (`/admin/`): yalnızca `owner` veya `admin` rolündeki
+  oturumlarla açılır; oturum yoksa `/hesap/` sayfasına yönlendirilir. Görünümler:
+  Genel Bakış, Analitik, Kullanıcılar, VIP, Mağaza, Üyelik, Sürümler, Kuyruk,
+  Duyurular, Haberler, Sunucular, Oyun İçi, Discord, Pelerinler, Denetim Kaydı,
+  Launcher Site Güncellemesi, Launcher Güncelleme, Güvenlik, Sistem Sağlığı.
+- **Analitik** (`migrations/0016_analytics.sql`): sayfa görüntüleme, indirme,
+  güncelleme denetimi ve giriş/kayıt olayları günlük/haftalık/aylık/özel aralıkta
+  raporlanır. Ham IP ve user-agent saklanmaz; ziyaretçi kimliği günlük tuzlu
+  özet (hash) olarak tutulur.
+
+## Güncelleme yönetimi
+
+İki ayrı akış vardır:
+
+1. **Launcher Site Güncellemesi** (`site_releases`): siteden indirilen `.exe`
+   paketi parça parça yüklenir, SHA-256 doğrulanır, atomik olarak yayınlanır.
+   Eski sürümün parçaları yeni sürüm doğrulanana kadar silinmez. Genel indirme
+   bağlantısı her zaman güncel aktif sürümü verir.
+2. **Launcher Güncelleme** (`launcher_updates`): mevcut kurulumlar için imzalı
+   otomatik güncelleme paketi. Paket yüklenince manifest Ed25519 ile imzalanır
+   (`UPDATE_SIGNING_KEY` → yalnızca Cloudflare gizli değişkeni; `UPDATE_KEY_ID`,
+   `UPDATE_PUBLIC_KEY`). Yayın yalnızca imza ve SHA-256 doğrulandıktan sonra,
+   sürüm önceki yayından büyükse yapılır.
+
+`GET /api/launcher/update` imzalı paketi `manifest`, `signature` ve `keyId` ile
+döner. Launcher istemcisi manifest alanlarını paket bilgisiyle karşılaştırır,
+imzayı derlemeye gömülü genel anahtarla doğrular ve sürüm düşürmeyi reddeder.
+Özel anahtar repoda ve istemcide bulunmaz; yüklenen `.exe` asla çalıştırılmaz.
 
 ## Yerelde açma
 
-Build adımı yok. Basit bir statik sunucu yeterlidir; API uçları için
-`wrangler pages dev` gerekir:
+Build adımı yok. API uçları için `wrangler pages dev` gerekir; gizli değerler
+`.dev.vars` dosyasından okunur (bu dosya repoya girmez):
 
 ```powershell
 cd "$env:USERPROFILE\Desktop\Blockium-web"
@@ -86,60 +119,67 @@ dosyaların öne çıkmasını engeller.
 > getirir. Böyle bir dağıtım yapıldıysa hemen silinmeli ve
 > `DISCORD_CLIENT_SECRET` değeri Discord panelinden yenilenmelidir.
 
-Ortam değişkenleri (`DISCORD_CLIENT_SECRET`, bot için `BLOCKIUM_API_TOKEN`) Cloudflare
-panelinde tanımlıdır; `.dev.vars` yalnızca yerel geliştirme içindir ve depoya
-girmez. Şema değiştiyse:
+Ortam değişkenleri Cloudflare panelinde tanımlıdır: `DISCORD_CLIENT_SECRET`,
+bot için `BLOCKIUM_API_TOKEN`, güncelleme imzası için `UPDATE_SIGNING_KEY`,
+`UPDATE_PUBLIC_KEY` ve `UPDATE_KEY_ID`. Şema değiştiyse migration'lar uygulanır
+(eklemelidir, veri silmez):
 
 ```powershell
 npx wrangler d1 migrations apply blockium-db --remote
 ```
 
-## Bot entegrasyonu (servis anahtarı)
-
-Bot, `/api/discord/*` uçlarına `Authorization: Bearer <BLOCKIUM_API_TOKEN>`
-başlığıyla erişir. Anahtar depoya yazılmaz. Tanımlı değilse uçlar
-`503 server_misconfigured`, yanlışsa `401 unauthorized` döner.
-
-## Güvenlik
-
-- **Dış istek yok.** Fontlar self-hosted `woff2`, görseller yerel; sayfa hiçbir
-  CDN, analitik veya izleme betiği çağırmaz. Tek istisna pelerin görselleri
-  (`/api/capes/*`) ve Discord avatar/sunucu ikonudur (`cdn.discordapp.com`).
-- **CSP `_headers` içinde:** `script-src 'self'` (inline script yok), `style-src
-  'self' 'unsafe-inline'` (blok hücrelerinin animasyon gecikmesi için), `img-src
-  'self' data: https://cdn.discordapp.com`, `connect-src 'self'`,
-  `frame-ancestors 'none'`.
-- HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
-  `X-Frame-Options` ve COOP başlıkları `_headers` ile gönderilir.
-- **DOM güvenliği.** API verisi `innerHTML` ile yazılmaz; tüm düğümler DOM API'si
-  ve `textContent` ile oluşturulur. İndirme/davet bağlantıları yalnızca `https:`
-  veya aynı köken göreli adres kabul eder.
-- **Hesap sayfası** `noindex, nofollow` ve `no-store` başlıklarıyla servis edilir;
-  oturum çerezi `HttpOnly` ve `SameSite=Lax` olarak ayarlanır.
-
 ## Launcher bağlantısı
-
-Launcher'ın kullandığı sözleşmeler korunur:
 
 | Uç | Açıklama |
 | --- | --- |
 | `GET /api/launcher/releases` | Yayındaki sürümler; `latest` en güncel kayıttır |
-| `GET /api/launcher/news` | Yayındaki haberler (en fazla 6) |
+| `GET /api/launcher/news` | Yayındaki haberler |
 | `GET /api/launcher/servers` | Yayındaki sunucular |
-| `GET /api/launcher/token` | Launcher oturum belirteci |
+| `POST /api/launcher/token` | Tek kullanımlık kodu launcher belirtecine çevirir |
 | `GET /api/launcher/me` | Kullanıcı ve Discord üyelik durumu |
 | `GET /api/launcher/membership` | Sunucu/rol üyeliği denetimi |
-| `GET /api/launcher/update/<target>/<arch>/<version>` | Güncelleme yanıtı |
+| `GET /api/launcher/update` | İmzalı launcher güncellemesi (`?current=<sha256>`) |
+| `GET /api/launcher/update/file` | İmzalı güncelleme paketini indirir |
+| `GET /api/launcher/site-update` | Genel site kurulum dosyası bilgisi |
+| `GET /api/launcher/site-update/file` | Güncel kurulum dosyasını indirir |
+| `POST /api/auth/login` | Kullanıcı adı + şifre girişi (`{ username, password }`) |
+| `POST /api/auth/register` | Kullanıcı adı + şifre kaydı |
+| `POST /api/auth/logout` | Site oturumunu kapatır |
 | `GET /api/auth/login?port=<port>` | Launcher için loopback Discord girişi |
+| `GET /api/me`, `DELETE /api/me` | Oturum bilgisi / bu tarayıcıdaki oturumu kapat |
+| `GET/POST /api/capes` | Pelerin galerisi ve pelerin seçimi |
+| `GET /api/cosmetics`, `POST /api/me/cosmetics` | Oyuncu görünümleri (skin/pelerin/kanat) |
 
-Launcher kaynak kodu değiştiğinde bu sözleşmeler yeni launcher'a göre uyarlanacak;
-site tarafındaki istemci kodu (`public/assets/js/`) yalnızca yukarıdaki uçları
-kullanır.
+## Güvenlik
+
+- **Dış istek yok.** Fontlar self-hosted `woff2`, görseller yerel; sayfa hiçbir
+  CDN, analitik veya izleme betiği çağırmaz. Tek istisna Discord avatar/sunucu
+  ikonudur (`cdn.discordapp.com`).
+- **CSP `_headers` içinde:** `script-src 'self'` (inline script yok), `style-src
+  'self' 'unsafe-inline'`, `img-src 'self' data: https://cdn.discordapp.com`,
+  `connect-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`.
+- HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
+  `X-Frame-Options` ve COOP başlıkları `_headers` ile gönderilir.
+- **DOM güvenliği.** API verisi `innerHTML` ile yazılmaz; düğümler DOM API'si ve
+  `textContent` ile oluşturulur. Dış bağlantılar yalnızca `https:` veya aynı
+  köken göreli adres kabul eder.
+- **Oturumlar** `HttpOnly`, `SameSite=Lax` çerezle taşınır; token'lar D1'de
+  yalnızca SHA-256 özetiyle saklanır. Yönetim uçları oturum + rol denetimi ve
+  kritik işlemlerde yeniden kimlik doğrulama (step-up) ister.
+- `hesap/` ve `admin/` sayfaları `noindex, nofollow` ve `no-store` ile servis
+  edilir; `.dev.vars`, `.wrangler/`, `uploads/`, `node_modules/` repoya girmez.
 
 ## Bilinen sınırlar
 
-- Kurulum dosyası kod imzalama sertifikasıyla imzalı değil; Windows "bilinmeyen
-  yayıncı" uyarısı çıkabilir. Sürüm arşivindeki SHA-256 ile doğrulanabilir.
-- Tarayıcı desteği: son iki sürüm Chrome, Edge, Firefox, Safari.
-- JavaScript kapalıysa sayfa iskeleti ve sabit içerik görünür, API bölümleri boş
-  kalır.
+- Kurulum dosyası kod imzalama (Authenticode) sertifikasıyla imzalı değil;
+  Windows "bilinmeyen yayıncı" uyarısı çıkarabilir. Sürüm arşivindeki SHA-256 ile
+  doğrulanabilir.
+- Üretimde imzalı launcher güncellemesi için `UPDATE_SIGNING_KEY`,
+  `UPDATE_PUBLIC_KEY` ve `UPDATE_KEY_ID` Cloudflare ortamına tanımlanmalı ve
+  launcher bu genel anahtarla derlenmelidir.
+- Launcher telemetrisi yoktur; kurulum, online launcher kullanıcısı ve launcher
+  içi aktivite panelde "Ölçülemiyor" olarak görünür.
+- Analitik ve güncelleme yönetimi tabloları için `0015` ve `0016` migration'ları
+  D1'e uygulanmalıdır; uygulanmadan panel veri göstermez (uyarı verir).
+- Tarayıcı desteği: son iki sürüm Chrome, Edge, Firefox, Safari. JavaScript
+  kapalıysa sayfa iskeleti ve sabit içerik görünür, API bölümleri boş kalır.

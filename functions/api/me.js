@@ -6,6 +6,7 @@ import {
 	loadVipMembership,
 	publicUser,
 } from '../_lib/index.js';
+import { loadRoles } from '../_lib/auth.js';
 
 /**
  * Returns the signed-in member (with role tags and VIP membership), or null
@@ -16,12 +17,18 @@ export async function onRequestGet({ request, env }) {
 	const user = await currentUser(request, env);
 	if (!user) return json({ user: null });
 
-	const [tags, vip] = await Promise.all([
+	const [tags, vip, roles] = await Promise.all([
 		loadUserTags(env, user.discord_id),
 		loadVipMembership(env, user.discord_id),
+		loadRoles(env, user.discord_id),
 	]);
 	user.tags = tags;
-	return json({ user: { ...publicUser(user), ...vip } });
+	const roleList = [...roles];
+	// panel yetkisi: yerleşik yönetici (ADMIN_IDS) ya da owner/admin rolü
+	const panelAdmin = roles.has('owner') || roles.has('admin');
+	return json({
+		user: { ...publicUser(user), admin: panelAdmin, roles: roleList, ...vip },
+	});
 }
 
 /** Signs out by deleting the session row and clearing the cookie. */

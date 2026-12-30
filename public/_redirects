@@ -1,6 +1,6 @@
 https://www.blockium.com.tr/* https://blockium.com.tr/:splat 301
 
-# Eski indirme sayfası yeni ana sayfadaki indirme bölümüne gider.
-/launcher /#indir 301
-/launcher/ /#indir 301
-/indir /#indir 302
+# Eski indirme adresleri gerçek indirme sayfasına gider.
+/launcher /indir/ 301
+/launcher/ /indir/ 301
+/indir /indir/ 301

@@ -9,6 +9,7 @@ import {
 	sha256Hex,
 } from '../../_lib/index.js';
 import { LAUNCHER_PORT_COOKIE } from './login.js';
+import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
 
 /** Loopback port the launcher is listening on, or null. */
 function launcherPort(value) {
@@ -26,7 +27,8 @@ function launcherPort(value) {
  * single-use code over loopback; the session cookie is still set so the same
  * browser stays signed in on the site.
  */
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+	const { request, env } = context;
 	const url = new URL(request.url);
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
@@ -108,6 +110,17 @@ export async function onRequestGet({ request, env }) {
 	}
 
 	const session = await createSession(request, env, profile.id);
+
+	// Analitik: yeni hesaplar (az önce oluşturulan satır) kayıt + giriş sayılır.
+	const isNewAccount = Number(account?.created_at) >= now - 10;
+	if (isNewAccount) {
+		runInBackground(context, () =>
+			trackAuthEvent(env, { userId: profile.id, kind: 'register', provider: 'discord' }),
+		);
+	}
+	runInBackground(context, () =>
+		trackAuthEvent(env, { userId: profile.id, kind: 'login', provider: 'discord' }),
+	);
 
 	const handoffCode = port ? await createLauncherCode(env, profile.id, now) : null;
 

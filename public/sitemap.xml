@@ -1,13 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url>
-		<loc>https://blockium.com.tr/</loc>
+		<loc>https://blockium-web.pages.dev/</loc>
 		<changefreq>weekly</changefreq>
 		<priority>1.0</priority>
 	</url>
 	<url>
-		<loc>https://blockium.com.tr/surumler/</loc>
+		<loc>https://blockium-web.pages.dev/indir/</loc>
+		<changefreq>weekly</changefreq>
+		<priority>0.9</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/surumler/</loc>
 		<changefreq>weekly</changefreq>
 		<priority>0.8</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/magaza/</loc>
+		<changefreq>weekly</changefreq>
+		<priority>0.7</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/destek/</loc>
+		<changefreq>monthly</changefreq>
+		<priority>0.6</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/sss/</loc>
+		<changefreq>monthly</changefreq>
+		<priority>0.6</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/ekip/</loc>
+		<changefreq>monthly</changefreq>
+		<priority>0.4</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/gizlilik/</loc>
+		<changefreq>yearly</changefreq>
+		<priority>0.3</priority>
+	</url>
+	<url>
+		<loc>https://blockium-web.pages.dev/sartlar/</loc>
+		<changefreq>yearly</changefreq>
+		<priority>0.3</priority>
 	</url>
 </urlset>

@@ -1,8 +1,9 @@
 'use strict'
 
 /**
- * Blockium sitesi ortak katmanı: mobil menü, kopyalama, giriş bildirimi,
- * biçimlendirme yardımcıları ve pelerin dokusu hesabı.
+ * Blockium sitesi ortak katmanı: mobil menü, kopyalama, bildirim, lightbox,
+ * görünür olunca açılma animasyonu, güncel kurulum yükleyici ve yardımcılar.
+ * Tüm veriler gerçek API yanıtlarından gelir; hiçbir değer uydurulmaz.
  */
 ;(function () {
 	const head = document.querySelector('.site-head')
@@ -17,22 +18,14 @@
 	}
 
 	if (head && menuButton) {
-		menuButton.addEventListener('click', () => {
-			setMenu(!head.classList.contains('is-open'))
-		})
-
-		head.querySelectorAll('.nav a').forEach((link) => {
-			link.addEventListener('click', () => setMenu(false))
-		})
-
+		menuButton.addEventListener('click', () => setMenu(!head.classList.contains('is-open')))
+		head.querySelectorAll('.nav a').forEach((link) => link.addEventListener('click', () => setMenu(false)))
 		document.addEventListener('keydown', (event) => {
 			if (event.key === 'Escape') setMenu(false)
 		})
-
 		document.addEventListener('click', (event) => {
 			if (head.classList.contains('is-open') && !head.contains(event.target)) setMenu(false)
 		})
-
 		window.addEventListener('resize', () => {
 			if (window.innerWidth > 980) setMenu(false)
 		})
@@ -94,7 +87,7 @@
 			const source = document.querySelector(targetSelector)
 			text = source?.textContent?.trim() || ''
 		}
-		if (!text) return
+		if (!text || text === '—' || text === '…') return
 		flashCopy(button, await copyText(text))
 	})
 
@@ -102,6 +95,7 @@
 
 	function showNotice(message, isError = false) {
 		if (!message) return
+		document.querySelectorAll('.notice').forEach((node) => node.remove())
 		const notice = document.createElement('div')
 		notice.className = `notice${isError ? ' is-error' : ''}`
 		notice.setAttribute('role', 'status')
@@ -114,6 +108,7 @@
 	/* ---------- biçimlendirme ---------- */
 
 	function numberOrNull(value) {
+		if (value === null || value === undefined || value === '') return null
 		const number = Number(value)
 		return Number.isFinite(number) ? number : null
 	}
@@ -221,19 +216,24 @@
 		image.style.imageRendering = 'pixelated'
 	}
 
-	/* ---------- giriş sonucu ---------- */
+	/* ---------- giriş sonucu ve eski yönlendirme ---------- */
 
 	const loginMessages = {
-		ok: 'Discord ile giriş yapıldı.',
-		cancelled: 'Discord girişi iptal edildi.',
+		ok: 'Giriş yapıldı.',
+		cancelled: 'Giriş iptal edildi.',
 		state: 'Giriş doğrulanamadı, tekrar dene.',
-		token: 'Discord ile bağlantı kurulamadı, tekrar dene.',
-		profile: 'Discord profili alınamadı, tekrar dene.',
+		token: 'Giriş sağlayıcısına ulaşılamadı, tekrar dene.',
+		profile: 'Profil bilgisi alınamadı, tekrar dene.',
 		banned: 'Bu hesap yasaklandı.',
 		unconfigured: 'Discord girişi henüz ayarlanmadı.',
 	}
 
 	const params = new URLSearchParams(window.location.search)
+	if (params.get('giris') === '1' && window.location.pathname === '/') {
+		params.delete('giris')
+		window.location.replace(`/hesap/?${params.toString() ? `${params.toString()}&` : ''}giris=1`)
+		return
+	}
 	const loginResult = params.get('login')
 	if (loginResult) {
 		showNotice(loginMessages[loginResult] || 'Giriş tamamlanamadı.', loginResult !== 'ok')
@@ -245,6 +245,19 @@
 			`${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
 		)
 	}
+
+	/* ---------- şifre göster / gizle ---------- */
+
+	document.addEventListener('click', (event) => {
+		const button = event.target.closest('[data-eye]')
+		if (!button) return
+		const input = document.getElementById(button.getAttribute('data-eye'))
+		if (!input) return
+		const show = input.type === 'password'
+		input.type = show ? 'text' : 'password'
+		button.setAttribute('aria-pressed', String(show))
+		button.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster')
+	})
 
 	/* ---------- üst çubuktaki hesap bağlantısı ---------- */
 
@@ -265,11 +278,183 @@
 				link.classList.add('is-signed-in')
 			})
 		} catch {
-			// Oturum bilgisi alınamazsa bağlantı "Giriş" olarak kalır.
+			// Oturum bilgisi alınamazsa bağlantı "Hesap" olarak kalır.
 		}
 	}
 
 	void refreshAccountLinks()
+
+	/* ---------- duyuru şeridi ---------- */
+
+	async function loadAnnounceStrip() {
+		const strip = document.querySelector('[data-announce-strip]')
+		if (!strip) return
+		try {
+			const data = await fetchJsonRetry('/api/announcements')
+			const first = Array.isArray(data?.announcements) ? data.announcements[0] : null
+			if (!first || !first.title) return
+			const text = strip.querySelector('[data-announce-text]')
+			if (text) text.textContent = first.title
+			strip.hidden = false
+		} catch {
+			strip.hidden = true
+		}
+	}
+
+	void loadAnnounceStrip()
+
+	/* ---------- güncel kurulum (site güncellemesi) ---------- */
+
+	let installerPromise = null
+
+	function loadInstaller(force = false) {
+		if (installerPromise && !force) return installerPromise
+		installerPromise = (async () => {
+			const nodes = document.querySelectorAll('[data-installer], [data-installer-download], [data-installer-note]')
+			if (!nodes.length) return null
+			try {
+				const data = await fetchJsonRetry('/api/launcher/site-update')
+				const release = data?.available ? data.release : null
+				if (!release || !release.version) throw new Error('Yayında kurulum yok.')
+
+				const setAll = (key, value) => {
+					document.querySelectorAll(`[data-installer="${key}"]`).forEach((node) => {
+						node.textContent = value
+					})
+				}
+				setAll('version', `v${release.version}`)
+				setAll('date', formatDate(release.publishedAt || release.uploadedAt))
+				setAll('size', formatBytes(release.sizeBytes))
+				setAll('sha256', release.sha256 || 'Yayınlanmadı')
+				setAll('filename', release.filename || 'Blockium-Setup.exe')
+
+				document.querySelectorAll('[data-installer-copy]').forEach((button) => {
+					if (release.sha256) {
+						button.setAttribute('data-copy', release.sha256)
+						button.hidden = false
+					} else {
+						button.hidden = true
+					}
+				})
+
+				const fallbackUrl = `/api/launcher/site-update/file?id=${encodeURIComponent(release.id)}&sha=${encodeURIComponent(release.sha256 || '')}`
+				let downloadUrl = fallbackUrl
+				try {
+					const parsed = new URL(release.downloadUrl, window.location.origin)
+					if (parsed.origin === window.location.origin) downloadUrl = parsed.pathname + parsed.search
+				} catch {
+					downloadUrl = fallbackUrl
+				}
+				document.querySelectorAll('[data-installer-download]').forEach((link) => {
+					link.href = downloadUrl
+					link.hidden = false
+					link.removeAttribute('aria-disabled')
+				})
+
+				document.querySelectorAll('[data-installer-note]').forEach((note) => {
+					note.textContent = release.notes
+						? String(release.notes)
+						: 'Kurulum dosyası dijital sertifikayla imzalanmadıysa Windows “bilinmeyen yayıncı” uyarısı gösterebilir. İndirdiğin dosyanın SHA-256 özetini yukarıdaki değerle karşılaştırabilirsin.'
+				})
+				return release
+			} catch {
+				document.querySelectorAll('[data-installer]').forEach((node) => {
+					node.textContent = '—'
+				})
+				document.querySelectorAll('[data-installer-copy]').forEach((button) => {
+					button.hidden = true
+				})
+				document.querySelectorAll('[data-installer-download]').forEach((link) => {
+					link.href = '/indir/'
+					link.hidden = false
+				})
+				document.querySelectorAll('[data-installer-note]').forEach((note) => {
+					note.textContent = 'Güncel kurulum bilgisi şu an alınamıyor. Lütfen biraz sonra tekrar dene.'
+				})
+				return null
+			}
+		})()
+		return installerPromise
+	}
+
+	void loadInstaller()
+
+	/* ---------- lightbox (galeri) ---------- */
+
+	const lightbox = document.getElementById('lightbox')
+	if (lightbox && typeof lightbox.showModal === 'function') {
+		const lightboxImg = document.getElementById('lightboxImg')
+		const lightboxTitle = document.getElementById('lightboxTitle')
+		const lightboxDesc = document.getElementById('lightboxDesc')
+
+		document.addEventListener('click', (event) => {
+			const shot = event.target.closest('[data-shot]')
+			if (!shot) return
+			const img = shot.querySelector('img')
+			const src = shot.getAttribute('data-src') || img?.getAttribute('src')
+			if (!src) return
+			lightboxImg.src = src
+			lightboxImg.alt = shot.getAttribute('data-title') || img?.alt || ''
+			if (lightboxTitle) lightboxTitle.textContent = shot.getAttribute('data-title') || ''
+			if (lightboxDesc) lightboxDesc.textContent = shot.getAttribute('data-desc') || ''
+			lightbox.showModal()
+			document.body.classList.add('has-lock')
+		})
+
+		const closeLightbox = () => {
+			if (lightbox.open) lightbox.close()
+		}
+		lightbox.addEventListener('close', () => {
+			document.body.classList.remove('has-lock')
+			if (lightboxImg) lightboxImg.removeAttribute('src')
+		})
+		lightbox.addEventListener('click', (event) => {
+			if (event.target === lightbox) closeLightbox()
+		})
+		lightbox.querySelector('[data-lightbox-close]')?.addEventListener('click', closeLightbox)
+	}
+
+	/* ---------- görünür olunca açılma ---------- */
+
+	const revealNodes = Array.from(document.querySelectorAll('.reveal'))
+	if (revealNodes.length) {
+		if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			const observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue
+						entry.target.classList.add('is-in')
+						observer.unobserve(entry.target)
+					}
+				},
+				{ rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+			)
+			revealNodes.forEach((node) => observer.observe(node))
+			window.setTimeout(() => revealNodes.forEach((node) => node.classList.add('is-in')), 2500)
+		} else {
+			revealNodes.forEach((node) => node.classList.add('is-in'))
+		}
+	}
+
+	/* ---------- sayfa görüntüleme (analitik, best-effort) ---------- */
+
+	;(function trackPageView() {
+		try {
+			let path = window.location.pathname || '/'
+			if (path.endsWith('/index.html')) path = path.slice(0, -'index.html'.length)
+			// Panel, hesap ve API sayfaları analitikte sayılmaz.
+			if (/^\/(admin|hesap|api)(\/|$)/.test(path)) return
+			fetch('/api/track', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ path, referrer: document.referrer || null }),
+				credentials: 'same-origin',
+				keepalive: true,
+			}).catch(() => {})
+		} catch {
+			/* analitik engellenirse sayfa çalışmaya devam eder */
+		}
+	})()
 
 	window.Blockium = {
 		showNotice,
@@ -283,5 +468,6 @@
 		fetchJsonRetry,
 		applyCapeCrop,
 		clampCrop,
+		loadInstaller,
 	}
 })()

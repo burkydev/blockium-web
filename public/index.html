@@ -3,437 +3,202 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Blockium — Windows için Minecraft başlatıcısı</title>
-		<meta
-			name="description"
-			content="Blockium, Windows için ücretsiz bir Minecraft başlatıcısı. Modpack kur, Fabric, Forge, NeoForge ve Quilt profillerini aç; skin ve pelerinini hesabına bağla."
-		/>
-		<meta name="theme-color" content="#002FA7" />
+		<title>Blockium — Tek başlatıcı, tüm dünyalar</title>
+		<meta name="description" content="Blockium, Windows için ücretsiz Minecraft başlatıcısı. Modpack kur, Fabric, Forge, NeoForge ve Quilt profillerini aç; skin ve pelerinini hesabına bağla." />
+		<meta name="theme-color" content="#F5EFE3" />
 		<meta name="color-scheme" content="light" />
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="Blockium" />
 		<meta property="og:locale" content="tr_TR" />
-		<meta property="og:title" content="Blockium — Blokları diz, oyunu aç." />
-		<meta
-			property="og:description"
-			content="Windows için ücretsiz Minecraft başlatıcısı. Modpack, sürüm, skin ve pelerin tek yerde."
-		/>
-		<meta property="og:url" content="https://blockium.com.tr/" />
-		<meta property="og:image" content="https://blockium.com.tr/assets/img/og.png" />
+		<meta property="og:title" content="Blockium — Tek başlatıcı, tüm dünyalar" />
+		<meta property="og:description" content="Blockium, Windows için ücretsiz Minecraft başlatıcısı. Modpack kur, Fabric, Forge, NeoForge ve Quilt profillerini aç; skin ve pelerinini hesabına bağla." />
+		<meta property="og:url" content="https://blockium-web.pages.dev/" />
+		<meta property="og:image" content="https://blockium-web.pages.dev/assets/img/og.png" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content="Blockium — Blokları diz, oyunu aç." />
-		<meta
-			name="twitter:description"
-			content="Windows için ücretsiz Minecraft başlatıcısı. Modpack, sürüm, skin ve pelerin tek yerde."
-		/>
-		<meta name="twitter:image" content="https://blockium.com.tr/assets/img/og.png" />
-		<link rel="canonical" href="https://blockium.com.tr/" />
-		<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
-		<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
-		<link rel="stylesheet" href="/assets/fonts/fonts.css?v=1" />
-		<link rel="stylesheet" href="/assets/css/site.css?v=1" />
+		<meta name="twitter:title" content="Blockium — Tek başlatıcı, tüm dünyalar" />
+		<meta name="twitter:description" content="Blockium, Windows için ücretsiz Minecraft başlatıcısı. Modpack kur, Fabric, Forge, NeoForge ve Quilt profillerini aç; skin ve pelerinini hesabına bağla." />
+		<meta name="twitter:image" content="https://blockium-web.pages.dev/assets/img/og.png" />
+		<link rel="canonical" href="https://blockium-web.pages.dev/" />
+		<link rel="icon" href="/assets/img/logo-128.png" type="image/png" />
+		<link rel="apple-touch-icon" href="/assets/img/logo-128.png" />
+		<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css?v=2" />
+		<link rel="stylesheet" href="/assets/css/site.css?v=2" />
+
 	</head>
 	<body>
 		<a class="skip" href="#main">İçeriğe geç</a>
 
+		<div class="announce" data-announce-strip hidden>
+			<div class="wrap announce-inner">
+				<span class="announce-pill">Duyuru</span>
+				<span data-announce-text></span>
+				<a href="/#duyurular">Tümü</a>
+			</div>
+		</div>
+
 		<header class="site-head">
 			<div class="wrap head-row">
 				<a class="brand" href="/" aria-label="Blockium ana sayfa">
-					<img src="/assets/img/logo.svg" alt="" width="36" height="36" />
-					<span class="brand-text">
-						<span class="brand-name">BLOCKIUM</span>
-						<span class="brand-sub">Minecraft Launcher</span>
-					</span>
+					<img src="/assets/img/logo-128.png" alt="" width="36" height="36" />
+					<span>BLOCKIUM</span>
 				</a>
-
 				<nav class="nav" id="site-nav" aria-label="Ana menü">
-					<a href="#launcher">Launcher</a>
-					<a href="#indir">İndir</a>
-					<a href="#sunucular">Sunucular</a>
-					<a href="#pelerinler">Pelerinler</a>
+					<a href="/indir/">İndir</a>
+					<a href="/magaza/">Mağaza</a>
 					<a href="/surumler/">Sürümler</a>
-					<a href="#discord">Discord</a>
-					<a class="nav-account" href="/hesap/" data-account-link>Hesap</a>
+					<a href="/destek/">Destek</a>
+					<a href="/sss/">SSS</a>
+					<a href="/ekip/">Ekip</a>
+					<a href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" data-invite-link>Discord</a>
 				</nav>
-
 				<div class="head-actions">
-					<a class="head-account" href="/hesap/" data-account-link><span data-account-label>Giriş</span></a>
-					<a class="btn btn--blue btn--small" href="#indir">İndir</a>
+					<a class="btn btn--ghost btn--sm" href="/hesap/" data-account-link><span data-account-label>Hesap</span></a>
+					<a class="btn btn--navy btn--sm" href="/indir/">İndir</a>
 					<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-btn>
-						<span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
 						<span data-menu-label>Menü</span>
 					</button>
 				</div>
 			</div>
 		</header>
-
 		<main id="main">
 			<section class="hero" id="top">
+				<div class="wrap hero-inner">
+					<span class="eyebrow">Windows için Minecraft başlatıcısı</span>
+					<img class="hero-logo" src="/assets/img/logo-256.png" alt="Blockium logosu" width="152" height="152" />
+					<h1 class="hero-title">Tek başlatıcı,<br /><span class="accent">tüm dünyalar</span></h1>
+					<p class="hero-lead">
+						Blockium; modpack, sürüm, skin ve pelerin işlerini tek pencerede toplar. Kurulumunu seç, oyunu aç;
+						Java ve dosyalarla ayrıca uğraşma. Reklam göstermez, ücretsizdir.
+					</p>
+					<div class="hero-actions">
+						<a class="btn btn--navy btn--lg" href="/indir/">Windows için indir<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></a>
+						<a class="btn btn--ghost btn--lg" href="/surumler/">Sürüm notları<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+					</div>
+					<ul class="hero-meta" aria-label="Öne çıkanlar">
+						<li class="chip">Windows 10 / 11</li>
+						<li class="chip">64 bit</li>
+						<li class="chip">Ücretsiz</li>
+						<li class="chip">Reklamsız</li>
+						<li class="chip chip--gold">Son sürüm: <strong data-installer="version">…</strong></li>
+					</ul>
+				</div>
 				<div class="wrap">
-					<div class="hero-inner">
-						<p class="hero-meta">
-							<span>Minecraft başlatıcısı</span>
-							<span>Windows 10 / 11 · 64 bit</span>
-							<span>Ücretsiz</span>
-						</p>
+					<div class="hero-shot">
+						<div class="hero-shot-bar"><i></i><i></i><i></i><span>Blockium Launcher</span></div>
+						<img src="/assets/img/splash.png" alt="Blockium Launcher açılış ekranı" width="1228" height="610" fetchpriority="high" decoding="async" />
+					</div>
+				</div>
+				<div class="hero-edge" aria-hidden="true"></div>
+			</section>
 
-						<h1 class="masthead" aria-label="Blockium">BLOCKIUM</h1>
-
-						<div class="hero-body">
-							<div class="hero-copy">
-								<p class="hero-lead">Blokları diz,<br />oyunu aç.</p>
-								<p class="hero-copy-text">
-									Blockium, Windows için ücretsiz bir Minecraft başlatıcısı. Modpack kurar, her kurulumu ayrı
-									tutar; skin ve pelerinini Discord hesabına bağlar. Reklam göstermez.
-								</p>
-								<div class="hero-actions">
-									<a class="btn btn--blue btn--big" href="#indir">
-										Windows için indir
-										<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-											<path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14" />
-										</svg>
-									</a>
-									<a class="link-underline" href="/surumler/">
-										Sürüm notları
-										<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-											<path d="M5 12h14M13 6l6 6-6 6" />
-										</svg>
-									</a>
-								</div>
-								<ul class="hero-facts" aria-label="Öne çıkanlar">
-									<li>Windows 10 / 11</li>
-									<li>64 bit</li>
-									<li>Ücretsiz</li>
-									<li>Reklamsız</li>
-								</ul>
-							</div>
-
-							<div class="hero-art" aria-hidden="true">
-								<div class="block-art">
-									<span class="cell" style="--i: 0"></span><span class="cell" style="--i: 1"></span><span class="cell" style="--i: 2"></span><span class="cell" style="--i: 3"></span><span class="cell cell--empty"></span>
-									<span class="cell" style="--i: 4"></span><span class="cell cell--empty"></span><span class="cell cell--empty"></span><span class="cell" style="--i: 5"></span><span class="cell" style="--i: 6"></span>
-									<span class="cell" style="--i: 7"></span><span class="cell cell--empty"></span><span class="cell cell--empty"></span><span class="cell" style="--i: 8"></span><span class="cell" style="--i: 9"></span>
-									<span class="cell" style="--i: 10"></span><span class="cell" style="--i: 11"></span><span class="cell" style="--i: 12"></span><span class="cell" style="--i: 13"></span><span class="cell cell--empty"></span>
-									<span class="cell" style="--i: 14"></span><span class="cell cell--empty"></span><span class="cell cell--empty"></span><span class="cell" style="--i: 15"></span><span class="cell" style="--i: 16"></span>
-									<span class="cell" style="--i: 17"></span><span class="cell cell--empty"></span><span class="cell cell--empty"></span><span class="cell" style="--i: 18"></span><span class="cell" style="--i: 19"></span>
-									<span class="cell" style="--i: 20"></span><span class="cell" style="--i: 21"></span><span class="cell" style="--i: 22"></span><span class="cell" style="--i: 23"></span><span class="cell cell--empty"></span>
-								</div>
-							</div>
-						</div>
-
-						<dl class="ledger" aria-label="Güncel bilgiler">
-							<div class="ledger-item">
-								<dt class="ledger-label">Son sürüm</dt>
-								<dd class="ledger-value" data-release="version">…</dd>
-							</div>
-							<div class="ledger-item">
-								<dt class="ledger-label">Yayın tarihi</dt>
-								<dd class="ledger-value" data-release="date">…</dd>
-							</div>
-							<div class="ledger-item">
-								<dt class="ledger-label">Dosya</dt>
-								<dd class="ledger-value" data-release="size">…</dd>
-							</div>
-							<div class="ledger-item">
-								<dt class="ledger-label">Discord</dt>
-								<dd class="ledger-value" data-invite="members">…</dd>
-								<dd class="ledger-note" data-invite="online-note"></dd>
-							</div>
-						</dl>
+			<section class="section section--tight">
+				<div class="wrap">
+					<div class="feature-band reveal">
+						<div><strong>4</strong><span>Mod yükleyici: Fabric, Forge, NeoForge, Quilt</span></div>
+						<div><strong>Modrinth</strong><span>Modpack kataloğu ve bağımlılık çözümü</span></div>
+						<div><strong class="band-gold">Tek hesap</strong><span>Hesabın ve pelerinlerin launcher'da</span></div>
+						<div><strong>Ücretsiz</strong><span>Reklamsız, aboneliksiz başlatıcı</span></div>
 					</div>
 				</div>
 			</section>
 
 			<section class="section" id="launcher">
 				<div class="wrap">
-					<div class="section-head">
-						<p class="rail-label">Launcher</p>
-						<div class="section-title-wrap">
-							<h2 class="section-title">Kurulumdan oyuna,<br /><span class="blue">tek ekranda.</span></h2>
-							<p class="section-intro">
-								Blockium; modpack, sürüm, skin ve pelerin işlerini aynı pencerede toplar. Ayrı araçlarla uğraşmadan
-								profilini seçer, oyunu açarsın.
-							</p>
-						</div>
-					</div>
-
-					<div class="manifest">
-						<article class="manifest-row">
-							<div class="manifest-word">
-								<strong>Modpack</strong>
-								<small>Modrinth kataloğu</small>
-							</div>
-							<div class="manifest-body">
-								<h3>Paketi seç, bağımlılıkları launcher çözsün.</h3>
-								<p>
-									Modrinth kataloğundan bir paket seçtiğinde sürüm ve bağımlılıklar kurulumun kendi klasörüne
-									yazılır. Paket güncellemesi geldiğinde her şeyi baştan kurman gerekmez.
-								</p>
-							</div>
-							<div class="manifest-side">
-								<p class="side-title">Kurulum adımları</p>
-								<ol class="square-list">
-									<li>Paketi seç</li>
-									<li>Sürümü belirle</li>
-									<li>Bağımlılıkları çöz</li>
-									<li>Kendi klasörüne yaz</li>
-								</ol>
-							</div>
-						</article>
-
-						<article class="manifest-row">
-							<div class="manifest-word">
-								<strong>Dört yükleyici</strong>
-								<small>Fabric · Forge · NeoForge · Quilt</small>
-							</div>
-							<div class="manifest-body">
-								<h3>Her sürüm kendi yükleyicisiyle açılır.</h3>
-								<p>
-									Fabric, Forge, NeoForge ve Quilt profilleri aynı launcher'da durur. Her kurulumun kendi sürümü,
-									mod klasörü ve ayarları olur; birini bozarsan diğerleri etkilenmez.
-								</p>
-							</div>
-							<div class="manifest-side">
-								<p class="side-title">Kurulum başına ayrı</p>
-								<ul class="square-list">
-									<li>Sürüm</li>
-									<li>Mod klasörü</li>
-									<li>Ayarlar</li>
-								</ul>
-							</div>
-						</article>
-
-						<article class="manifest-row">
-							<div class="manifest-word">
-								<strong>Skin &amp; pelerin</strong>
-								<small>Hesaba bağlı görünüm</small>
-							</div>
-							<div class="manifest-body">
-								<h3>Oyunu açmadan görünümünü değiştir.</h3>
-								<p>
-									Hazır skinlerden birini seçebilir ya da kendi PNG dosyanı yükleyebilirsin. Ücretsiz pelerin
-									galerisinden birini kuşandığında seçim hesabına bağlanır ve launcher'a hemen geçer.
-								</p>
-							</div>
-							<div class="manifest-side">
-								<p class="side-title">Nerede durur?</p>
-								<ul class="square-list">
-									<li>Skin</li>
-									<li>Pelerin</li>
-									<li>Görünüm</li>
-								</ul>
-								<a class="link-underline" href="/hesap/#pelerinler">
-									Pelerinini seç
-									<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-										<path d="M5 12h14M13 6l6 6-6 6" />
-									</svg>
-								</a>
-							</div>
-						</article>
-
-						<article class="manifest-row">
-							<div class="manifest-word">
-								<strong>Discord girişi</strong>
-								<small>E-posta ve şifre yok</small>
-							</div>
-							<div class="manifest-body">
-								<h3>Tek hesapla gir, aynı görünümle devam et.</h3>
-								<p>
-									İlk açılışta Discord ile giriş yaparsın. Skin ve pelerin Discord hesabına bağlı olduğu için
-									başka bir cihazda da aynı görünür; ayrı bir kullanıcı adı ya da şifre tutman gerekmez.
-								</p>
-							</div>
-							<div class="manifest-side">
-								<p class="side-title">Giriş yöntemi</p>
-								<ul class="square-list">
-									<li>Discord</li>
-									<li>E-posta yok</li>
-									<li>Şifre yok</li>
-								</ul>
-							</div>
-						</article>
-					</div>
-				</div>
-			</section>
-
-			<section class="download on-blue" id="indir">
-				<div class="wrap">
-					<div class="download-head">
-						<p class="rail-label">İndir</p>
-						<h2 class="download-title">Windows<br />için Blockium</h2>
-						<p class="download-version">
-							<span class="download-version-label">Son sürüm</span>
-							<span data-release="version">…</span>
+					<div class="section-head reveal">
+						<span class="eyebrow">Launcher</span>
+						<h2 class="section-title">Kurulumdan oyuna, tek ekranda.</h2>
+						<p class="section-lead">
+							Blockium; modpack, sürüm, skin ve pelerin işlerini aynı pencerede toplar. Ayrı araçlarla uğraşmadan
+							profilini seçer, oyunu açarsın.
 						</p>
 					</div>
-
-					<div class="download-grid">
-						<div class="download-action">
-							<p class="download-lead">
-								Kurulum dosyasını indir; Java'yı, oyun dosyalarını ve seçtiğin sürümü Blockium kendisi hazırlar.
-								İlk kurulumda internet gerekir.
-							</p>
-							<a class="btn btn--white btn--big" data-release-download href="/surumler/" hidden>
-								Kurulumu indir
-								<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-									<path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14" />
-								</svg>
-							</a>
-							<a class="link-underline link-underline--light" href="/surumler/">
-								Tüm sürümler ve notlar
-								<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-									<path d="M5 12h14M13 6l6 6-6 6" />
-								</svg>
-							</a>
-						</div>
-
-						<dl class="spec">
-							<div class="spec-row">
-								<dt>Sürüm</dt>
-								<dd data-release="version">…</dd>
-							</div>
-							<div class="spec-row">
-								<dt>Yayın tarihi</dt>
-								<dd data-release="date">…</dd>
-							</div>
-							<div class="spec-row">
-								<dt>Dosya boyutu</dt>
-								<dd data-release="size">…</dd>
-							</div>
-							<div class="spec-row">
-								<dt>SHA-256</dt>
-								<dd class="hash-cell">
-									<code class="hash" data-release="sha256">…</code>
-									<button class="copy-btn" type="button" data-release-copy data-copy-target="[data-release='sha256']" hidden>
-										Kopyala
-									</button>
-								</dd>
-							</div>
-						</dl>
-					</div>
-
-					<p class="download-note" data-release-note>Sürüm bilgisi yükleniyor…</p>
-				</div>
-			</section>
-
-			<section class="section section--tint" id="sunucular">
-				<div class="wrap">
-					<div class="section-head">
-						<p class="rail-label">Topluluk</p>
-						<div class="section-title-wrap">
-							<h2 class="section-title">Sunucular ve<br /><span class="blue">son haberler.</span></h2>
-							<p class="section-intro">
-								Launcher'ın sunucu listesi ve haber akışı aynı yerden gelir. Burada gördüğün kayıtlar yayındaki
-								güncel içeriktir.
-							</p>
-						</div>
-					</div>
-
 					<div class="split">
-						<div class="split-col split-col--wide">
-							<div class="col-head">
-								<h3>Sunucular</h3>
-								<span class="col-count" data-servers-count></span>
-							</div>
-							<div id="serverList" aria-live="polite">
-								<p class="loading-note">Sunucular yükleniyor…</p>
-							</div>
+						<div class="split-media reveal">
+							<img src="/assets/img/home.png" alt="Blockium Launcher ana ekranı" width="1228" height="610" loading="lazy" decoding="async" />
 						</div>
-
-						<div class="split-col split-col--narrow" id="duyurular">
-							<div class="col-head">
-								<h3>Haberler</h3>
-								<span class="col-count" data-news-count></span>
-							</div>
-							<div id="newsList" aria-live="polite">
-								<p class="loading-note">Haberler yükleniyor…</p>
+						<div class="reveal">
+							<h3 style="font-size: 1.3rem">Blokları diz, oyunu aç.</h3>
+							<ul class="split-list">
+								<li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span><strong>Modpack kurulumu</strong>Modrinth kataloğundan paketi seç; sürüm ve bağımlılıklar kendi klasörüne yazılır.</span></li>
+								<li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span><strong>Dört yükleyici</strong>Her kurulumun sürümü, mod klasörü ve ayarları ayrı tutulur; biri diğerini bozmaz.</span></li>
+								<li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span><strong>Skin &amp; pelerin</strong>Hesabına bağlı pelerini seç; launcher açıldığında oyunda görünür.</span></li>
+								<li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span><strong>Otomatik güncelleme</strong>Launcher açılışta imzalı yeni sürümü denetler ve kendini günceller.</span></li>
+							</ul>
+							<div class="dl-actions">
+								<a class="btn btn--navy" href="/indir/">İndir<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></a>
+								<a class="text-link" href="/hesap/#pelerinler">Pelerinini seç<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 							</div>
 						</div>
 					</div>
 				</div>
 			</section>
 
-			<section class="section" id="pelerinler">
+			<section class="section section--paper" id="galeri">
 				<div class="wrap">
-					<div class="section-head">
-						<p class="rail-label">Pelerinler</p>
-						<div class="section-title-wrap">
-							<h2 class="section-title">Pelerinini seç,<br /><span class="blue">oyuna gir.</span></h2>
-							<p class="section-intro">
-								Galerideki pelerinler ücretsizdir. Hesabına Discord ile giriş yapıp birini kuşandığında seçim
-								launcher'a hemen yansır.
-							</p>
-						</div>
+					<div class="section-head reveal">
+						<span class="eyebrow">Galeri</span>
+						<h2 class="section-title">Launcher'a yakından bak.</h2>
+						<p class="section-lead">Gerçek Blockium ekran görüntüleri. Büyütmek için bir kareye tıkla.</p>
 					</div>
-
-					<div class="capes-head">
-						<h3>Galeri</h3>
-						<p data-capes-count></p>
-					</div>
-					<ul class="cape-grid" id="capeGrid" aria-live="polite">
-						<li class="empty-note" style="grid-column: 1 / -1">Pelerin galerisi yükleniyor…</li>
-					</ul>
-					<div class="account-tools">
-						<a class="btn btn--blue" href="/hesap/#pelerinler">
-							Hesabımda seç
-							<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-								<path d="M5 12h14M13 6l6 6-6 6" />
-							</svg>
-						</a>
-						<a class="link-underline" href="/hesap/">Hesabım</a>
+					<div class="gallery-grid">
+							<button class="shot shot--wide reveal" type="button" data-shot data-src="/assets/img/home.png" data-title="Ana ekran" data-desc="Kurulumların, haberler ve hızlı başlat tek ekranda." aria-label="Ana ekran ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/home.png" alt="Ana ekran: Kurulumların, haberler ve hızlı başlat tek ekranda." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Ana ekran</strong><span>Kurulumların, haberler ve hızlı başlat tek ekranda.</span></span>
+							</button>
+							<button class="shot shot--wide reveal" type="button" data-shot data-src="/assets/img/discover.png" data-title="Keşfet" data-desc="Modrinth kataloğundan modpack seç ve kur." aria-label="Keşfet ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/discover.png" alt="Keşfet: Modrinth kataloğundan modpack seç ve kur." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Keşfet</strong><span>Modrinth kataloğundan modpack seç ve kur.</span></span>
+							</button>
+							<button class="shot reveal" type="button" data-shot data-src="/assets/img/create.png" data-title="Kurulum oluştur" data-desc="Sürüm ve yükleyici seç; kurulum kendi klasörüne yazılsın." aria-label="Kurulum oluştur ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/create.png" alt="Kurulum oluştur: Sürüm ve yükleyici seç; kurulum kendi klasörüne yazılsın." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Kurulum oluştur</strong><span>Sürüm ve yükleyici seç; kurulum kendi klasörüne yazılsın.</span></span>
+							</button>
+							<button class="shot reveal" type="button" data-shot data-src="/assets/img/skins.png" data-title="Skin ve pelerin" data-desc="Hazır skinler ya da hesabına bağlı pelerin galerisi." aria-label="Skin ve pelerin ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/skins.png" alt="Skin ve pelerin: Hazır skinler ya da hesabına bağlı pelerin galerisi." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Skin ve pelerin</strong><span>Hazır skinler ya da hesabına bağlı pelerin galerisi.</span></span>
+							</button>
+							<button class="shot reveal" type="button" data-shot data-src="/assets/img/settings.png" data-title="Ayarlar" data-desc="Java, bellek ve launcher tercihlerini yönet." aria-label="Ayarlar ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/settings.png" alt="Ayarlar: Java, bellek ve launcher tercihlerini yönet." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Ayarlar</strong><span>Java, bellek ve launcher tercihlerini yönet.</span></span>
+							</button>
+							<button class="shot reveal" type="button" data-shot data-src="/assets/img/splash.png" data-title="Açılış" data-desc="Blockium açılırken güncellemeleri denetler." aria-label="Açılış ekran görüntüsünü büyüt">
+								<span class="shot-media"><img src="/assets/img/splash.png" alt="Açılış: Blockium açılırken güncellemeleri denetler." width="1228" height="610" loading="lazy" decoding="async" /></span>
+								<span class="shot-cap"><strong>Açılış</strong><span>Blockium açılırken güncellemeleri denetler.</span></span>
+							</button>
 					</div>
 				</div>
 			</section>
 
-			<section class="discord on-blue" id="discord">
+			<section class="section" id="indir">
 				<div class="wrap">
-					<div class="section-head">
-						<p class="rail-label">Discord</p>
-						<div class="section-title-wrap">
-							<h2 class="section-title">Sunucuya gel.</h2>
-						</div>
-					</div>
-
-					<div class="discord-grid">
-						<div class="discord-main">
-							<p class="discord-lead">
-								Duyurular, sürüm notları ve modpack önerileri Discord'da paylaşılır. Takıldığın yerde soru sorabilir,
-								yeni pelerinlerden ilk senin haberin olabilirsin.
+					<div class="download-card reveal">
+						<div>
+							<span class="eyebrow">Windows 10 / 11 · 64 bit</span>
+							<h2 style="margin-top: var(--s4)">Kurulumu indir, oyuna başla.</h2>
+							<p>
+								Blockium kurucusu; Java'yı, oyun dosyalarını ve seçtiğin sürümün yapılandırmasını senin için hazırlar.
+								İlk kurulumda internet bağlantısı gerekir. Kurulum dosyası her zaman buradaki en güncel sürümdür.
 							</p>
-							<div class="discord-actions">
-								<a
-									class="btn btn--white btn--big"
-									data-invite-link
-									href="https://discord.gg/blockium"
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									Discord'a katıl
-									<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-										<path d="M7 17 17 7M9 7h8v8" />
-									</svg>
-								</a>
-								<a class="link-underline link-underline--light" href="/hesap/">Hesabımı aç</a>
+							<div class="dl-actions">
+								<a class="btn btn--gold btn--lg" data-installer-download href="/indir/" aria-disabled="true">Kurulumu indir<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></a>
+								<a class="btn btn--outline-cream" href="/surumler/">Sürüm arşivi</a>
 							</div>
+							<p style="margin-top: var(--s4); font-size: 0.84rem" data-installer-note>Kurulum bilgisi yükleniyor…</p>
 						</div>
-
-						<div class="discord-card">
-							<div class="discord-guild">
-								<span class="discord-icon" data-discord-icon>B</span>
-								<div>
-									<p class="discord-guild-name" data-invite="guild">Blockium</p>
-									<p class="discord-guild-desc" data-invite="description" hidden></p>
-								</div>
-							</div>
-							<dl class="discord-stats">
-								<div class="discord-stat">
-									<dt>Üye</dt>
-									<dd data-invite="members-value">…</dd>
-								</div>
-								<div class="discord-stat">
-									<dt>Çevrimiçi</dt>
-									<dd data-invite="online-value">…</dd>
+						<div class="download-visual">
+							<img src="/assets/img/logo-128.png" alt="" width="92" height="92" loading="lazy" />
+							<dl class="dl-meta">
+								<div class="dl-row"><dt>Son sürüm</dt><dd data-installer="version">…</dd></div>
+								<div class="dl-row"><dt>Yayın tarihi</dt><dd data-installer="date">…</dd></div>
+								<div class="dl-row"><dt>Dosya boyutu</dt><dd data-installer="size">…</dd></div>
+								<div class="dl-row">
+									<dt>SHA-256</dt>
+									<dd class="hash-cell">
+										<code class="hash" data-installer="sha256">…</code>
+										<button class="copy-btn" type="button" data-installer-copy data-copy-target="[data-installer='sha256']" hidden>Kopyala</button>
+									</dd>
 								</div>
 							</dl>
 						</div>
@@ -441,141 +206,210 @@
 				</div>
 			</section>
 
-			<section class="section" id="sss">
+			<section class="section section--paper" id="topluluk">
 				<div class="wrap">
-					<div class="section-head">
-						<p class="rail-label">SSS</p>
-						<div class="section-title-wrap">
-							<h2 class="section-title">Sık sorulanlar.</h2>
-							<p class="section-intro">
-								Aradığın cevap burada yoksa Discord sunucusuna yazabilirsin.
-							</p>
+					<div class="section-head reveal">
+						<span class="eyebrow">Topluluk</span>
+						<h2 class="section-title">Sunucular, haberler ve Discord.</h2>
+						<p class="section-lead">
+							Launcher'ın sunucu listesi ve haber akışı aynı yerden gelir. Burada gördüğün kayıtlar yayındaki
+							güncel içeriktir.
+						</p>
+					</div>
+					<div class="split split--top">
+						<div>
+							<div class="section-head--row" style="display:flex; align-items:flex-end; justify-content:space-between; gap: var(--s4); margin-bottom: var(--s4)">
+								<h3 style="font-size: 1.2rem">Sunucular</h3>
+								<span class="section-count" data-servers-count></span>
+							</div>
+							<div class="server-list" id="serverList" aria-live="polite">
+								<p class="loading-note">Sunucular yükleniyor…</p>
+							</div>
+						</div>
+						<div id="haberler">
+							<div style="display:flex; align-items:flex-end; justify-content:space-between; gap: var(--s4); margin-bottom: var(--s4)">
+								<h3 style="font-size: 1.2rem">Haberler</h3>
+								<span class="section-count" data-news-count></span>
+							</div>
+							<div class="news-list" id="newsList" aria-live="polite">
+								<p class="loading-note">Haberler yükleniyor…</p>
+							</div>
 						</div>
 					</div>
-
-					<div class="faq">
-						<details>
-							<summary>Blockium ücretli mi?</summary>
-							<div class="faq-a">
-								<p>
-									Hayır. Launcher'ı indirmek, kurmak ve kullanmak ücretsiz. Pelerin galerisi de ücretsizdir;
-									hesabındaki pelerini seçip launcher'a geçirebilirsin.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Hangi Windows sürümleri destekleniyor?</summary>
-							<div class="faq-a">
-								<p>
-									64 bit Windows 10 (1809 ve üzeri) ile Windows 11. Kurulum için 2 çekirdekli x86-64 işlemci,
-									4 GB bellek ve en az 300 MB boş disk alanı gerekir; oluşturduğun kurulumlar bunun dışındadır.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Hangi mod yükleyicileri destekleniyor?</summary>
-							<div class="faq-a">
-								<p>
-									Fabric, Forge, NeoForge ve Quilt. Her kurulum kendi sürümünü, mod klasörünü ve ayarlarını ayrı
-									tutar.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Modpack'ler nereden geliyor?</summary>
-							<div class="faq-a">
-								<p>
-									Modrinth kataloğundan. Bir paket seçtiğinde sürüm ve bağımlılıklar kurulumun kendi klasörüne
-									yazılır; güncellemeleri launcher üzerinden alırsın.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Skin ve pelerin nasıl değişir?</summary>
-							<div class="faq-a">
-								<p>
-									Hesabına Discord ile giriş yapıp <a href="/hesap/">hesap sayfasından</a> skin veya pelerin
-									seçebilirsin. Seçim hesabına bağlıdır ve launcher'a hemen yansır.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Windows “bilinmeyen yayıncı” uyarısı veriyor; sorun var mı?</summary>
-							<div class="faq-a">
-								<p>
-									Bu uyarı, kurulum dosyası dijital sertifikayla imzalanmadığında çıkar; zararlı yazılım işareti
-									değildir. Kurmadan önce dosyanın SHA-256 özetini indirme bölümündeki veya
-									<a href="/surumler/#dogrulama">sürüm arşivindeki</a> değerle karşılaştırabilirsin.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Minecraft'ı ayrıca kurmam gerekiyor mu?</summary>
-							<div class="faq-a">
-								<p>
-									Hayır. Oyun dosyalarını ve Java'yı launcher kendisi indirir. İlk kurulumda internet bağlantısı
-									gerekir.
-								</p>
-							</div>
-						</details>
-						<details>
-							<summary>Güncellemeler nasıl geliyor?</summary>
-							<div class="faq-a">
-								<p>
-									Launcher açılışta ve belirli aralıklarla güncelleme sunucusunu denetler. İmzalı yeni sürüm
-									varsa indirip kurar; istersen sürüm arşivinden elle de indirebilirsin.
-								</p>
-							</div>
-						</details>
+					<div class="invite-card reveal" id="discord" style="margin-top: var(--s6)">
+						<span class="invite-icon" data-discord-icon>B</span>
+						<div class="invite-body">
+							<strong data-invite="guild">Blockium</strong>
+							<span data-invite="description">Duyurular, sürüm notları ve destek için Discord sunucumuz.</span>
+						</div>
+						<div class="invite-stats">
+							<div><strong data-invite="members-value">…</strong><span>Üye</span></div>
+							<div><strong data-invite="online-value">…</strong><span>Çevrimiçi</span></div>
+						</div>
+						<a class="btn btn--navy" href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" data-invite-link>Katıl<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
 					</div>
 				</div>
 			</section>
+
+			<section class="section" id="duyurular" hidden>
+				<div class="wrap">
+					<div class="section-head reveal">
+						<span class="eyebrow">Duyurular</span>
+						<h2 class="section-title">Site duyuruları.</h2>
+					</div>
+					<div class="news-list" id="announceList"></div>
+				</div>
+			</section>
+
+			<section class="section section--paper" id="pelerinler">
+				<div class="wrap">
+					<div class="section-head reveal">
+						<span class="eyebrow">Pelerinler</span>
+						<h2 class="section-title">Pelerinini seç, oyuna gir.</h2>
+						<p class="section-lead">
+							Galerideki pelerinler ücretsizdir. Hesabına giriş yapıp birini kuşandığında seçim launcher'a hemen yansır.
+						</p>
+					</div>
+					<div style="display:flex; align-items:center; justify-content:space-between; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s4)">
+						<h3 style="font-size: 1.2rem">Galeri</h3>
+						<span class="section-count" data-capes-count></span>
+					</div>
+					<ul class="cape-grid" id="capeGrid" aria-live="polite">
+						<li class="empty-note" style="grid-column: 1 / -1">Pelerin galerisi yükleniyor…</li>
+					</ul>
+					<div class="dl-actions">
+						<a class="btn btn--navy" href="/hesap/#pelerinler">Hesabımda seç<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+						<a class="text-link" href="/hesap/">Hesabım</a>
+					</div>
+				</div>
+			</section>
+
+			<section class="section" id="sss">
+				<div class="wrap">
+					<div class="section-head reveal">
+						<span class="eyebrow">SSS</span>
+						<h2 class="section-title">Sık sorulanlar.</h2>
+						<p class="section-lead">Aradığın cevap burada yoksa Discord sunucusuna yazabilir ya da Blocky'ye sorabilirsin.</p>
+					</div>
+					<div class="faq">
+						<details>
+							<summary>Blockium ücretli mi?</summary>
+							<div class="faq-body"><p>Hayır. Launcher'ı indirmek, kurmak ve kullanmak ücretsizdir. Pelerin galerisi de ücretsizdir; hesabındaki pelerini seçip launcher'a geçirebilirsin.</p></div>
+						</details>
+						<details>
+							<summary>Hangi Windows sürümleri destekleniyor?</summary>
+							<div class="faq-body"><p>64 bit Windows 10 (1809 ve üzeri) ve Windows 11. Kurulum için 2 çekirdekli x86-64 işlemci, 4 GB bellek ve en az 300 MB boş disk alanı gerekir; oluşturduğun kurulumlar bunun dışındadır.</p></div>
+						</details>
+						<details>
+							<summary>Hangi mod yükleyicileri destekleniyor?</summary>
+							<div class="faq-body"><p>Fabric, Forge, NeoForge ve Quilt. Her kurulum kendi sürümünü, mod klasörünü ve ayarlarını ayrı tutar.</p></div>
+						</details>
+						<details>
+							<summary>Modpack'ler nereden geliyor?</summary>
+							<div class="faq-body"><p>Modrinth kataloğundan. Bir paket seçtiğinde sürüm ve bağımlılıklar kurulumun kendi klasörüne yazılır; güncellemeleri launcher üzerinden alırsın.</p></div>
+						</details>
+						<details>
+							<summary>Skin ve pelerin nasıl değişir?</summary>
+							<div class="faq-body"><p>Hesabına giriş yapıp <a href="/hesap/#pelerinler">hesap sayfasından</a> pelerinini seçebilirsin. Seçim hesabına bağlıdır ve launcher açıldığında oyuna yansır.</p></div>
+						</details>
+						<details>
+							<summary>Windows “bilinmeyen yayıncı” uyarısı veriyor; sorun var mı?</summary>
+							<div class="faq-body"><p>Kurulum dosyası dijital sertifikayla imzalanmadığında bu uyarı çıkar; zararlı yazılım işareti değildir. Kurmadan önce dosyanın SHA-256 özetini indirme bölümündeki veya <a href="/surumler/#dogrulama">sürüm arşivindeki</a> değerle karşılaştırabilirsin.</p></div>
+						</details>
+						<details>
+							<summary>Minecraft'ı ayrıca kurmam gerekiyor mu?</summary>
+							<div class="faq-body"><p>Hayır. Oyun dosyalarını ve Java'yı launcher kendisi indirir. İlk kurulumda internet bağlantısı gerekir.</p></div>
+						</details>
+						<details>
+							<summary>Güncellemeler nasıl geliyor?</summary>
+							<div class="faq-body"><p>Launcher açılışta güncelleme sunucusunu denetler. İmzalı yeni sürüm varsa indirip kurar; istersen sürüm arşivinden elle de indirebilirsin.</p></div>
+						</details>
+					</div>
+					<div class="dl-actions">
+						<a class="text-link" href="/sss/">Tüm sorular<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+						<a class="text-link" href="/destek/">Destek sayfası<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+					</div>
+				</div>
+			</section>
+
+		<section class="section section--tight">
+			<div class="wrap">
+				<div class="cta-band reveal">
+					<div>
+						<h2>Tek başlatıcı, tüm dünyalar.</h2>
+						<p>Windows için Blockium'u indir; modpack, sürüm, skin ve pelerinini tek pencerede topla.</p>
+					</div>
+					<div class="cta-actions">
+						<a class="btn btn--gold btn--lg" href="/indir/">Windows için indir<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></a>
+						<a class="btn btn--outline-cream btn--lg" href="/hesap/">Hesabım</a>
+					</div>
+				</div>
+			</div>
+		</section>
 		</main>
 
+		<dialog class="lightbox" id="lightbox" aria-label="Ekran görüntüsü önizleme">
+			<img id="lightboxImg" alt="" />
+			<div class="lightbox-bar">
+				<div>
+					<strong id="lightboxTitle"></strong>
+					<p id="lightboxDesc"></p>
+				</div>
+				<button class="lightbox-close" type="button" data-lightbox-close aria-label="Önizlemeyi kapat">×</button>
+			</div>
+		</dialog>
+
 		<footer class="site-foot">
-			<div class="wrap foot-main">
+			<div class="wrap foot-grid">
 				<div class="foot-brand">
 					<a class="brand" href="/" aria-label="Blockium ana sayfa">
-						<img src="/assets/img/logo.svg" alt="" width="36" height="36" />
-						<span class="brand-text">
-							<span class="brand-name">BLOCKIUM</span>
-							<span class="brand-sub">Minecraft Launcher</span>
-						</span>
+						<img src="/assets/img/logo-128.png" alt="" width="36" height="36" />
+						<span>BLOCKIUM</span>
 					</a>
 					<p>
-						Minecraft için bağımsız masaüstü başlatıcı. Mojang Studios veya Microsoft ile bağlantılı değil.
+						Tek başlatıcı, tüm dünyalar. Windows için bağımsız Minecraft başlatıcısı. Mojang Studios veya
+						Microsoft ile bağlantılı değil.
 					</p>
-					<p class="credit">Tasarım ve geliştirme: Xploit, oxygen</p>
 				</div>
-
-				<nav class="foot-nav" aria-label="Alt menü">
-					<div>
-						<h3>Ürün</h3>
-						<a href="#launcher">Launcher</a>
-						<a href="#indir">İndir</a>
-						<a href="/surumler/">Sürüm arşivi</a>
-					</div>
-					<div>
-						<h3>Hesap</h3>
-						<a href="/hesap/">Hesabım</a>
-						<a href="/hesap/#pelerinler">Pelerinler</a>
-						<a data-invite-link href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer">Discord</a>
-					</div>
-					<div>
-						<h3>Kurulum</h3>
-						<a href="/surumler/#dogrulama">SHA-256 doğrulama</a>
-						<a href="#sss">SSS</a>
-						<a href="https://github.com/burkydev/blockium-web" target="_blank" rel="noopener noreferrer">GitHub</a>
-					</div>
-				</nav>
+				<div class="foot-col">
+					<h4>Ürün</h4>
+					<ul>
+						<li><a href="/indir/">İndir</a></li>
+						<li><a href="/surumler/">Sürüm arşivi</a></li>
+						<li><a href="/magaza/">Mağaza</a></li>
+						<li><a href="/#galeri">Galeri</a></li>
+					</ul>
+				</div>
+				<div class="foot-col">
+					<h4>Hesap</h4>
+					<ul>
+						<li><a href="/hesap/">Hesabım</a></li>
+						<li><a href="/hesap/#pelerinler">Pelerinler</a></li>
+						<li><a href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" data-invite-link>Discord</a></li>
+					</ul>
+				</div>
+				<div class="foot-col">
+					<h4>Kurumsal</h4>
+					<ul>
+						<li><a href="/destek/">Destek</a></li>
+						<li><a href="/sss/">SSS</a></li>
+						<li><a href="/ekip/">Ekip</a></li>
+						<li><a href="/gizlilik/">Gizlilik</a></li>
+						<li><a href="/sartlar/">Kullanım şartları</a></li>
+					</ul>
+				</div>
 			</div>
 			<div class="wrap foot-bottom">
 				<span>© 2026 Blockium</span>
-				<span>Windows 10 / 11 · 64 bit</span>
+				<span>Windows 10 / 11 · 64 bit · Ücretsiz</span>
 			</div>
 		</footer>
 
-		<script src="/assets/js/site.js?v=1" defer></script>
-		<script src="/assets/js/home.js?v=1" defer></script>
+		<a class="discord-float" href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" aria-label="Discord sunucumuza katıl" data-invite-link>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6A19 19 0 0 0 15.6 3l-.6 1.2a17 17 0 0 0-6 0L8.4 3a19 19 0 0 0-4.7 1.6C.7 9.1-.1 13.5.3 17.8A19 19 0 0 0 6 20.8l1.2-1.9c-.7-.3-1.3-.6-1.9-1l.5-.4a13.6 13.6 0 0 0 12.4 0l.5.4c-.6.4-1.2.7-1.9 1l1.2 1.9a19 19 0 0 0 5.7-3c.5-5-.8-9.4-3.4-13.2ZM8 15.5c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
+		</a>
+
+		<script src="/assets/js/site.js?v=2" defer></script>
+		<script src="/assets/js/home.js?v=2" defer></script>
 	</body>
 </html>

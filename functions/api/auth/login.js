@@ -1,4 +1,20 @@
 import { cookie, origin, randomToken, STATE_COOKIE } from '../../_lib/index.js';
+import {
+	clientFingerprint,
+	hashPassword,
+	normalizeUsername,
+	rateLimited,
+	sameOrigin,
+	verifyPassword,
+} from '../../_lib/auth.js';
+import {
+	createSession,
+	json,
+	loadUserTags,
+	loadVipMembership,
+	publicUser,
+} from '../../_lib/index.js';
+import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
 
 export const LAUNCHER_PORT_COOKIE = 'blockium_launcher_port';
 
@@ -61,4 +77,77 @@ export async function onRequestGet({ request, env }) {
 	}
 
 	return new Response(null, { status: 302, headers });
+}
+
+/**
+ * Kullanıcı adı + şifre ile giriş. Gövde: { username, password }
+ * Yanıt: { ok, token, user }. Hatalar hesabın varlığını sızdırmayacak şekilde
+ * geneldir; yasaklı hesap yalnızca şifre doğruysa 403 döner.
+ */
+export async function onRequestPost(context) {
+	const { request, env } = context;
+	if (!sameOrigin(request)) return json({ error: 'İstek kaynağı doğrulanamadı.' }, 403);
+
+	const fingerprint = await clientFingerprint(request);
+	const limited = await rateLimited(env, `login:${fingerprint}`, 12, 600);
+	if (limited) return limited;
+
+	const body = await request.json().catch(() => null);
+	if (!body || typeof body !== 'object') return json({ error: 'Geçersiz istek.' }, 400);
+
+	const username = String(body.username ?? '').trim();
+	const password = String(body.password ?? '');
+	if (!username || !password) {
+		return json({ error: 'Kullanıcı adı ve şifre gerekli.' }, 400);
+	}
+
+	const usernameNorm = normalizeUsername(username);
+	const row = await env.DB.prepare(
+		`SELECT c.user_id, c.password_hash, u.username, u.global_name, u.avatar, u.created_at,
+		        u.banned, u.ban_reason, COALESCE(u.provider, 'discord') AS provider
+		 FROM auth_credentials c JOIN users u ON u.discord_id = c.user_id
+		 WHERE c.username_norm = ?`,
+	)
+		.bind(usernameNorm)
+		.first();
+
+	if (!row) {
+		// Zamanlama farkını azaltmak için yine de PBKDF2 çalıştır.
+		await verifyPassword(password, await hashPassword('blockium-dummy-password-1'));
+		return json({ error: 'Kullanıcı adı veya şifre hatalı.' }, 401);
+	}
+
+	const valid = await verifyPassword(password, row.password_hash);
+	if (!valid) return json({ error: 'Kullanıcı adı veya şifre hatalı.' }, 401);
+
+	if (row.banned) {
+		return json({ error: 'Bu hesap yasaklandı. Destek için Discord sunucumuza başvurabilirsin.' }, 403);
+	}
+
+	const now = Math.floor(Date.now() / 1000);
+	await env.DB.prepare('UPDATE users SET last_login_at = ? WHERE discord_id = ?')
+		.bind(now, row.user_id)
+		.run();
+
+	const session = await createSession(request, env, row.user_id);
+	runInBackground(context, () =>
+		trackAuthEvent(env, { userId: row.user_id, kind: 'login', provider: 'password' }),
+	);
+	const [tags, vip] = await Promise.all([
+		loadUserTags(env, row.user_id),
+		loadVipMembership(env, row.user_id),
+	]);
+
+	return json(
+		{
+			ok: true,
+			token: session.token,
+			user: {
+				...publicUser({ ...row, discord_id: row.user_id, tags }),
+				...vip,
+			},
+		},
+		200,
+		{ 'Set-Cookie': session.header },
+	);
 }

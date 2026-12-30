@@ -125,6 +125,7 @@ export function publicUser(user) {
 		username: user.username,
 		globalName: user.global_name,
 		avatarUrl: avatarUrl(user),
+		provider: user.provider || 'discord',
 		admin: isAdmin(user.discord_id),
 		banned: Boolean(user.banned),
 		tags: Array.isArray(user.tags) ? user.tags : [],
@@ -142,9 +143,10 @@ export async function currentUser(request, env) {
 		const tokenHash = await sha256Hex(raw);
 		const now = Math.floor(Date.now() / 1000);
 		const row = await env.DB.prepare(
-			`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason
+			`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason,
+			        COALESCE(u.provider, 'discord') AS provider
 			 FROM sessions s JOIN users u ON u.discord_id = s.discord_id
-			 WHERE s.token_hash = ? AND s.expires_at > ?`,
+			 WHERE s.token_hash = ? AND s.expires_at > ? AND u.banned = 0`,
 		)
 			.bind(tokenHash, now)
 			.first();
@@ -167,9 +169,10 @@ export async function bearerUser(request, env) {
 	const tokenHash = await sha256Hex(match[1]);
 	const now = Math.floor(Date.now() / 1000);
 	const row = await env.DB.prepare(
-		`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason
+		`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason,
+		        COALESCE(u.provider, 'discord') AS provider
 		 FROM launcher_tokens t JOIN users u ON u.discord_id = t.discord_id
-		 WHERE t.token_hash = ? AND t.expires_at > ?`,
+		 WHERE t.token_hash = ? AND t.expires_at > ? AND u.banned = 0`,
 	)
 		.bind(tokenHash, now)
 		.first();

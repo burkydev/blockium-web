@@ -1,8 +1,9 @@
 'use strict'
 
 /**
- * Ana sayfa: launcher sürümü, Discord daveti, sunucular, haberler ve pelerin
+ * Ana sayfa: Discord daveti, duyurular, sunucular, haberler ve pelerin
  * galerisi yalnızca gerçek API yanıtlarından doldurulur. Veri yoksa uydurulmaz.
+ * Kurulum (installer) bilgisi site.js içindeki ortak yükleyici tarafından gelir.
  */
 ;(function () {
 	const B = window.Blockium
@@ -15,13 +16,11 @@
 		return node
 	}
 
-	function safeUrl(value, { allowRelative = false, httpsOnly = false } = {}) {
+	function safeUrl(value, { httpsOnly = false } = {}) {
 		if (typeof value !== 'string' || !value.trim()) return null
-		const raw = value.trim()
-		if (allowRelative && raw.startsWith('/') && !raw.startsWith('//')) return raw
 		try {
-			const url = new URL(raw)
-			if (url.protocol !== 'https:' && !(url.protocol === 'http:' && !httpsOnly)) return null
+			const url = new URL(value.trim())
+			if (url.protocol !== 'https:') return null
 			if (httpsOnly && url.protocol !== 'https:') return null
 			return url.toString()
 		} catch {
@@ -33,57 +32,6 @@
 		document.querySelectorAll(selector).forEach((node) => {
 			node.textContent = text
 		})
-	}
-
-	/* ---------- sürüm ---------- */
-
-	async function loadRelease() {
-		const note = document.querySelector('[data-release-note]')
-		const downloadButton = document.querySelector('[data-release-download]')
-		const copyButton = document.querySelector('[data-release-copy]')
-
-		try {
-			const data = await B.fetchJsonRetry('/api/launcher/releases')
-			const latest = data?.latest
-			if (!latest || !latest.version) throw new Error('Sürüm bulunamadı.')
-
-			setText('[data-release="version"]', `v${latest.version}`)
-			setText('[data-release="date"]', B.formatDate(latest.releasedAt))
-			setText('[data-release="size"]', B.formatBytes(latest.sizeBytes))
-			setText('[data-release="sha256"]', latest.sha256 || 'Yayınlanmadı')
-
-			if (copyButton) {
-				if (latest.sha256) {
-					copyButton.setAttribute('data-copy', latest.sha256)
-					copyButton.hidden = false
-				} else {
-					copyButton.hidden = true
-				}
-			}
-
-			const url = safeUrl(latest.downloadUrl, { allowRelative: true, httpsOnly: true })
-			if (downloadButton && url) {
-				downloadButton.href = url
-				downloadButton.hidden = false
-				if (/^https:\/\//i.test(url) && !url.startsWith(window.location.origin)) {
-					downloadButton.setAttribute('rel', 'noopener noreferrer')
-				}
-			}
-
-			if (note) {
-				note.textContent =
-					'Kurulum dosyası imzalı değilse Windows “bilinmeyen yayıncı” uyarısı gösterebilir. İndirdiğin dosyanın SHA-256 özetini yukarıdaki değerle karşılaştırabilirsin.'
-			}
-		} catch {
-			setText('[data-release="version"]', '—')
-			setText('[data-release="date"]', '—')
-			setText('[data-release="size"]', '—')
-			setText('[data-release="sha256"]', '—')
-			if (copyButton) copyButton.hidden = true
-			if (note) {
-				note.textContent = 'Sürüm bilgisi şu an alınamıyor. Güncel sürüm için sürüm arşivine bakabilirsin.'
-			}
-		}
 	}
 
 	/* ---------- Discord daveti ---------- */
@@ -126,23 +74,53 @@
 			const desc = document.querySelector('[data-invite="description"]')
 			if (desc) {
 				const text = typeof data?.description === 'string' ? data.description.trim() : ''
-				desc.textContent = text
-				desc.hidden = !text
+				desc.textContent = text || 'Duyurular, sürüm notları ve destek için Discord sunucumuz.'
 			}
 
 			const hasMembers = typeof data?.memberCount === 'number'
 			const hasOnline = typeof data?.onlineCount === 'number'
-
-			setText('[data-invite="members"]', hasMembers ? `${B.formatNumber(data.memberCount)} üye` : '—')
-			setText('[data-invite="online-note"]', hasOnline ? `${B.formatNumber(data.onlineCount)} çevrimiçi` : '')
 			setText('[data-invite="members-value"]', hasMembers ? B.formatNumber(data.memberCount) : '—')
 			setText('[data-invite="online-value"]', hasOnline ? B.formatNumber(data.onlineCount) : '—')
 		} catch {
-			setText('[data-invite="members"]', '—')
 			setText('[data-invite="members-value"]', '—')
 			setText('[data-invite="online-value"]', '—')
-			const desc = document.querySelector('[data-invite="description"]')
-			if (desc) desc.hidden = true
+		}
+	}
+
+	/* ---------- duyurular ---------- */
+
+	function renderAnnouncements(announcements) {
+		const host = document.getElementById('announceList')
+		const section = document.getElementById('duyurular')
+		if (!host || !section) return
+		host.replaceChildren()
+
+		if (!announcements.length) {
+			section.hidden = true
+			return
+		}
+		section.hidden = false
+
+		for (const item of announcements) {
+			const article = el('article', 'news-item')
+			const meta = el('div', 'news-meta')
+			meta.appendChild(el('span', 'news-badge', 'Duyuru'))
+			if (item.createdAt) meta.appendChild(el('span', null, B.formatShortDate(item.createdAt)))
+			article.appendChild(meta)
+			article.appendChild(el('h4', 'news-title', item.title || ''))
+			if (item.body) article.appendChild(el('p', 'news-body', item.body))
+			host.appendChild(article)
+		}
+	}
+
+	async function loadAnnouncements() {
+		const host = document.getElementById('announceList')
+		if (!host) return
+		try {
+			const data = await B.fetchJsonRetry('/api/announcements')
+			renderAnnouncements(Array.isArray(data?.announcements) ? data.announcements : [])
+		} catch {
+			// Duyuru bölümü kapalı kalır; şerit de site.js tarafından gizlenir.
 		}
 	}
 
@@ -167,12 +145,14 @@
 			item.appendChild(head)
 
 			if (server.address) {
-				const copy = el('button', 'server-copy', 'Adresi kopyala')
+				const row = el('div', 'server-addr-row')
+				row.appendChild(el('span', 'server-address', server.address))
+				const copy = el('button', 'server-copy', 'Kopyala')
 				copy.type = 'button'
 				copy.setAttribute('data-copy', server.address)
 				copy.setAttribute('aria-label', `${server.name || 'Sunucu'} adresini kopyala`)
-				item.appendChild(copy)
-				item.appendChild(el('p', 'server-address', server.address))
+				row.appendChild(copy)
+				item.appendChild(row)
 			}
 
 			if (server.description) {
@@ -184,11 +164,11 @@
 
 	async function loadServers() {
 		const host = document.getElementById('serverList')
+		if (!host) return
 		try {
 			const data = await B.fetchJsonRetry('/api/launcher/servers')
 			renderServers(Array.isArray(data?.servers) ? data.servers : [])
 		} catch {
-			if (!host) return
 			host.replaceChildren(el('p', 'error-note', 'Sunucu listesi şu an alınamıyor.'))
 		}
 	}
@@ -220,11 +200,11 @@
 
 	async function loadNews() {
 		const host = document.getElementById('newsList')
+		if (!host) return
 		try {
 			const data = await B.fetchJsonRetry('/api/launcher/news')
 			renderNews(Array.isArray(data?.news) ? data.news : [])
 		} catch {
-			if (!host) return
 			host.replaceChildren(el('p', 'error-note', 'Haberler şu an alınamıyor.'))
 		}
 	}
@@ -299,8 +279,8 @@
 
 	window.BlockiumHome = { buildCapeTile }
 
-	void loadRelease()
 	void loadInvite()
+	void loadAnnouncements()
 	void loadServers()
 	void loadNews()
 	void loadCapes()

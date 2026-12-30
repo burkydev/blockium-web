@@ -4,152 +4,176 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Sürüm arşivi — Blockium</title>
-		<meta
-			name="description"
-			content="Blockium Launcher sürüm arşivi: her sürümün değişiklik notları, dosya boyutu, SHA-256 özeti ve indirme bağlantısı."
-		/>
-		<meta name="theme-color" content="#002FA7" />
+		<meta name="description" content="Blockium Launcher sürüm arşivi: her sürümün değişiklik notları, dosya boyutu, SHA-256 özeti ve indirme bağlantısı." />
+		<meta name="theme-color" content="#F5EFE3" />
 		<meta name="color-scheme" content="light" />
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="Blockium" />
 		<meta property="og:locale" content="tr_TR" />
 		<meta property="og:title" content="Sürüm arşivi — Blockium" />
-		<meta property="og:description" content="Her sürümün notları, dosya boyutu ve SHA-256 özeti tek sayfada." />
-		<meta property="og:url" content="https://blockium.com.tr/surumler/" />
-		<meta property="og:image" content="https://blockium.com.tr/assets/img/og.png" />
+		<meta property="og:description" content="Blockium Launcher sürüm arşivi: her sürümün değişiklik notları, dosya boyutu, SHA-256 özeti ve indirme bağlantısı." />
+		<meta property="og:url" content="https://blockium-web.pages.dev/surumler/" />
+		<meta property="og:image" content="https://blockium-web.pages.dev/assets/img/og.png" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="Sürüm arşivi — Blockium" />
-		<meta name="twitter:description" content="Her sürümün notları, dosya boyutu ve SHA-256 özeti tek sayfada." />
-		<meta name="twitter:image" content="https://blockium.com.tr/assets/img/og.png" />
-		<link rel="canonical" href="https://blockium.com.tr/surumler/" />
-		<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml" />
-		<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
-		<link rel="stylesheet" href="/assets/fonts/fonts.css?v=1" />
-		<link rel="stylesheet" href="/assets/css/site.css?v=1" />
+		<meta name="twitter:description" content="Blockium Launcher sürüm arşivi: her sürümün değişiklik notları, dosya boyutu, SHA-256 özeti ve indirme bağlantısı." />
+		<meta name="twitter:image" content="https://blockium-web.pages.dev/assets/img/og.png" />
+		<link rel="canonical" href="https://blockium-web.pages.dev/surumler/" />
+		<link rel="icon" href="/assets/img/logo-128.png" type="image/png" />
+		<link rel="apple-touch-icon" href="/assets/img/logo-128.png" />
+		<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="stylesheet" href="/assets/fonts/fonts.css?v=2" />
+		<link rel="stylesheet" href="/assets/css/site.css?v=2" />
+
 	</head>
 	<body>
 		<a class="skip" href="#main">İçeriğe geç</a>
 
+		<div class="announce" data-announce-strip hidden>
+			<div class="wrap announce-inner">
+				<span class="announce-pill">Duyuru</span>
+				<span data-announce-text></span>
+				<a href="/#duyurular">Tümü</a>
+			</div>
+		</div>
+
 		<header class="site-head">
 			<div class="wrap head-row">
 				<a class="brand" href="/" aria-label="Blockium ana sayfa">
-					<img src="/assets/img/logo.svg" alt="" width="36" height="36" />
-					<span class="brand-text">
-						<span class="brand-name">BLOCKIUM</span>
-						<span class="brand-sub">Minecraft Launcher</span>
-					</span>
+					<img src="/assets/img/logo-128.png" alt="" width="36" height="36" />
+					<span>BLOCKIUM</span>
 				</a>
-
 				<nav class="nav" id="site-nav" aria-label="Ana menü">
-					<a href="/#launcher">Launcher</a>
-					<a href="/#indir">İndir</a>
-					<a href="/#sunucular">Sunucular</a>
-					<a href="/#pelerinler">Pelerinler</a>
-					<a href="/surumler/" aria-current="page">Sürümler</a>
-					<a href="/#discord">Discord</a>
-					<a class="nav-account" href="/hesap/" data-account-link>Hesap</a>
+					<a href="/indir/">İndir</a>
+					<a href="/magaza/">Mağaza</a>
+					<a class="is-active" href="/surumler/" aria-current="page">Sürümler</a>
+					<a href="/destek/">Destek</a>
+					<a href="/sss/">SSS</a>
+					<a href="/ekip/">Ekip</a>
+					<a href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" data-invite-link>Discord</a>
 				</nav>
-
 				<div class="head-actions">
-					<a class="head-account" href="/hesap/" data-account-link><span data-account-label>Hesap</span></a>
-					<a class="btn btn--blue btn--small" href="/#indir">İndir</a>
+					<a class="btn btn--ghost btn--sm" href="/hesap/" data-account-link><span data-account-label>Hesap</span></a>
+					<a class="btn btn--navy btn--sm" href="/indir/">İndir</a>
 					<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-btn>
-						<span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
 						<span data-menu-label>Menü</span>
 					</button>
 				</div>
 			</div>
 		</header>
-
 		<main id="main">
-			<section class="page-hero">
-				<div class="wrap">
-					<p class="page-hero-top">
-						<span>Sürüm arşivi</span>
-						<span data-release-count></span>
-					</p>
-					<h1 class="page-title">Sürüm <span class="blue">notları</span></h1>
-					<p class="page-lead">
-						Her sürümün değişiklikleri, dosya boyutu ve SHA-256 özeti burada. Son sürüm açık gelir; eskileri
-						başlığa tıklayıp açabilirsin. İndirdiğin dosyayı aşağıdaki adımlarla doğrulayabilirsin.
-					</p>
-				</div>
-			</section>
+		<section class="page-head">
+			<div class="wrap">
+				<nav class="breadcrumb" aria-label="Sayfa yolu">
+						<a href="/">Ana sayfa</a>
+						<span aria-hidden="true">/</span>
+						<span aria-current="page">Sürümler</span></nav>
+				<h1 class="page-title">Sürüm arşivi</h1>
+				<p class="page-lead">Her sürümün değişiklikleri, dosya boyutu ve SHA-256 özeti burada. Son sürüm açık gelir; eskileri başlığa tıklayıp açabilirsin.</p>
+			</div>
+		</section>
 
 			<section class="section">
 				<div class="wrap">
+					<div style="display:flex; justify-content:flex-end; margin-bottom: var(--s4)">
+						<span class="section-count" data-release-count></span>
+					</div>
 					<div class="release-list" id="releaseList" aria-live="polite">
 						<p class="loading-note">Sürümler yükleniyor…</p>
 					</div>
 				</div>
 			</section>
 
-			<section class="section section--tint" id="dogrulama">
+			<section class="section section--paper" id="dogrulama">
 				<div class="wrap">
-					<div class="verify-box">
-						<h2>İndirdiğin dosyayı doğrula.</h2>
-						<div>
-							<p>
-								İndirdiğin kurulum dosyasının SHA-256 özetini, yukarıdaki sürüm kaydındaki değerle karşılaştır.
-								Windows'ta PowerShell'i açıp <code>Get-FileHash "dosya-yolu" -Algorithm SHA256</code> komutunu
-								çalıştırabilirsin. Çıkan <strong>Hash</strong> değeri arşivdeki özetle birebir aynı olmalı.
-							</p>
-							<p>
-								Kurulum dosyası dijital sertifikayla imzalanmadıysa Windows “bilinmeyen yayıncı” uyarısı
-								gösterebilir; bu bir zararlı yazılım işareti değildir. Launcher'ın otomatik güncellemesi ise
-								yalnızca imzası bulunan sürümleri güncelleme olarak kabul eder.
-							</p>
+					<div class="section-head reveal">
+						<span class="eyebrow">Doğrulama</span>
+						<h2 class="section-title">İndirdiğin dosyayı doğrula.</h2>
+					</div>
+					<div class="grid grid-2">
+						<div class="card reveal">
+							<span class="card-ico"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span>
+							<h3>SHA-256 özetini karşılaştır</h3>
+							<p>İndirdiğin kurulum dosyasının SHA-256 özetini yukarıdaki sürüm kaydındaki değerle karşılaştır. Windows'ta PowerShell'i açıp aşağıdaki komutu çalıştırabilirsin. Çıkan <strong>Hash</strong> değeri arşivdeki özetle birebir aynı olmalı.</p>
+							<p style="margin-top: var(--s3)"><code class="hash">Get-FileHash "dosya-yolu" -Algorithm SHA256</code></p>
+						</div>
+						<div class="card reveal">
+							<span class="card-ico"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+							<h3>İmza ve güvenlik</h3>
+							<p>Kurulum dosyası dijital sertifikayla imzalanmadıysa Windows “bilinmeyen yayıncı” uyarısı gösterebilir; bu bir zararlı yazılım işareti değildir. Launcher'ın otomatik güncellemesi ise yalnızca imzası doğrulanan manifestleri kabul eder.</p>
+							<p style="margin-top: var(--s3)">Sürüm düşürmeye karşı koruma ve atomik kurulum, launcher tarafındaki güncelleyicide uygulanır.</p>
 						</div>
 					</div>
 				</div>
 			</section>
+		<section class="section section--tight">
+			<div class="wrap">
+				<div class="cta-band reveal">
+					<div>
+						<h2>Tek başlatıcı, tüm dünyalar.</h2>
+						<p>Windows için Blockium'u indir; modpack, sürüm, skin ve pelerinini tek pencerede topla.</p>
+					</div>
+					<div class="cta-actions">
+						<a class="btn btn--gold btn--lg" href="/indir/">Windows için indir<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></a>
+						<a class="btn btn--outline-cream btn--lg" href="/hesap/">Hesabım</a>
+					</div>
+				</div>
+			</div>
+		</section>
 		</main>
 
 		<footer class="site-foot">
-			<div class="wrap foot-main">
+			<div class="wrap foot-grid">
 				<div class="foot-brand">
 					<a class="brand" href="/" aria-label="Blockium ana sayfa">
-						<img src="/assets/img/logo.svg" alt="" width="36" height="36" />
-						<span class="brand-text">
-							<span class="brand-name">BLOCKIUM</span>
-							<span class="brand-sub">Minecraft Launcher</span>
-						</span>
+						<img src="/assets/img/logo-128.png" alt="" width="36" height="36" />
+						<span>BLOCKIUM</span>
 					</a>
 					<p>
-						Minecraft için bağımsız masaüstü başlatıcı. Mojang Studios veya Microsoft ile bağlantılı değil.
+						Tek başlatıcı, tüm dünyalar. Windows için bağımsız Minecraft başlatıcısı. Mojang Studios veya
+						Microsoft ile bağlantılı değil.
 					</p>
-					<p class="credit">Tasarım ve geliştirme: Xploit, oxygen</p>
 				</div>
-
-				<nav class="foot-nav" aria-label="Alt menü">
-					<div>
-						<h3>Ürün</h3>
-						<a href="/#launcher">Launcher</a>
-						<a href="/#indir">İndir</a>
-						<a href="/surumler/">Sürüm arşivi</a>
-					</div>
-					<div>
-						<h3>Hesap</h3>
-						<a href="/hesap/">Hesabım</a>
-						<a href="/hesap/#pelerinler">Pelerinler</a>
-						<a data-invite-link href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer">Discord</a>
-					</div>
-					<div>
-						<h3>Kurulum</h3>
-						<a href="/surumler/#dogrulama">SHA-256 doğrulama</a>
-						<a href="/#sss">SSS</a>
-						<a href="https://github.com/burkydev/blockium-web" target="_blank" rel="noopener noreferrer">GitHub</a>
-					</div>
-				</nav>
+				<div class="foot-col">
+					<h4>Ürün</h4>
+					<ul>
+						<li><a href="/indir/">İndir</a></li>
+						<li><a href="/surumler/">Sürüm arşivi</a></li>
+						<li><a href="/magaza/">Mağaza</a></li>
+						<li><a href="/#galeri">Galeri</a></li>
+					</ul>
+				</div>
+				<div class="foot-col">
+					<h4>Hesap</h4>
+					<ul>
+						<li><a href="/hesap/">Hesabım</a></li>
+						<li><a href="/hesap/#pelerinler">Pelerinler</a></li>
+						<li><a href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" data-invite-link>Discord</a></li>
+					</ul>
+				</div>
+				<div class="foot-col">
+					<h4>Kurumsal</h4>
+					<ul>
+						<li><a href="/destek/">Destek</a></li>
+						<li><a href="/sss/">SSS</a></li>
+						<li><a href="/ekip/">Ekip</a></li>
+						<li><a href="/gizlilik/">Gizlilik</a></li>
+						<li><a href="/sartlar/">Kullanım şartları</a></li>
+					</ul>
+				</div>
 			</div>
 			<div class="wrap foot-bottom">
 				<span>© 2026 Blockium</span>
-				<span>Windows 10 / 11 · 64 bit</span>
+				<span>Windows 10 / 11 · 64 bit · Ücretsiz</span>
 			</div>
 		</footer>
 
-		<script src="/assets/js/site.js?v=1" defer></script>
-		<script src="/assets/js/surumler.js?v=1" defer></script>
+		<a class="discord-float" href="https://discord.gg/blockium" target="_blank" rel="noopener noreferrer" aria-label="Discord sunucumuza katıl" data-invite-link>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6A19 19 0 0 0 15.6 3l-.6 1.2a17 17 0 0 0-6 0L8.4 3a19 19 0 0 0-4.7 1.6C.7 9.1-.1 13.5.3 17.8A19 19 0 0 0 6 20.8l1.2-1.9c-.7-.3-1.3-.6-1.9-1l.5-.4a13.6 13.6 0 0 0 12.4 0l.5.4c-.6.4-1.2.7-1.9 1l1.2 1.9a19 19 0 0 0 5.7-3c.5-5-.8-9.4-3.4-13.2ZM8 15.5c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg>
+		</a>
+
+		<script src="/assets/js/site.js?v=2" defer></script>
+		<script src="/assets/js/surumler.js?v=2" defer></script>
 	</body>
 </html>
