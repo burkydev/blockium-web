@@ -197,6 +197,18 @@ function discordId(value) {
 	return /^\d{15,25}$/.test(id) ? id : null;
 }
 
+/** Discord ID or a site username/password account ID (`local:<hex>`). */
+function accountId(value) {
+	const id = String(value ?? '').trim();
+	if (/^\d{15,25}$/.test(id)) return id;
+	if (/^local:[a-f0-9]{8,64}$/i.test(id)) return id.toLowerCase();
+	return null;
+}
+
+function isDiscordAccount(id) {
+	return /^\d{15,25}$/.test(String(id ?? ''));
+}
+
 function lines(value, max = 40, itemMax = 300) {
 	if (Array.isArray(value)) {
 		return value.map((row) => text(row, itemMax)).filter(Boolean).slice(0, max);
@@ -348,7 +360,7 @@ export async function onRequestGet({ request, env }) {
 	}
 
 	if (view === 'user') {
-		const id = discordId(url.searchParams.get('id'));
+		const id = accountId(url.searchParams.get('id'));
 		if (!id) return badRequest('Geçersiz kullanıcı.');
 
 		const now = nowSeconds();
@@ -560,7 +572,7 @@ export async function onRequestGet({ request, env }) {
 	}
 
 	if (view === 'audit') {
-		const actor = discordId(url.searchParams.get('actor')) || null;
+		const actor = accountId(url.searchParams.get('actor')) || null;
 		const action = text(url.searchParams.get('action'), 64) || null;
 		const target = text(url.searchParams.get('target'), 64) || null;
 		const from = intOrNull(url.searchParams.get('from'));
@@ -847,7 +859,7 @@ export async function onRequestPost({ request, env }) {
 	/* --- kullanıcı: tekli --- */
 
 	if (body.action === 'ban' || body.action === 'unban') {
-		const target = discordId(body.discordId);
+		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
 		if (isAdmin(target)) return badRequest('Başka bir yöneticiyi yasaklayamazsın.');
 
@@ -870,7 +882,7 @@ export async function onRequestPost({ request, env }) {
 	}
 
 	if (body.action === 'kill-sessions') {
-		const target = discordId(body.discordId);
+		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
 
 		const result = await env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target).run();
@@ -881,7 +893,7 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'bulk') {
 		const op = body.op;
 		if (!['ban', 'unban', 'kill-sessions'].includes(op)) return badRequest('Bilinmeyen toplu işlem.');
-		const ids = Array.isArray(body.ids) ? body.ids.map(discordId).filter(Boolean) : [];
+		const ids = Array.isArray(body.ids) ? body.ids.map(accountId).filter(Boolean) : [];
 		if (!ids.length) return badRequest('Seçim boş.');
 		if (ids.length > MAX_BULK) return badRequest(`En fazla ${MAX_BULK} kullanıcı seçilebilir.`);
 
@@ -909,7 +921,7 @@ export async function onRequestPost({ request, env }) {
 	}
 
 	if (body.action === 'kill-user-tokens') {
-		const target = discordId(body.discordId);
+		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
 
 		const result = await env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(target).run();
@@ -1233,7 +1245,7 @@ export async function onRequestPost({ request, env }) {
 	/* --- VIP --- */
 
 	if (body.action === 'vip-grant') {
-		let target = discordId(body.discordId);
+		let target = accountId(body.discordId);
 		if (!target) {
 			const query = text(body.discordId, 60).replace(/^@/, '');
 			if (!query) return badRequest('Geçerli bir Discord ID gir.');
@@ -1274,7 +1286,9 @@ export async function onRequestPost({ request, env }) {
 
 		let discord = 'skipped';
 		const ids = await resolveIds(env);
-		if (!botConfigured(env)) {
+		if (!isDiscordAccount(target)) {
+			discord = 'site_account';
+		} else if (!botConfigured(env)) {
 			discord = 'not_configured';
 		} else if (!ids.guildId || !ids.vipRoleId) {
 			discord = 'role_missing';
@@ -1292,7 +1306,7 @@ export async function onRequestPost({ request, env }) {
 	}
 
 	if (body.action === 'vip-remove') {
-		const target = discordId(body.discordId);
+		const target = accountId(body.discordId);
 		if (!target) return badRequest('Geçerli bir Discord ID gir.');
 
 		await env.DB.prepare('UPDATE vip_memberships SET active = 0, updated_at = ? WHERE discord_id = ?')
@@ -1302,7 +1316,9 @@ export async function onRequestPost({ request, env }) {
 
 		let discord = 'skipped';
 		const ids = await resolveIds(env);
-		if (!botConfigured(env)) {
+		if (!isDiscordAccount(target)) {
+			discord = 'site_account';
+		} else if (!botConfigured(env)) {
 			discord = 'not_configured';
 		} else if (!ids.guildId || !ids.vipRoleId) {
 			discord = 'role_missing';
@@ -1320,7 +1336,7 @@ export async function onRequestPost({ request, env }) {
 
 	if (body.action === 'vip-discord-role') {
 		const target = discordId(body.discordId);
-		if (!target) return badRequest('Geçerli bir Discord ID gir.');
+		if (!target) return json({ ok: false, error: 'Bu hesap bir Discord hesabı değil.' }, 400);
 		const mode = body.mode === 'remove' ? 'remove' : 'add';
 
 		const ids = await resolveIds(env);

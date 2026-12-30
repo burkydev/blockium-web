@@ -25,7 +25,7 @@ const titles = {
 	announcements: ['Site Duyuruları', 'Ana sayfada görünen duyurular.'],
 	news: ['Launcher Haberleri', "Launcher'ın sol panelinde görünen haberler."],
 	servers: ['Sunucular', "Launcher'daki \"Oynayabileceğin sunucular\" listesi."],
-	ingame: ['Oyun İçi Sunucular', 'Oyuna gömülen, oyuncunun silemediği sponsor sunucular.'],
+	ingame: ['Sponsor Sunucular', "Launcher'ın Sunucular sekmesinde öne çıkarılan sponsor sunucular."],
 	discord: ['Discord', 'Sunucu üyeleri, bot token üzerinden canlı çekilir.'],
 	capes: ['Skin & Pelerin', 'Kullanıcılara özel skin ve pelerinler ekle.'],
 	audit: ['İşlem Geçmişi', 'Kim, hangi eylemi, ne zaman yaptı.'],
@@ -914,18 +914,20 @@ async function loadVip() {
 
 			const actions = el('td', 'col-actions')
 			const group = el('div', 'row-actions')
-			group.appendChild(
-				button('Rolü ver', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
-					busy(event.currentTarget, async () => {
-						try {
-							await post({ action: 'vip-discord-role', discordId: entry.userId, mode: 'add' })
-							toast('Discord rolü verildi.')
-						} catch (error) {
-							toast(error.message, true)
-						}
-					}),
-				),
-			)
+			if (/^\d{15,25}$/.test(String(entry.userId || ''))) {
+				group.appendChild(
+					button('Rolü ver', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) =>
+						busy(event.currentTarget, async () => {
+							try {
+								await post({ action: 'vip-discord-role', discordId: entry.userId, mode: 'add' })
+								toast('Discord rolü verildi.')
+							} catch (error) {
+								toast(error.message, true)
+							}
+						}),
+					),
+				)
+			}
 			group.appendChild(
 				button('Kaldır', 'admin-btn admin-btn--ghost admin-btn--tiny', (event) => {
 					if (!window.confirm('VIP kaldırılsın mı? Discord rolü de alınır.')) return
@@ -964,6 +966,7 @@ async function grantVip(event) {
 		try {
 			const result = await post(body)
 			if (result.discord === 'ok') toast('VIP verildi, Discord rolü eklendi.')
+			else if (result.discord === 'site_account') toast('VIP verildi. Site hesabı olduğu için Discord rolü atlandı.')
 			else if (result.discord === 'not_configured') toast('VIP verildi. Bot tokeni tanımlı olmadığı için rol eklenmedi.', true)
 			else if (result.discord === 'role_missing') toast('VIP verildi. VIP rolü ayarlanmadığı için Discord atlandı.')
 			else toast(`VIP verildi ama rol eklenemedi: ${result.discord}`, true)
@@ -1633,7 +1636,7 @@ async function loadServers() {
 			const nameCell = el('td')
 			const title = el('strong', null, item.name)
 			nameCell.appendChild(title)
-			if (item.ingame) nameCell.appendChild(badge(' Oyun içi', 'ok'))
+			if (item.ingame) nameCell.appendChild(badge(' Sponsor', 'ok'))
 			if (item.tag) nameCell.appendChild(el('small', null, ` ${item.tag}`))
 			row.appendChild(nameCell)
 			row.appendChild(el('td', null, item.address))
@@ -1719,7 +1722,7 @@ async function loadIngameServers() {
 
 	if (!data.servers.length) {
 		rows.appendChild(
-			emptyRow(5, 'Oyun içi sunucu yok. "Yeni oyun içi sunucu" ile ekleyebilirsin.'),
+			emptyRow(5, 'Sponsor sunucu yok. "Yeni sponsor sunucu" ile ekleyebilirsin.'),
 		)
 	}
 }
@@ -1743,16 +1746,17 @@ async function saveServer(event) {
 
 	// "keep" seçiliyse süre alanı hiç gönderilmez; API mevcut bitişi korur.
 	if (mode === 'permanent') {
-		payload.clearExpiry = true
+		payload.duration = 'permanent'
 	} else if (mode === 'custom') {
 		const days = Number($('serverCustomDays').value)
-		if (!Number.isFinite(days) || days < 1 || days > 3650) {
-			toast('Gün sayısı 1–3650 arasında olmalı.', true)
+		if (!Number.isFinite(days) || !Number.isInteger(days) || days < 1 || days > 3650) {
+			toast('Gün sayısı 1-3650 arasında olmalı.', true)
 			return
 		}
-		payload.durationDays = days
+		payload.duration = 'custom'
+		payload.customDays = days
 	} else if (mode !== 'keep') {
-		payload.durationDays = Number(mode)
+		payload.duration = mode
 	}
 
 	const btn = event.target.querySelector('button[type="submit"]')
@@ -2867,7 +2871,7 @@ $('ingameNew')?.addEventListener('click', () => {
 	switchView('servers')
 	resetServerForm()
 	$('serverIngame').checked = true
-	$('serverFormTitle').textContent = 'Yeni oyun içi sunucu'
+	$('serverFormTitle').textContent = 'Yeni sponsor sunucu'
 	$('serverName')?.focus()
 })
 
