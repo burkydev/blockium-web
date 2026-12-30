@@ -7,7 +7,8 @@ import { runInBackground, trackUpdateCheck } from '../../../_lib/analytics.js';
  * { available, current, update: { version, notes, filename, sizeBytes, sha256,
  *   parts, uploadedAt, downloadUrl, manifest, signature, keyId } | null }
  *
- * Yalnızca yayında (active = 1) ve imzası doğrulanmış paket sunulur.
+ * Yalnızca yayında (active = 1) ve doğrulanmış paket sunulur. İmza anahtarı
+ * tanımlıysa imzalı, değilse SHA-256 bütünlük doğrulamalı imzasız paket döner.
  */
 export async function onRequestGet(context) {
 	const { request, env } = context;

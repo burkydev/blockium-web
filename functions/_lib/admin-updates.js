@@ -528,16 +528,6 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	/* ---------------------- B) Launcher Güncelleme ---------------------- */
 
 	if (action === 'launcher-update-init') {
-		if (!signingKeyConfigured(env)) {
-			return json(
-				{
-					error:
-						'İmza anahtarı (UPDATE_SIGNING_KEY) tanımlı değil. Güvenlik kuralları gereği imzasız paket yüklenemez/yayınlanamaz.',
-					code: 'signing_key_missing',
-				},
-				503,
-			);
-		}
 		const version = cleanVersion(body.version);
 		if (!version) return json({ error: 'Sürüm biçimi geçersiz (örn. 1.0.7).' }, 400);
 		const filename = cleanFilename(body.filename, `Blockium-Launcher-Setup-${version}.exe`);
@@ -589,9 +579,6 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	}
 
 	if (action === 'launcher-update-finish') {
-		if (!signingKeyConfigured(env)) {
-			return json({ error: 'İmza anahtarı tanımlı değil.', code: 'signing_key_missing' }, 503);
-		}
 		const id = Number(body.id);
 		const row = await env.DB.prepare(
 			`SELECT id, version, notes, filename, size_bytes, sha256, parts, uploaded_at, published_at
@@ -615,18 +602,24 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 			parts: row.parts,
 			uploadedAt: row.uploaded_at,
 		});
-		let signature;
-		try {
-			signature = await signManifest(env, manifest);
-		} catch (error) {
-			return json({ error: `İmzalama başarısız: ${String(error?.message || error)}`, code: 'signing_failed' }, 500);
+		// İmza anahtarı tanımlıysa paket imzalanır; tanımlı değilse SHA-256
+		// bütünlük doğrulamasıyla imzasız olarak doğrudan yayınlanabilir.
+		let signature = '';
+		let keyId = null;
+		if (signingKeyConfigured(env)) {
+			try {
+				signature = await signManifest(env, manifest);
+				keyId = env.UPDATE_KEY_ID || 'v1';
+			} catch (error) {
+				return json({ error: `İmzalama başarısız: ${String(error?.message || error)}`, code: 'signing_failed' }, 500);
+			}
 		}
 		await env.DB.prepare(
 			'UPDATE launcher_updates SET manifest = ?, signature = ?, key_id = ? WHERE id = ?',
 		)
-			.bind(manifest, signature, env.UPDATE_KEY_ID || 'v1', id)
+			.bind(manifest, signature, keyId, id)
 			.run();
-		return json({ ok: true, verified: true, signed: true, keyId: env.UPDATE_KEY_ID || 'v1' });
+		return json({ ok: true, verified: true, signed: Boolean(signature), keyId });
 	}
 
 	if (action === 'launcher-update-publish') {
@@ -640,8 +633,8 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 			.bind(id)
 			.first();
 		if (!row) return json({ error: 'Paket bulunamadı.' }, 404);
-		if (!row.signature || !row.manifest) {
-			return json({ error: 'Paket henüz imzalanmadı; önce doğrulama/imzalama adımını tamamla.' }, 400);
+		if (!row.manifest) {
+			return json({ error: 'Paket henüz doğrulanmadı; önce yükleme/doğrulama adımını tamamla.' }, 400);
 		}
 		const active = await env.DB.prepare(
 			'SELECT version FROM launcher_updates WHERE active = 1 AND deleted_at IS NULL LIMIT 1',

@@ -1149,7 +1149,7 @@
 							<div class="admin-card-head">
 								<div>
 									<h2>Launcher Otomatik Güncelleme</h2>
-									<p>Mevcut kurulumların arka planda indirip güvenli noktada uygulayacağı güncelleme paketi. Paket sunucuda Ed25519 ile imzalanır; launcher gömülü açık anahtarla doğrulamadan asla çalıştırmaz.</p>
+									<p>Mevcut kurulumların arka planda indirip güvenli noktada uygulayacağı güncelleme paketi. Paket parçalar hâlinde yüklenir ve SHA-256 bütünlük doğrulamasından geçer; imza anahtarı tanımlıysa ayrıca Ed25519 ile imzalanır.</p>
 								</div>
 							</div>
 							<div class="admin-alert" id="launcherSigningNotice" hidden></div>
@@ -1168,12 +1168,12 @@
 								</div>
 								<label class="admin-check">
 									<input type="checkbox" id="launcherUpdatePublish" checked />
-									<span>İmzalama doğrulandıktan sonra yayınla</span>
+									<span>Doğrulama tamamlandıktan sonra yayınla</span>
 								</label>
-								<button class="admin-btn admin-btn--primary" type="submit" id="launcherUpdateSubmit">Yükle ve imzala</button>
+								<button class="admin-btn admin-btn--primary" type="submit" id="launcherUpdateSubmit">Yükle ve yayınla</button>
 								<div class="field field--wide">
 									<div class="admin-progress" id="launcherUpdateProgress" hidden><span id="launcherUpdateProgressBar"></span></div>
-									<p class="admin-hint" id="launcherUpdateStatus">Paket parçalar hâlinde yüklenir, SHA-256 doğrulanır ve manifest Ed25519 ile imzalanır.</p>
+									<p class="admin-hint" id="launcherUpdateStatus">Paket parçalar hâlinde yüklenir, SHA-256 ile doğrulanır; imza anahtarı tanımlıysa manifest Ed25519 ile imzalanır.</p>
 								</div>
 							</form>
 						</div>

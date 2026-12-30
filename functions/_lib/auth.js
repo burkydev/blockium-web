@@ -292,7 +292,15 @@ export function updatePublicKey(env) {
 }
 
 export function signingKeyConfigured(env) {
-	return typeof env?.UPDATE_SIGNING_KEY === 'string' && env.UPDATE_SIGNING_KEY.trim().length > 0;
+	const value = typeof env?.UPDATE_SIGNING_KEY === 'string' ? env.UPDATE_SIGNING_KEY.trim() : '';
+	if (!value) return false;
+	if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+	try {
+		// importSigningKey base64 anahtarları en az 32 bayt bekler (fazlası kırpılır).
+		return base64ToBytes(value).length >= 32;
+	} catch {
+		return false;
+	}
 }
 
 const PKCS8_PREFIX = hexToBytes('302e020100300506032b657004220420');

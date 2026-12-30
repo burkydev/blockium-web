@@ -81,16 +81,17 @@ sayfalar, hesap paneli ve yönetim paneli aynı token'ları kullanır.
    paketi parça parça yüklenir, SHA-256 doğrulanır, atomik olarak yayınlanır.
    Eski sürümün parçaları yeni sürüm doğrulanana kadar silinmez. Genel indirme
    bağlantısı her zaman güncel aktif sürümü verir.
-2. **Launcher Güncelleme** (`launcher_updates`): mevcut kurulumlar için imzalı
-   otomatik güncelleme paketi. Paket yüklenince manifest Ed25519 ile imzalanır
-   (`UPDATE_SIGNING_KEY` → yalnızca Cloudflare gizli değişkeni; `UPDATE_KEY_ID`,
-   `UPDATE_PUBLIC_KEY`). Yayın yalnızca imza ve SHA-256 doğrulandıktan sonra,
-   sürüm önceki yayından büyükse yapılır.
+2. **Launcher Güncelleme** (`launcher_updates`): mevcut kurulumlar için
+   otomatik güncelleme paketi. Paket yüklenince SHA-256 doğrulanır ve manifest
+   oluşturulur. `UPDATE_SIGNING_KEY` tanımlıysa manifest ayrıca Ed25519 ile
+   imzalanır; tanımlı değilse paket imzasız olarak doğrudan yayınlanabilir.
+   Yayın, sürüm önceki yayından büyükse ve SHA-256 doğrulandıktan sonra yapılır.
 
-`GET /api/launcher/update` imzalı paketi `manifest`, `signature` ve `keyId` ile
-döner. Launcher istemcisi manifest alanlarını paket bilgisiyle karşılaştırır,
-imzayı derlemeye gömülü genel anahtarla doğrular ve sürüm düşürmeyi reddeder.
-Özel anahtar repoda ve istemcide bulunmaz; yüklenen `.exe` asla çalıştırılmaz.
+`GET /api/launcher/update` paketi `manifest`, `signature` ve `keyId` ile döner
+(imza anahtarı yoksa `signature` boş olur). Launcher istemcisi manifest
+alanlarını paket bilgisiyle karşılaştırır, indirilen dosyanın boyutunu ve
+SHA-256 özetini doğrular, sürüm düşürmeyi reddeder; imza varsa ve derlemeye
+genel anahtar gömülüyse imzayı da doğrular. Yüklenen `.exe` asla çalıştırılmaz.
 
 ## Yerelde açma
 
@@ -127,8 +128,8 @@ dosyaların öne çıkmasını engeller.
 > `DISCORD_CLIENT_SECRET` değeri Discord panelinden yenilenmelidir.
 
 Ortam değişkenleri Cloudflare panelinde tanımlıdır: `DISCORD_CLIENT_SECRET`,
-bot için `BLOCKIUM_API_TOKEN`, güncelleme imzası için `UPDATE_SIGNING_KEY`,
-`UPDATE_PUBLIC_KEY` ve `UPDATE_KEY_ID`. Şema değiştiyse migration'lar uygulanır
+bot için `BLOCKIUM_API_TOKEN`; isteğe bağlı güncelleme imzası için
+`UPDATE_SIGNING_KEY`, `UPDATE_PUBLIC_KEY` ve `UPDATE_KEY_ID`. Şema değiştiyse migration'lar uygulanır
 (eklemelidir, veri silmez):
 
 ```powershell
@@ -183,9 +184,10 @@ npx wrangler d1 migrations apply blockium-db --remote
 - Kurulum dosyası kod imzalama (Authenticode) sertifikasıyla imzalı değil;
   Windows "bilinmeyen yayıncı" uyarısı çıkarabilir. Sürüm arşivindeki SHA-256 ile
   doğrulanabilir.
-- Üretimde imzalı launcher güncellemesi için `UPDATE_SIGNING_KEY`,
+- Launcher otomatik güncellemesi varsayılan olarak imzasız (SHA-256 bütünlük
+  doğrulamalı) çalışır. İmzalı güncelleme istenirse `UPDATE_SIGNING_KEY`,
   `UPDATE_PUBLIC_KEY` ve `UPDATE_KEY_ID` Cloudflare ortamına tanımlanmalı ve
-  launcher bu genel anahtarla derlenmelidir.
+  launcher bu genel anahtarla derlenmelidir; anahtar yoksa imza adımı atlanır.
 - Launcher telemetrisi yoktur; kurulum, online launcher kullanıcısı ve launcher
   içi aktivite panelde "Ölçülemiyor" olarak görünür.
 - Analitik ve güncelleme yönetimi tabloları için `0015` ve `0016`, profil

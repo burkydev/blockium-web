@@ -10,7 +10,7 @@
 
 	Object.assign(titles, {
 		'site-updates': ['Launcher Site Güncellemesi', 'Siteden indirilen kurucu dosyayı yükle, doğrula ve atomik yayınla.'],
-		'launcher-updates': ['Launcher Güncelleme', 'Mevcut kurulumlar için imzalı otomatik güncelleme paketi yayınla.'],
+		'launcher-updates': ['Launcher Güncelleme', 'Mevcut kurulumlar için otomatik güncelleme paketi yayınla.'],
 		security: ['Güvenlik', 'İki adımlı doğrulama, kritik işlem onayı ve rol yönetimi.'],
 	})
 
@@ -120,7 +120,6 @@
 	function publishBadge(row) {
 		if (row.active) return badge('Yayında', 'ok')
 		if (row.publishedAt) return badge('Eski sürüm', 'warn')
-		if (row.signed === false && row.signatureMissing) return badge('İmzasız taslak', 'warn')
 		return badge('Taslak', 'warn')
 	}
 
@@ -172,7 +171,7 @@
 				setStatus(`Yükleniyor… ${index + 1}/${parts} parça`)
 			}
 
-			setStatus('Sunucuda bütünlük doğrulanıyor ve imzalanıyor…')
+			setStatus('Sunucuda bütünlük doğrulanıyor…')
 			const finish = await securePost({ action: actions.finish, id })
 			if (!finish.ok) throw new Error('Doğrulama başarısız.')
 
@@ -185,7 +184,9 @@
 			setStatus(
 				kind === 'site'
 					? 'Tamamlandı. Site indirme bölümü artık bu sürümü gösteriyor.'
-					: 'Tamamlandı. Paket imzalandı ve launcher güncelleme ucu bu sürümü sunuyor.',
+					: finish.signed
+						? 'Tamamlandı. Paket imzalandı ve launcher güncelleme ucu bu sürümü sunuyor.'
+						: 'Tamamlandı. Paket doğrulandı ve launcher güncelleme ucu bu sürümü sunuyor.',
 			)
 			toast(publish ? `${version} yayınlandı.` : `${version} taslak olarak yüklendi.`)
 		} catch (error) {
@@ -312,8 +313,8 @@
 				notice.className = 'admin-alert admin-alert--ok'
 				notice.textContent = `İmza imzalama hazır (anahtar kimliği: ${data.keyId || 'v1'}). ${data.publicKey ? 'Launcher açık anahtarı: ' + data.publicKey : 'UPDATE_PUBLIC_KEY tanımlı değil; launcher derlemesine gömülü açık anahtarın ortam değişkeniyle eşleştiğinden emin ol.'}`
 			} else {
-				notice.className = 'admin-alert admin-alert--error'
-				notice.textContent = 'UPDATE_SIGNING_KEY tanımlı değil. Güvenlik gereği imzasız güncelleme yüklenemez/yayınlanamaz. Cloudflare panelinden bu gizli değişkeni ekleyin.'
+				notice.className = 'admin-alert admin-alert--ok'
+				notice.textContent = 'İmza anahtarı tanımlı değil; güncelleme paketleri SHA-256 bütünlük doğrulamasıyla imzasız olarak doğrudan yayınlanır. İstersen Cloudflare panelinden UPDATE_SIGNING_KEY ekleyerek imzalamayı açabilirsin.'
 			}
 		}
 		const list = data.updates || []
@@ -335,7 +336,7 @@
 			tr.appendChild(el('td', '', row.filename))
 			tr.appendChild(el('td', '', formatBytes(row.sizeBytes)))
 			const signed = el('td')
-			signed.appendChild(badge(row.signature ? 'İmzalı' : 'İmzasız', row.signature ? 'ok' : 'warn'))
+			signed.appendChild(badge(row.signature ? 'İmzalı' : 'İmzasız (doğrudan)', row.signature ? 'ok' : 'muted'))
 			tr.appendChild(signed)
 			tr.appendChild(el('td', '', row.uploadedBy))
 			tr.appendChild(el('td', '', formatDate(row.uploadedAt)))
@@ -344,7 +345,7 @@
 			tr.appendChild(state)
 			const actions = el('td')
 			if (!row.active) {
-				if (!row.publishedAt && row.signature) {
+				if (!row.publishedAt) {
 					const publishBtn = button('Yayınla', 'admin-btn admin-btn--primary admin-btn--tiny', async (event) => {
 						await busy(event.currentTarget, async () => {
 							try {
