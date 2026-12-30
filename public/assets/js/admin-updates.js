@@ -40,9 +40,9 @@
 	}
 
 	async function securePost(body) {
-		const send = async () => {
+		// Her kritik işlemde adım şifresi yeniden sorulur; önceki token otomatik kullanılmaz.
+		const send = async (stepup) => {
 			const headers = {}
-			const stepup = getStepUp()
 			if (stepup) headers['X-Admin-Stepup'] = stepup
 			const response = await fetch('/api/admin', {
 				method: 'POST',
@@ -53,7 +53,7 @@
 			return { response, data }
 		}
 
-		let result = await send()
+		let result = await send(null)
 		if (result.response.status === 403 && result.data?.code === 'step_up_required') {
 			const code = window.prompt('Bu kritik işlem için yönetici adım şifresini (veya 6 haneli doğrulama kodunu) gir:')
 			if (!code) {
@@ -78,8 +78,8 @@
 				error.status = 403
 				throw error
 			}
-			setStepUp(verified.token, verified.expiresAt)
-			result = await send()
+			setStepUp(null, 0)
+			result = await send(verified.token)
 		}
 
 		if (!result.response.ok) {
