@@ -1,6 +1,3 @@
-# wrangler.toml yalnızca build/test araçları için; siteye yüklenmez
-vercel.json
-
 # wrangler.toml, .dev.vars ve kardeş dosyalar kök dizinden yapılan yanlış bir
 # dağıtımda herkese açık hale gelmesin (asıl çözüm: kökü hiç yüklememek).
 ../wrangler.toml

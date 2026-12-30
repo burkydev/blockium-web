@@ -1,171 +1,145 @@
-# Blockium Launcher — tanıtım sitesi ve API
+# Blockium — site ve API
 
-Cloudflare Pages üzerinde yayınlanır. İki katman var:
+`https://blockium.com.tr` adresinde yayınlanan Blockium Launcher sitesi. Cloudflare
+Pages üzerinde çalışır, build adımı yoktur:
 
-- **Statik site** (`public/`): tanıtım sayfası, launcher giriş sayfası. CDN'den
-  servis edilir, dış istek yapmaz.
-- **API** (`functions/`): Discord OAuth girişi, launcher sürümü, VIP kaydı,
-  Discord hesap eşleştirmesi ve duyuru kuyruğu. Veri deposu **Cloudflare D1**
+- **Statik site** (`public/`): tanıtım sayfası, sürüm arşivi, hesap sayfası ve 404.
+  CDN'den servis edilir; harici CDN, font servisi veya izleme betiği yoktur.
+- **API** (`functions/`): Discord OAuth girişi, launcher girişi, sürüm/haber/sunucu
+  uçları, pelerin galerisi ve Discord botu uçları. Veri deposu **Cloudflare D1**
   (`blockium-db`).
 
-``` 
+```
 Blockium-web/
-├─ public/                   statik çıktı (Pages "build output" dizini)
-│  ├─ index.html
-│  ├─ launcher/              launcher giriş sayfası
-│  ├─ assets/                css, js, fonts, img
-│  └─ _headers               Cloudflare Pages başlıkları
-├─ functions/                Pages Functions (API)
-│  ├─ _lib/                  oturum, imza, servis anahtarı yardımcıları
+├─ public/                     statik çıktı (Pages "build output" dizini)
+│  ├─ index.html               ana sayfa (launcher, indirme, sunucular, haberler, pelerinler, SSS)
+│  ├─ surumler/index.html      sürüm arşivi ve SHA-256 doğrulama
+│  ├─ hesap/index.html         Discord oturumu, üyelik durumu, pelerin seçimi
+│  ├─ 404.html                 bulunamadı sayfası
+│  ├─ assets/
+│  │  ├─ css/site.css          tüm tasarım sistemi
+│  │  ├─ js/                   site.js (ortak), home.js, surumler.js, hesap.js
+│  │  ├─ fonts/                Archivo variable (latin + latin-ext, self-hosted)
+│  │  └─ img/                  logo.svg, og.png
+│  ├─ _headers                 güvenlik başlıkları (CSP dahil) ve önbellek kuralları
+│  ├─ _redirects               www → apex, eski /launcher → /#indir
+│  ├─ robots.txt, sitemap.xml
+├─ functions/                  Pages Functions (API)
+│  ├─ _lib/                    oturum, imza, servis anahtarı, Discord yardımcıları
 │  └─ api/
-│     ├─ auth/               Discord OAuth2 girişi ve geri dönüşü
-│     ├─ discord/vip/        bot için VIP okuma-yazma
-│     ├─ discord/link-code/  Discord ↔ Blockium hesap eşleştirmesi
-│     ├─ discord/profile/    bot için profil okuma
-│     ├─ discord/launcher/   bot için launcher sürümü
-│     └─ discord/announcements/  bot için duyuru kuyruğu
-├─ migrations/               D1 şeması (0001–0004)
-└─ wrangler.toml             D1 bağlantısı ve ortam değişkenleri
+│     ├─ auth/                 Discord OAuth2 girişi, callback, launcher loopback (join)
+│     ├─ capes/                pelerin galerisi; doku /api/capes/<id>.png
+│     ├─ me.js                 oturum bilgisi (GET) / çıkış (DELETE)
+│     ├─ launcher/             releases, news, servers, token, me, membership, update
+│     └─ discord/              bot uçları (invite, vip, profile, link-code, launcher, announcements)
+├─ migrations/                 D1 şeması (0001–0014)
+└─ wrangler.toml               D1 bağlantısı ve ortam değişkenleri
 ```
 
-## Bot entegrasyonu (servis anahtarı)
+## Tasarım
 
-Bot, `/api/discord/*` uçlarına `Authorization: Bearer <BLOCKIUM_API_TOKEN>`
-başlığıyla erişir. Anahtar **hiçbir zaman** depoya yazılmaz; yalnızca Cloudflare
-ortam değişkeninde durur ve D1'de kopyası tutulmaz.
+İsviçre tipografik afiş yönü: beyaz zemin, siyah mürekkep, tek vurgu Klein mavisi
+(`#002fa7`), tek yazı ailesi Archivo variable, görünür 12 kolon hairline grid.
+Köşe yuvarlaklığı, gölge, gradient yoktur. İmza öğesi, açılışta mavi karelere
+düşerek tamamlanan piksel "B" bloğudur (`block-art`); aynı motif `logo.svg` ve
+`favicon` olarak kullanılır. `prefers-reduced-motion` desteği vardır.
 
-Kurulum (bir kez):
-
-```powershell
-npx wrangler d1 migrations apply blockium-db --remote
-npx wrangler pages secret put BLOCKIUM_API_TOKEN --project-name blockium-web
-```
-
-Aynı değeri botun `.env` dosyasındaki `BLOCKIUM_API_TOKEN` alanına yaz. Botun
-`BLOCKIUM_API_URL` değeri ise bu projenin adresi olmalı:
-
-```
-BLOCKIUM_API_URL=https://blockium-web.pages.dev
-BLOCKIUM_API_TOKEN=<Cloudflare'e girilen anahtarın aynısı>
-```
-
-Anahtar tanımlı değilse uçlar `503 server_misconfigured`, yanlışsa
-`401 unauthorized` döner. Bot bu iki durumu birbirinden ayırt edip kullanıcıya
-doğru mesajı gösterir.
-
-Kurulum dosyası (`Blockium-Launcher-Setup.exe`) boyutu Cloudflare Pages'in
-25 MiB dosya limitini aştığı için bu repoda tutulmaz; GitHub Releases üzerinden
-yayınlanır ve sitedeki indirme butonu oraya bağlanır. Sürümler ayrı, herkese
-açık bir depoda durur — bu depo (site kaynak kodu) gizlidir:
-
-```
-https://github.com/burkydev/blockium-releases/releases/latest/download/Blockium-Launcher-Setup.exe
-```
-
-Yeni sürüm çıkınca kurulum dosyasını sürüm deposuna yükle, `index.html`
-içindeki bağlantıyı **ve** D1 kaydını güncelle — bot `/version` komutunda
-sabit bağlantı değil, D1 kaydını okur:
-
-```powershell
-gh release create v1.0.2 Blockium-Launcher-Setup.exe --repo burkydev/blockium-releases --title "Blockium Launcher 1.0.2"
-npx wrangler d1 execute blockium-db --remote --file seed-release.sql
-```
+- Durum ve metinler yalnızca gerçek API yanıtlarından gelir. Veri yoksa veya istek
+  başarısızsa uydurma içerik gösterilmez; "—", boş durum ya da hata notu yazılır.
+- İçerik güncellemek için HTML düzenlemek gerekmez: sürümler `launcher_releases`,
+  haberler `launcher_news`, sunucular `launcher_servers`, pelerinler `capes`
+  tablolarından okunur.
+- Yeni sürüm çıkınca kurulum dosyasını GitHub Releases'e yükle ve D1'deki
+  `launcher_releases` kaydını güncelle; site ve launcher aynı kaydı kullanır.
 
 ## Yerelde açma
 
-`index.html` dosyasını çift tıklaman yeterli; build adımı yok. Fontlar `file://`
-altında yüklenmez, bu yüzden gerçek görünüm için basit bir sunucu kullan:
+Build adımı yok. Basit bir statik sunucu yeterlidir; API uçları için
+`wrangler pages dev` gerekir:
 
 ```powershell
 cd "$env:USERPROFILE\Desktop\Blockium-web"
-python -m http.server 8080
+npx wrangler pages dev
 ```
 
-Sonra `http://localhost:8080` adresini aç.
+Yalnızca tasarımı görmek için herhangi bir statik sunucu da kullanılabilir
+(`public/` kökü); API'ler yanıt vermezse arayüz hata durumlarını gösterir.
 
 ## Yayına alma
 
-Site şu an `https://blockium-web.pages.dev/` adresinde, Cloudflare Pages'in
-**Direct Upload** projesi olarak yayında. Build adımı yok; çıktı dizini kök
-dizindir (`/`).
-
-Direct Upload projeleri sonradan Git entegrasyonuna çevrilemez (Cloudflare API
-`You cannot update the source object in a Direct Uploads project` hatası verir).
-Bu yüzden `main` dalına push tek başına siteyi güncellemez. Güncelleme:
+Cloudflare Pages **Direct Upload** projesi (`blockium-web`). `main` dalına push tek
+başına siteyi güncellemez; ayrıca deploy gerekir:
 
 ```powershell
 cd "$env:USERPROFILE\Desktop\Blockium-web"
+$env:CI='1'
 node "$env:USERPROFILE\AppData\Local\Temp\opencode\node_modules\wrangler\bin\wrangler.js" `
-  pages deploy --project-name blockium-web --branch main --commit-dirty=true
+  pages deploy --commit-dirty=true
 ```
 
-`public/` klasörü statik çıktı, `functions/` ise API'dir. Dizin **verilmez**;
 `wrangler.toml` içindeki `pages_build_output_dir = "public"` okunur ve yalnızca
-`public/` yüklenir.
+`public/` yüklenir. `public/.assetsignore` yanlış bir kök dağıtımında gizli
+dosyaların öne çıkmasını engeller.
 
 > **Önemli:** `wrangler pages deploy .` yazmayın. O biçim depo kökünü yükler ve
 > `.dev.vars`, `wrangler.toml`, `functions/` gibi dosyaları herkese açık hale
 > getirir. Böyle bir dağıtım yapıldıysa hemen silinmeli ve
 > `DISCORD_CLIENT_SECRET` değeri Discord panelinden yenilenmelidir.
 
-Şema değiştiyse önce migrasyonu uygula:
+Ortam değişkenleri (`DISCORD_CLIENT_SECRET`, bot için `BLOCKIUM_API_TOKEN`) Cloudflare
+panelinde tanımlıdır; `.dev.vars` yalnızca yerel geliştirme içindir ve depoya
+girmez. Şema değiştiyse:
 
 ```powershell
 npx wrangler d1 migrations apply blockium-db --remote
 ```
 
-Otomatik deploy istiyorsan Cloudflare panelinde **yeni** bir Pages projesi
-oluşturup bu GitHub deposuna bağla (framework "None", build komutu boş, çıktı
-dizini `public`), sonra `blockium-web.pages.dev` adresini o projeye taşı.
-Ortam değişkenlerini (`BLOCKIUM_API_TOKEN`, `DISCORD_CLIENT_SECRET`) yeni
-projeye de eklemeyi unutma.
+## Bot entegrasyonu (servis anahtarı)
 
-| Ortam | Yapılacak |
-| --- | --- |
-| Cloudflare Pages (mevcut) | `wrangler pages deploy .` ile elle yükle. `public/_headers` otomatik okunur. |
-| Cloudflare Pages (yeni, Git'li) | Depoyu bağla, framework "None", build komutu boş, çıktı dizini `public`. Her `main` push'unda otomatik yayınlanır. |
-| Netlify / Vercel / GitHub Pages | Yalnızca statik site çalışır; API (Functions, D1) yoktur. |
+Bot, `/api/discord/*` uçlarına `Authorization: Bearer <BLOCKIUM_API_TOKEN>`
+başlığıyla erişir. Anahtar depoya yazılmaz. Tanımlı değilse uçlar
+`503 server_misconfigured`, yanlışsa `401 unauthorized` döner.
 
 ## Güvenlik
 
-- **Dış istek yok.** Sayfa hiçbir CDN, font servisi, analitik veya izleme betiği
-  çağırmaz. Fontlar yerel `woff2`, görseller yerel PNG.
-- **CSP meta etiketi** `index.html` içinde: `default-src 'self'`, `object-src 'none'`,
-  `base-uri 'none'`, `form-action 'none'`, `connect-src 'none'`.
-- **`_headers` / `vercel.json`** ile HSTS, `X-Content-Type-Options`,
-  `Referrer-Policy`, `Permissions-Policy` ve çerçeve engelleme başlıkları.
-- **`target="_blank"`** bağlantıları `rel="noopener noreferrer"` taşır.
-- **Depolanan veri yok.** Çerez, `localStorage`, oturum yazımı yok.
-- **Form yok.** Kullanıcı girdisi alınmaz, `innerHTML` ile DOM yazımı yapılmaz.
-- **Sürüm sabit.** Harici kütüphane yok; tedarik zinciri riski taşımaz.
+- **Dış istek yok.** Fontlar self-hosted `woff2`, görseller yerel; sayfa hiçbir
+  CDN, analitik veya izleme betiği çağırmaz. Tek istisna pelerin görselleri
+  (`/api/capes/*`) ve Discord avatar/sunucu ikonudur (`cdn.discordapp.com`).
+- **CSP `_headers` içinde:** `script-src 'self'` (inline script yok), `style-src
+  'self' 'unsafe-inline'` (blok hücrelerinin animasyon gecikmesi için), `img-src
+  'self' data: https://cdn.discordapp.com`, `connect-src 'self'`,
+  `frame-ancestors 'none'`.
+- HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`,
+  `X-Frame-Options` ve COOP başlıkları `_headers` ile gönderilir.
+- **DOM güvenliği.** API verisi `innerHTML` ile yazılmaz; tüm düğümler DOM API'si
+  ve `textContent` ile oluşturulur. İndirme/davet bağlantıları yalnızca `https:`
+  veya aynı köken göreli adres kabul eder.
+- **Hesap sayfası** `noindex, nofollow` ve `no-store` başlıklarıyla servis edilir;
+  oturum çerezi `HttpOnly` ve `SameSite=Lax` olarak ayarlanır.
 
-### Dosya bütünlüğü
+## Launcher bağlantısı
 
-`index.html` içindeki SHA-256, GitHub Releases'teki kurulum dosyasıyla birebir
-eşleşir:
+Launcher'ın kullandığı sözleşmeler korunur:
 
-```
-a85a441471938fe1a782c81ed50105631637d99583c646924533e8e36c2ecf91
-```
+| Uç | Açıklama |
+| --- | --- |
+| `GET /api/launcher/releases` | Yayındaki sürümler; `latest` en güncel kayıttır |
+| `GET /api/launcher/news` | Yayındaki haberler (en fazla 6) |
+| `GET /api/launcher/servers` | Yayındaki sunucular |
+| `GET /api/launcher/token` | Launcher oturum belirteci |
+| `GET /api/launcher/me` | Kullanıcı ve Discord üyelik durumu |
+| `GET /api/launcher/membership` | Sunucu/rol üyeliği denetimi |
+| `GET /api/launcher/update/<target>/<arch>/<version>` | Güncelleme yanıtı |
+| `GET /api/auth/login?port=<port>` | Launcher için loopback Discord girişi |
 
-Kurulum dosyası değişirse hem `index.html` içindeki iki yeri hem de bu README'yi
-güncelle. Doğrulama:
-
-```powershell
-Get-FileHash .\Blockium-Launcher-Setup-1.0.0.exe -Algorithm SHA256
-```
+Launcher kaynak kodu değiştiğinde bu sözleşmeler yeni launcher'a göre uyarlanacak;
+site tarafındaki istemci kodu (`public/assets/js/`) yalnızca yukarıdaki uçları
+kullanır.
 
 ## Bilinen sınırlar
 
-- Kurulum dosyası kod imzalama sertifikasıyla imzalı değil; Windows SmartScreen
-  uyarısı bu yüzden çıkar. Sertifika alındığında `signtool` ile imzalanmalı.
-- Çevrimdışı profil nedeniyle skin yalnızca yerel istemcide görünür. Sitedeki SSS
-  bunu açıkça yazıyor.
-- Tarayıcı desteği: son iki sürüm Chrome, Edge, Firefox, Safari. `color-mix()`
-  kullanıldığı için Safari 16.2 öncesi arka plan tonu düz kalır.
-
-## İçerik güncelleme
-
-Ekran görüntüleri `assets/img/` altında, 1228×610 (açılış ekranı 1382×744).
-Yenisiyle değiştirirken aynı oranı koru; HTML'deki `width`/`height` değerlerini de
-güncelle ki sayfa zıplamasın.
+- Kurulum dosyası kod imzalama sertifikasıyla imzalı değil; Windows "bilinmeyen
+  yayıncı" uyarısı çıkabilir. Sürüm arşivindeki SHA-256 ile doğrulanabilir.
+- Tarayıcı desteği: son iki sürüm Chrome, Edge, Firefox, Safari.
+- JavaScript kapalıysa sayfa iskeleti ve sabit içerik görünür, API bölümleri boş
+  kalır.
