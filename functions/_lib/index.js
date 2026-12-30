@@ -117,14 +117,26 @@ export function avatarUrl(user) {
 	return `https://cdn.discordapp.com/avatars/${user.discord_id}/${user.avatar}.${animated ? 'gif' : 'png'}?size=128`;
 }
 
-/** Shape sent to the browser. The Discord ID is only exposed to its owner. */
-export function publicUser(user) {
+/**
+ * Shape sent to the browser. The Discord ID is only exposed to its owner.
+ * `origin` verilirse kullanıcının yüklediği avatarın göreli yolunu mutlak
+ * adrese çevirir (launcher gibi tarayıcı dışı istemciler için).
+ */
+export function publicUser(user, origin) {
 	if (!user) return null;
+	const customAvatar = user.avatar_updated_at
+		? `/api/avatar/${encodeURIComponent(user.discord_id)}?v=${user.avatar_updated_at}`
+		: null;
+	let resolvedAvatar = customAvatar || avatarUrl(user);
+	if (resolvedAvatar && resolvedAvatar.startsWith('/') && origin) {
+		resolvedAvatar = `${String(origin).replace(/\/+$/, '')}${resolvedAvatar}`;
+	}
 	return {
 		id: user.discord_id,
 		username: user.username,
 		globalName: user.global_name,
-		avatarUrl: avatarUrl(user),
+		avatarUrl: resolvedAvatar,
+		hasCustomAvatar: Boolean(customAvatar),
 		provider: user.provider || 'discord',
 		admin: isAdmin(user.discord_id),
 		banned: Boolean(user.banned),
@@ -144,7 +156,8 @@ export async function currentUser(request, env) {
 		const now = Math.floor(Date.now() / 1000);
 		const row = await env.DB.prepare(
 			`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason,
-			        COALESCE(u.provider, 'discord') AS provider
+			        COALESCE(u.provider, 'discord') AS provider,
+			        (SELECT updated_at FROM user_avatars a WHERE a.user_id = u.discord_id) AS avatar_updated_at
 			 FROM sessions s JOIN users u ON u.discord_id = s.discord_id
 			 WHERE s.token_hash = ? AND s.expires_at > ? AND u.banned = 0`,
 		)
@@ -170,7 +183,8 @@ export async function bearerUser(request, env) {
 	const now = Math.floor(Date.now() / 1000);
 	const row = await env.DB.prepare(
 		`SELECT u.discord_id, u.username, u.global_name, u.avatar, u.created_at, u.banned, u.ban_reason,
-		        COALESCE(u.provider, 'discord') AS provider
+		        COALESCE(u.provider, 'discord') AS provider,
+		        (SELECT updated_at FROM user_avatars a WHERE a.user_id = u.discord_id) AS avatar_updated_at
 		 FROM launcher_tokens t JOIN users u ON u.discord_id = t.discord_id
 		 WHERE t.token_hash = ? AND t.expires_at > ? AND u.banned = 0`,
 	)

@@ -1,9 +1,10 @@
 /**
- * Discord sunucu üyeliği kontrolü.
+ * Discord sunucu üyeliği bilgisi.
  *
- * Launcher'da oynayabilmek için üyenin Blockium Discord sunucusunda olması
- * şarttır. Kontrol, sunucuda bulunan bir bot ile yapılır; bot yalnızca üyelik
- * sorgular (kullanıcı eklemez, rol vermez).
+ * Oynamak Blockium Discord sunucusuna katılmayı gerektirmez; üyelik yalnızca
+ * bilgi amaçlı sorgulanır ve panelde/profil yanıtlarında gösterilir. Kontrol,
+ * sunucuda bulunan bir bot ile yapılır; bot yalnızca üyelik sorgular (kullanıcı
+ * eklemez, rol vermez).
  */
 
 /** Bot tokeni olmadan kontrol yapılamaz; bu durum ayrıca raporlanır. */
@@ -69,7 +70,7 @@ async function fetchMember(env, token, discordId) {
 		member: true,
 		role: hasRole,
 		pending: Boolean(data.pending),
-		// Rol bilgi amaçlı taşınır; oyun kapısı yalnızca sunucu üyeliğine bakar.
+		// Rol bilgi amaçlı taşınır; oyun erişimi sunucu üyeliğine bağlı değildir.
 		reason: 'ok',
 	};
 }
@@ -125,27 +126,17 @@ export async function refreshGuildStatus(env, discordId) {
 /**
  * Üyeliğin oyun açmaya yetip yetmediği.
  *
- * Sunucuda olmak yeterlidir. Rol ayrı bir bot tarafından verilir ve mevcut
- * üyelerin hepsinde bulunmadığı için oyun kapısında zorunlu tutulmaz; yoksa
- * gerçek üyeler de oyundan men edilirdi.
+ * Oyun erişimi Discord sunucusuna katılmaya bağlı değildir; hesabı yasaklı
+ * olmayan herkes oynayabilir (yasak kontrolü çağıran tarafta yapılır).
  */
-export function isPlayAllowed(status) {
-	return Boolean(status?.member);
+export function isPlayAllowed() {
+	return true;
 }
 
 /** Siteye ve launcher'a gösterilecek insan dili durum. */
 export function membershipMessage(status) {
-	if (!status?.configured) {
-		return {
-			code: 'not_configured',
-			message: 'Sunucu üyeliği kontrolü yapılandırılmamış.',
-		};
-	}
-	if (status.member) {
+	if (status?.member) {
 		return { code: 'ok', message: 'Discord sunucusunda üyesin.' };
 	}
-	return {
-		code: 'not_member',
-		message: 'Oynamak için Blockium Discord sunucusuna katılman gerekiyor.',
-	};
+	return { code: 'ok', message: 'Oyun erişimin açık.' };
 }

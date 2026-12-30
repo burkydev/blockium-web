@@ -14,6 +14,40 @@ import {
 	verifyPassword,
 } from '../../_lib/auth.js';
 
+/** Yüklenen avatar baytlarının gerçek türünü sihirli baytlardan okur. */
+function detectImageMime(bytes) {
+	if (
+		bytes.length >= 8 &&
+		bytes[0] === 0x89 &&
+		bytes[1] === 0x50 &&
+		bytes[2] === 0x4e &&
+		bytes[3] === 0x47 &&
+		bytes[4] === 0x0d &&
+		bytes[5] === 0x0a &&
+		bytes[6] === 0x1a &&
+		bytes[7] === 0x0a
+	) {
+		return 'image/png';
+	}
+	if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+		return 'image/jpeg';
+	}
+	if (
+		bytes.length >= 12 &&
+		bytes[0] === 0x52 &&
+		bytes[1] === 0x49 &&
+		bytes[2] === 0x46 &&
+		bytes[3] === 0x46 &&
+		bytes[8] === 0x57 &&
+		bytes[9] === 0x45 &&
+		bytes[10] === 0x42 &&
+		bytes[11] === 0x50
+	) {
+		return 'image/webp';
+	}
+	return null;
+}
+
 /**
  * Hesap alanı: profil bilgisi, görünen ad, kullanıcı adı/şifre belirleme veya
  * değiştirme ve oturum iptali. Discord ile giriş yapmış bir hesap buradan
@@ -166,6 +200,46 @@ export async function onRequestPost({ request, env }) {
 			return json({ error: 'Hesap güncellenemedi.' }, 500);
 		}
 		return json({ ok: true, username: username.trim(), hasPassword: true });
+	}
+
+	if (action === 'avatar') {
+		const dataUrl = typeof body.image === 'string' ? body.image : '';
+		const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
+		if (!match) return json({ error: 'Desteklenmeyen görsel biçimi. PNG, JPEG veya WebP yükle.' }, 400);
+		let bytes;
+		try {
+			const binary = atob(match[1].replace(/\s+/g, ''));
+			bytes = new Uint8Array(binary.length);
+			for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+		} catch {
+			return json({ error: 'Görsel okunamadı.' }, 400);
+		}
+		if (bytes.length < 32 || bytes.length > 2 * 1024 * 1024) {
+			return json({ error: 'Görsel boyutu 2 MB sınırını aşıyor.' }, 400);
+		}
+		const mime = detectImageMime(bytes);
+		if (!mime) return json({ error: 'Dosya geçerli bir PNG, JPEG veya WebP görseli değil.' }, 400);
+
+		const stamp = Date.now();
+		await env.DB.prepare(
+			`INSERT INTO user_avatars (user_id, mime, image, updated_at) VALUES (?, ?, ?, ?)
+			 ON CONFLICT(user_id) DO UPDATE SET
+			   mime = excluded.mime, image = excluded.image, updated_at = excluded.updated_at`,
+		)
+			.bind(user.discord_id, mime, bytes, stamp)
+			.run();
+		return json({
+			ok: true,
+			avatarUrl: `/api/avatar/${user.discord_id}?v=${stamp}`,
+			hasCustomAvatar: true,
+		});
+	}
+
+	if (action === 'remove-avatar') {
+		await env.DB.prepare('DELETE FROM user_avatars WHERE user_id = ?')
+			.bind(user.discord_id)
+			.run();
+		return json({ ok: true, hasCustomAvatar: false });
 	}
 
 	if (action === 'revoke-sessions') {

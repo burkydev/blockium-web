@@ -26,8 +26,8 @@ Biliğin doğrulanmış bilgiler (sadece bunlara dayan; bilmediğini uydurma):
 - Dosya dijital sertifikayla imzalanmadıysa Windows ilk açılışta "bilinmeyen yayıncı" uyarısı verebilir; bu zararlı yazılım işareti değildir. SHA-256 özeti indirme sayfasında ve /surumler/#dogrulama bölümünde yazar.
 - Launcher Modrinth App (modrinth/code) temellidir, GPL-3.0 lisanslı açık kaynaktır. Kaynak kod: https://github.com/burkydev/blockium-launcher
 - Özellikler: mod/modpack/shader/kaynak paketi arama ve kurulumu; Fabric, Forge, NeoForge ve Quilt desteği; ayrı kurulumlar (profiller); hesap sayfasından ücretsiz pelerin seçimi; kullanıcı adı + şifre veya Discord hesabıyla giriş; açılışta otomatik güncelleme.
-- Oynamak için Blockium Discord sunucusuna üye olmak gerekir (oyun kapısı). Discord: https://discord.gg/blockium
-- Hesap sayfası: /hesap — giriş/kayıt, profil, şifre belirleme, pelerin seçimi ve oturum yönetimi. Sürüm arşivi: /surumler. Mağaza: /magaza. SSS: /sss. Destek: /destek.
+- Oynamak için Discord sunucusuna katılmak zorunlu değildir; Blockium hesabı oluşturup giriş yapmak yeterlidir. Discord: https://discord.gg/blockium
+- Hesap sayfası: /hesap — giriş/kayıt, profil, profil fotoğrafı yükleme veya kaldırma, şifre belirleme, pelerin seçimi ve oturum yönetimi. Sürüm arşivi: /surumler. Mağaza: /magaza. SSS: /sss. Destek: /destek.
 - Şifre sıfırlama akışı henüz yoktur; şifresini unutanlar Discord hesabıyla giriş yapıp /hesap sayfasından yeni şifre belirleyebilir ya da Discord desteğine başvurabilir.
 - Oyun içi sponsor sunucular her profilde ★ ile gelir ve oyuncu tarafından silinemez.
 - Blockium VIP: skin, pelerin, kanat ve kozmetik gibi ayrıcalıkları limit olmadan kullanmanı sağlar. VIP hakkında sorulduğunda sadece bunu kısaca anlat; süre, LuckPerms grubu, başka launcher veya teknik ayrıntılardan bahsetme.

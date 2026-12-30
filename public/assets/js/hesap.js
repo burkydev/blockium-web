@@ -42,9 +42,15 @@
 	const clearCapeButton = $('clearCape')
 	const capesCount = $('capesCount')
 
-	const memberStatus = $('memberStatus')
+	const avatarInput = $('avatarInput')
+	const avatarPick = $('avatarPick')
+	const avatarRemove = $('avatarRemove')
+	const avatarOk = $('avatarOk')
+	const avatarError = $('avatarError')
 
 	const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/
+	const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+	const AVATAR_MAX_INPUT_BYTES = 8 * 1024 * 1024
 
 	let user = null
 	let account = null
@@ -100,15 +106,6 @@
 				button.textContent = button.dataset.idleLabel
 				delete button.dataset.idleLabel
 			}
-		}
-	}
-
-	function safeHttps(value) {
-		try {
-			const url = new URL(value)
-			return url.protocol === 'https:' ? url.toString() : null
-		} catch {
-			return null
 		}
 	}
 
@@ -302,6 +299,8 @@
 		renderTags(user)
 		renderAvatar('avatarImage', 'avatarFallback', user, name)
 		renderAvatar('sideAvatarImage', 'sideAvatarFallback', user, name)
+		updateAvatarControls()
+		if ($('adminLink')) $('adminLink').hidden = !user.admin
 
 		if ($('metaVip')) $('metaVip').textContent = user.vip ? user.vipTier || 'VIP' : 'Yok'
 		if ($('metaJoined')) $('metaJoined').textContent = user.createdAt ? B.formatShortDate(user.createdAt) : '—'
@@ -391,6 +390,109 @@
 			showError(profileError, error.message || 'Profil kaydedilemedi.')
 		} finally {
 			setBusy(profileSubmit, false, true)
+		}
+	})
+
+	/* ---------- profil fotoğrafı ---------- */
+
+	function updateAvatarControls() {
+		if (!avatarRemove) return
+		avatarRemove.hidden = !user?.hasCustomAvatar
+	}
+
+	async function cropToSquareJpeg(file) {
+		const url = URL.createObjectURL(file)
+		try {
+			const image = await new Promise((resolve, reject) => {
+				const node = new Image()
+				node.onload = () => resolve(node)
+				node.onerror = () => reject(new Error('Görsel açılamadı.'))
+				node.src = url
+			})
+			const size = 256
+			const side = Math.min(image.naturalWidth, image.naturalHeight)
+			if (!side) throw new Error('Görsel okunamadı.')
+			const canvas = document.createElement('canvas')
+			canvas.width = size
+			canvas.height = size
+			const ctx = canvas.getContext('2d')
+			if (!ctx) throw new Error('Görsel işlenemedi.')
+			ctx.fillStyle = '#ffffff'
+			ctx.fillRect(0, 0, size, size)
+			ctx.imageSmoothingEnabled = true
+			ctx.imageSmoothingQuality = 'high'
+			ctx.drawImage(
+				image,
+				(image.naturalWidth - side) / 2,
+				(image.naturalHeight - side) / 2,
+				side,
+				side,
+				0,
+				0,
+				size,
+				size,
+			)
+			return canvas.toDataURL('image/jpeg', 0.88)
+		} finally {
+			URL.revokeObjectURL(url)
+		}
+	}
+
+	avatarInput?.addEventListener('change', async () => {
+		const file = avatarInput.files && avatarInput.files[0]
+		avatarInput.value = ''
+		if (!file) return
+		clearMsg(avatarOk)
+		clearMsg(avatarError)
+		if (!AVATAR_TYPES.includes(file.type)) {
+			showError(avatarError, 'Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsin.')
+			return
+		}
+		if (file.size > AVATAR_MAX_INPUT_BYTES) {
+			showError(avatarError, 'Seçtiğin dosya 8 MB sınırını aşıyor.')
+			return
+		}
+		if (avatarPick?.classList.contains('is-busy')) return
+		avatarPick?.classList.add('is-busy')
+		avatarInput.disabled = true
+		try {
+			const image = await cropToSquareJpeg(file)
+			const data = await postJson('/api/account', { action: 'avatar', image })
+			if (user) {
+				user.avatarUrl = data.avatarUrl || user.avatarUrl
+				user.hasCustomAvatar = true
+			}
+			renderUser()
+			showOk(avatarOk, 'Profil fotoğrafın güncellendi.')
+		} catch (error) {
+			showError(avatarError, error.message || 'Profil fotoğrafı yüklenemedi.')
+		} finally {
+			avatarPick?.classList.remove('is-busy')
+			avatarInput.disabled = false
+		}
+	})
+
+	avatarRemove?.addEventListener('click', async () => {
+		if (avatarRemove.disabled) return
+		clearMsg(avatarOk)
+		clearMsg(avatarError)
+		avatarRemove.disabled = true
+		try {
+			await postJson('/api/account', { action: 'remove-avatar' })
+			const data = await B.fetchJson('/api/me').catch(() => null)
+			if (data?.user) {
+				user = data.user
+			} else if (user) {
+				user.avatarUrl = null
+				user.hasCustomAvatar = false
+			}
+			renderUser()
+			showOk(avatarOk, 'Profil fotoğrafı kaldırıldı.')
+		} catch (error) {
+			showError(avatarError, error.message || 'Profil fotoğrafı kaldırılamadı.')
+		} finally {
+			avatarRemove.disabled = false
+			updateAvatarControls()
 		}
 	})
 
@@ -518,41 +620,6 @@
 		B.showNotice('Çıkış yapıldı.')
 		button.disabled = false
 	})
-
-	/* ---------- Discord üyeliği ---------- */
-
-	async function loadMembership() {
-		if (!memberStatus) return
-		try {
-			const data = await B.fetchJsonRetry('/api/launcher/me')
-			const membership = data?.membership
-			if (!membership) {
-				memberStatus.hidden = true
-				return
-			}
-			memberStatus.hidden = false
-			memberStatus.classList.toggle('is-off', !membership.allowed)
-			memberStatus.replaceChildren()
-			memberStatus.appendChild(
-				document.createTextNode(
-					membership.message || (membership.allowed ? 'Discord sunucusunda üyesin.' : 'Sunucu üyeliği doğrulanamadı.'),
-				),
-			)
-			if (!membership.allowed) {
-				const invite = safeHttps(membership.invite)
-				if (invite) {
-					memberStatus.appendChild(document.createTextNode(' '))
-					const link = el('a', null, 'Sunucuya katıl')
-					link.href = invite
-					link.target = '_blank'
-					link.rel = 'noopener noreferrer'
-					memberStatus.appendChild(link)
-				}
-			}
-		} catch {
-			memberStatus.hidden = true
-		}
-	}
 
 	/* ---------- pelerinler ---------- */
 
@@ -693,7 +760,8 @@
 			account = null
 			if (authCard) authCard.hidden = false
 			if (dashArea) dashArea.hidden = true
-			if (memberStatus) memberStatus.hidden = true
+			clearMsg(avatarOk)
+			clearMsg(avatarError)
 			applyTabFromUrl()
 			return
 		}
@@ -703,7 +771,6 @@
 
 		renderUser()
 		focusHashSection()
-		void loadMembership()
 		void loadAccount()
 
 		try {

@@ -19,7 +19,7 @@ const titles = {
 	user: ['Kullanıcı detayı', 'Oturumlar, tokenler, pelerin, VIP ve denetim geçmişi.'],
 	vip: ['VIP', 'Elle VIP ver, süre belirle, Discord rolünü tetikle.'],
 	shop: ['Mağaza', 'Kategoriler, ürünler, görsel kırpma ve fiyatlar.'],
-	membership: ['Üyelik Kapısı', 'Kim sunucuda değil, önbellek ne zaman kontrol edildi.'],
+	membership: ['Discord üyeliği', 'Kim Discord sunucusunda, önbellek ne zaman kontrol edildi. Bilgi amaçlıdır; oyun erişimini kısıtlamaz.'],
 	releases: ['Sürümler', 'Launcher sürümlerini yayınla veya taslakta tut.'],
 	queue: ['Duyuru Kuyruğu', 'Discord duyurularını onayla, gönder veya iptal et.'],
 	announcements: ['Site Duyuruları', 'Ana sayfada görünen duyurular.'],
@@ -976,7 +976,7 @@ async function grantVip(event) {
 	})
 }
 
-/* ---------------- üyelik kapısı ---------------- */
+/* ---------------- Discord üyeliği ---------------- */
 
 async function loadMembership() {
 	const data = await api('/api/admin?view=membership')
@@ -986,7 +986,7 @@ async function loadMembership() {
 	const stuck = data.rows.filter((row) => !row.member).length
 	const stale = data.rows.filter((row) => row.stale).length
 	if ($('membershipHint')) {
-		$('membershipHint').textContent = `Önbellek ${Math.round(data.staleSeconds / 60)} dakikada bir tazelenir. ${stuck} kişi sunucuda değil.`
+		$('membershipHint').textContent = `Önbellek ${Math.round(data.staleSeconds / 60)} dakikada bir tazelenir. ${stuck} kişi sunucuda değil (bilgi amaçlı; oyun erişimini etkilemez).`
 	}
 	if ($('membershipSummary')) {
 		$('membershipSummary').replaceChildren(

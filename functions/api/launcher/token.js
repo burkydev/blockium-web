@@ -42,7 +42,9 @@ export async function onRequestPost({ request, env }) {
 	}
 
 	const account = await env.DB.prepare(
-		'SELECT discord_id, username, global_name, avatar, created_at, banned, ban_reason FROM users WHERE discord_id = ?',
+		`SELECT discord_id, username, global_name, avatar, created_at, banned, ban_reason,
+		        (SELECT updated_at FROM user_avatars a WHERE a.user_id = users.discord_id) AS avatar_updated_at
+		 FROM users WHERE discord_id = ?`,
 	)
 		.bind(row.discord_id)
 		.first();
@@ -62,6 +64,6 @@ export async function onRequestPost({ request, env }) {
 	return json({
 		token,
 		expiresAt,
-		user: publicUser(account),
+		user: publicUser(account, new URL(request.url).origin),
 	});
 }

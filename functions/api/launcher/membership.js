@@ -8,10 +8,11 @@ import {
 } from '../../_lib/discord.js';
 
 /**
- * Oyun açma kapısının sunucu tarafı.
+ * Oyun erişimi durumu.
  *
- * `GET` önbellekli durumu döner (30 sn), `POST` Discord'dan taze okur. Launcher
- * oynatmadan önce buraya sorar; cevap `allowed: true` değilse oyun açılmaz.
+ * `GET` önbellekli üyelik bilgisini döner (30 sn), `POST` Discord'dan taze
+ * okur. Oynamak için Discord sunucusuna katılmak zorunlu değildir; `allowed`
+ * yalnızca yasaklı olmayan hesaplar için her zaman `true` döner.
  */
 function bannedResponse() {
 	return json(
@@ -50,7 +51,7 @@ function describe(env, discordId, status) {
 		discordId,
 		allowed: isPlayAllowed(status),
 		member: Boolean(status.member),
-		// Rol bilgi amaçlı; oyun kapısı yalnızca sunucu üyeliğine bakar.
+		// Rol bilgi amaçlı; oyun erişimi sunucu üyeliğine bağlı değildir.
 		role: Boolean(status.role),
 		pending: Boolean(status.pending),
 		reason: message.code,

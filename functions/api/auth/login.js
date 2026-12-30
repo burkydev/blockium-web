@@ -104,7 +104,8 @@ export async function onRequestPost(context) {
 	const usernameNorm = normalizeUsername(username);
 	const row = await env.DB.prepare(
 		`SELECT c.user_id, c.password_hash, u.username, u.global_name, u.avatar, u.created_at,
-		        u.banned, u.ban_reason, COALESCE(u.provider, 'discord') AS provider
+		        u.banned, u.ban_reason, COALESCE(u.provider, 'discord') AS provider,
+		        (SELECT updated_at FROM user_avatars a WHERE a.user_id = u.discord_id) AS avatar_updated_at
 		 FROM auth_credentials c JOIN users u ON u.discord_id = c.user_id
 		 WHERE c.username_norm = ?`,
 	)

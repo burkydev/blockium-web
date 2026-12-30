@@ -33,7 +33,7 @@ Blockium-web/
 │  ├─ admin/                     yönetim paneli middleware'i (owner/admin)
 │  └─ api/                       auth, account, me, capes, cosmetics, shop,
 │                                support, track, announcements, launcher/*
-├─ migrations/                   D1 şeması (0001–0016)
+├─ migrations/                   D1 şeması (0001–0017)
 └─ wrangler.toml                 D1 bağlantısı ve ortam değişkenleri
 ```
 
@@ -55,7 +55,14 @@ sayfalar, hesap paneli ve yönetim paneli aynı token'ları kullanır.
 ## Hesaplar ve yönetim paneli
 
 - **Hesap paneli** (`/hesap/`): Discord veya kullanıcı adı + şifre oturumu,
-  profil bilgileri, VIP durumu, pelerin seçimi, oturum kapatma.
+  profil bilgileri, profil fotoğrafı yükleme/kaldırma (Profilim), VIP durumu,
+  pelerin seçimi, oturum kapatma. Yönetici hesaplarında menüde `/admin/`
+  sayfasına giden **Yönetim** sekmesi görünür.
+- **Profil fotoğrafı** (`migrations/0017_user_avatars.sql`, `user_avatars`):
+  tarayıcıda 256×256 JPEG'e kırpılır, sunucuda sihirli baytlardan tür doğrulanır
+  (PNG/JPEG/WebP, en fazla 2 MB) ve `GET /api/avatar/:id?v=<sürüm>` ile sunulur.
+  Site ve launcher aynı avatarı gösterir; özel avatar yoksa Discord avatarına
+  düşülür.
 - **Yönetim paneli** (`/admin/`): yalnızca `owner` veya `admin` rolündeki
   oturumlarla açılır; oturum yoksa `/hesap/` sayfasına yönlendirilir. Görünümler:
   Genel Bakış, Analitik, Kullanıcılar, VIP, Mağaza, Üyelik, Sürümler, Kuyruk,
@@ -136,8 +143,8 @@ npx wrangler d1 migrations apply blockium-db --remote
 | `GET /api/launcher/news` | Yayındaki haberler |
 | `GET /api/launcher/servers` | Yayındaki sunucular |
 | `POST /api/launcher/token` | Tek kullanımlık kodu launcher belirtecine çevirir |
-| `GET /api/launcher/me` | Kullanıcı ve Discord üyelik durumu |
-| `GET /api/launcher/membership` | Sunucu/rol üyeliği denetimi |
+| `GET /api/launcher/me` | Kullanıcı, VIP ve bilgi amaçlı Discord üyelik durumu (avatar mutlak URL) |
+| `GET /api/launcher/membership` | Sunucu/rol üyeliği bilgisi (oyun erişimini kısıtlamaz) |
 | `GET /api/launcher/update` | İmzalı launcher güncellemesi (`?current=<sha256>`) |
 | `GET /api/launcher/update/file` | İmzalı güncelleme paketini indirir |
 | `GET /api/launcher/site-update` | Genel site kurulum dosyası bilgisi |
@@ -147,6 +154,8 @@ npx wrangler d1 migrations apply blockium-db --remote
 | `POST /api/auth/logout` | Site oturumunu kapatır |
 | `GET /api/auth/login?port=<port>` | Launcher için loopback Discord girişi |
 | `GET /api/me`, `DELETE /api/me` | Oturum bilgisi / bu tarayıcıdaki oturumu kapat |
+| `POST /api/account` | Hesap işlemleri: `avatar` (data URL), `remove-avatar`, görünen ad vb. |
+| `GET /api/avatar/:id` | Yüklenen profil fotoğrafı (yoksa 404) |
 | `GET/POST /api/capes` | Pelerin galerisi ve pelerin seçimi |
 | `GET /api/cosmetics`, `POST /api/me/cosmetics` | Oyuncu görünümleri (skin/pelerin/kanat) |
 
@@ -179,7 +188,11 @@ npx wrangler d1 migrations apply blockium-db --remote
   launcher bu genel anahtarla derlenmelidir.
 - Launcher telemetrisi yoktur; kurulum, online launcher kullanıcısı ve launcher
   içi aktivite panelde "Ölçülemiyor" olarak görünür.
-- Analitik ve güncelleme yönetimi tabloları için `0015` ve `0016` migration'ları
-  D1'e uygulanmalıdır; uygulanmadan panel veri göstermez (uyarı verir).
+- Analitik ve güncelleme yönetimi tabloları için `0015` ve `0016`, profil
+  fotoğrafları için `0017` migration'ları D1'e uygulanmalıdır; uygulanmadan
+  ilgili özellikler çalışmaz.
+- Launcher 2.0.0 `blockium-web.pages.dev` adresine bağlanacak şekilde derlenir
+  (`packages/app-lib/.env` içindeki `MODRINTH_URL`); farklı bir alan adına
+  taşınırsa bu değer ve `apps/app/capabilities/plugins.json` güncellenmelidir.
 - Tarayıcı desteği: son iki sürüm Chrome, Edge, Firefox, Safari. JavaScript
   kapalıysa sayfa iskeleti ve sabit içerik görünür, API bölümleri boş kalır.

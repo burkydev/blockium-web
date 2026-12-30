@@ -436,6 +436,19 @@
 		}
 	}
 
+	/* ---------- ekip görselleri: yüklenemezse baş harfe dön ---------- */
+
+	document.querySelectorAll('img[data-fallback-initial]').forEach((img) => {
+		const fallback = img.parentElement?.querySelector('.team-avatar-fallback')
+		if (!fallback) return
+		const showFallback = () => {
+			img.hidden = true
+			fallback.hidden = false
+		}
+		img.addEventListener('error', showFallback)
+		if (img.complete && img.naturalWidth === 0) showFallback()
+	})
+
 	/* ---------- sayfa görüntüleme (analitik, best-effort) ---------- */
 
 	;(function trackPageView() {

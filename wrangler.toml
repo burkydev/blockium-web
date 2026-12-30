@@ -4,7 +4,7 @@ compatibility_date = "2026-12-04"
 
 [vars]
 DISCORD_CLIENT_ID = "1577945413674336258"
-# Oyun kapısı: bu sunucuda ve bu rolde olmayan oynayamaz.
+# Discord sunucu bilgisi (üyelik bilgi amaçlıdır; oynamak için katılmak zorunlu değildir).
 DISCORD_GUILD_ID = "1577952961219399690"
 DISCORD_MEMBER_ROLE_ID = "1577961121493549087"
 
