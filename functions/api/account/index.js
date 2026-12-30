@@ -230,7 +230,7 @@ export async function onRequestPost({ request, env }) {
 			.run();
 		return json({
 			ok: true,
-			avatarUrl: `/api/avatar/${user.discord_id}?v=${stamp}`,
+			avatarUrl: `/api/avatar/${encodeURIComponent(user.discord_id)}?v=${stamp}`,
 			hasCustomAvatar: true,
 		});
 	}

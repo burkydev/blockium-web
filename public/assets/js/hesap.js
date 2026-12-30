@@ -401,41 +401,43 @@
 	}
 
 	async function cropToSquareJpeg(file) {
-		const url = URL.createObjectURL(file)
-		try {
-			const image = await new Promise((resolve, reject) => {
-				const node = new Image()
-				node.onload = () => resolve(node)
-				node.onerror = () => reject(new Error('Görsel açılamadı.'))
-				node.src = url
-			})
-			const size = 256
-			const side = Math.min(image.naturalWidth, image.naturalHeight)
-			if (!side) throw new Error('Görsel okunamadı.')
-			const canvas = document.createElement('canvas')
-			canvas.width = size
-			canvas.height = size
-			const ctx = canvas.getContext('2d')
-			if (!ctx) throw new Error('Görsel işlenemedi.')
-			ctx.fillStyle = '#ffffff'
-			ctx.fillRect(0, 0, size, size)
-			ctx.imageSmoothingEnabled = true
-			ctx.imageSmoothingQuality = 'high'
-			ctx.drawImage(
-				image,
-				(image.naturalWidth - side) / 2,
-				(image.naturalHeight - side) / 2,
-				side,
-				side,
-				0,
-				0,
-				size,
-				size,
-			)
-			return canvas.toDataURL('image/jpeg', 0.88)
-		} finally {
-			URL.revokeObjectURL(url)
-		}
+		// CSP img-src yalnızca 'self' ve data: izin verir; blob: URL engellenir.
+		const dataUrl = await new Promise((resolve, reject) => {
+			const reader = new FileReader()
+			reader.onload = () => resolve(String(reader.result || ''))
+			reader.onerror = () => reject(new Error('Görsel açılamadı.'))
+			reader.readAsDataURL(file)
+		})
+		const image = await new Promise((resolve, reject) => {
+			const node = new Image()
+			node.onload = () => resolve(node)
+			node.onerror = () => reject(new Error('Görsel açılamadı.'))
+			node.src = dataUrl
+		})
+		const size = 256
+		const side = Math.min(image.naturalWidth, image.naturalHeight)
+		if (!side) throw new Error('Görsel okunamadı.')
+		const canvas = document.createElement('canvas')
+		canvas.width = size
+		canvas.height = size
+		const ctx = canvas.getContext('2d')
+		if (!ctx) throw new Error('Görsel işlenemedi.')
+		ctx.fillStyle = '#ffffff'
+		ctx.fillRect(0, 0, size, size)
+		ctx.imageSmoothingEnabled = true
+		ctx.imageSmoothingQuality = 'high'
+		ctx.drawImage(
+			image,
+			(image.naturalWidth - side) / 2,
+			(image.naturalHeight - side) / 2,
+			side,
+			side,
+			0,
+			0,
+			size,
+			size,
+		)
+		return canvas.toDataURL('image/jpeg', 0.88)
 	}
 
 	avatarInput?.addEventListener('change', async () => {

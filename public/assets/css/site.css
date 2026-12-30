@@ -2821,13 +2821,18 @@ select.input {
 	width: 104px;
 	height: 104px;
 	margin-bottom: var(--s4);
+	border-radius: 50%;
+	overflow: hidden;
+	border: 2px solid var(--gold-line);
+	background: var(--paper);
+	box-shadow: var(--shadow-sm);
 }
 
 .team-avatar img {
 	display: block;
 	width: 100%;
 	height: 100%;
-	object-fit: contain;
+	object-fit: cover;
 }
 
 .team-avatar-fallback {

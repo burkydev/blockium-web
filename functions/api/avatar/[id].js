@@ -6,7 +6,13 @@
  * tarayıcı uzun süre önbelleğe alabilir; fotoğraf değişince URL değişir.
  */
 export async function onRequestGet({ params, env }) {
-	const id = String(params.id || '').replace(/\.(png|jpe?g|webp)$/i, '');
+	let raw = String(params.id || '');
+	try {
+		raw = decodeURIComponent(raw);
+	} catch {
+		// Bozuk yüzde kodlaması aşağıdaki desende reddedilir.
+	}
+	const id = raw.replace(/\.(png|jpe?g|webp)$/i, '');
 	if (!/^(?:\d{15,25}|local:[a-f0-9]{8,64})$/i.test(id)) return new Response('not found', { status: 404 });
 
 	const row = await env.DB.prepare('SELECT mime, image FROM user_avatars WHERE user_id = ?')
