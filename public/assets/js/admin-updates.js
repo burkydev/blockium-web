@@ -55,7 +55,7 @@
 
 		let result = await send()
 		if (result.response.status === 403 && result.data?.code === 'step_up_required') {
-			const code = window.prompt('Bu kritik işlem için 6 haneli doğrulama kodunu (veya kurtarma kodunu) gir:')
+			const code = window.prompt('Bu kritik işlem için yönetici adım şifresini (veya 6 haneli doğrulama kodunu) gir:')
 			if (!code) {
 				const error = new Error('İşlem iptal edildi; yeniden kimlik doğrulaması gerekli.')
 				error.status = 403
@@ -64,7 +64,7 @@
 			const verify = await fetch('/api/admin', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ action: 'mfa-stepup', code: code.trim() }),
+				body: JSON.stringify({ action: 'mfa-stepup', code: code.trim(), password: code.trim() }),
 			})
 			const verified = await verify.json().catch(() => ({}))
 			if (!verify.ok || !verified.token) {
@@ -413,8 +413,8 @@
 		const status = byId('mfaStatus')
 		if (status) {
 			status.textContent = mfa.enrolled
-				? 'MFA etkin. Kritik işlemlerde (yayınlama, silme, rol verme) 6 haneli kod istenir.'
-				: 'MFA şu an kapalı. Kritik işlemler için önce buradan etkinleştir.'
+				? 'MFA etkin. Kritik işlemlerde yönetici adım şifresi (veya 6 haneli kod) istenir.'
+				: 'MFA şu an kapalı. Kritik işlemlerde yönetici adım şifresi istenir; MFA ek koruma sağlar.'
 		}
 		byId('mfaSetupBtn').hidden = Boolean(mfa.enrolled)
 		byId('mfaDisableBtn').hidden = !mfa.enrolled

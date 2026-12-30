@@ -12,10 +12,12 @@
 import {
 	base64ToBytes,
 	bytesToHex,
+	clientFingerprint,
 	generateTotpSecret,
 	hasStepUp,
 	isLocalUserId,
 	loadRoles,
+	rateLimited,
 	signManifest,
 	signingKeyConfigured,
 	timingSafeEqual,
@@ -130,7 +132,7 @@ async function requireStepUp(request, env, actorId) {
 	return json(
 		{
 			error:
-				'Bu kritik işlem için yeniden kimlik doğrulaması gerekiyor. Güvenlik bölümünden doğrulama kodunu gir.',
+				'Bu kritik işlem için yeniden kimlik doğrulaması gerekiyor. Yönetici adım şifresini gir.',
 			code: 'step_up_required',
 		},
 		403,
@@ -298,6 +300,14 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	}
 
 	if (action === 'mfa-stepup') {
+		const limited = await rateLimited(
+			env,
+			`stepup:${actor.discord_id}:${await clientFingerprint(request)}`,
+			15,
+			600,
+		);
+		if (limited) return limited;
+
 		const row = await env.DB.prepare(
 			'SELECT secret, confirmed, recovery_hashes FROM admin_mfa WHERE user_id = ?',
 		)
@@ -305,7 +315,22 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 			.first();
 
 		let verified = false;
-		if (row?.confirmed && body.code) {
+		// Cloudflare secret'ı olarak tanımlı sabit yönetici adım şifresi.
+		// Koda gömülmez; karşılaştırma SHA-256 özetleri üzerinden sabit sürede yapılır.
+		const configuredPassword =
+			typeof env.ADMIN_STEPUP_PASSWORD === 'string' ? env.ADMIN_STEPUP_PASSWORD : '';
+		const providedPassword =
+			typeof body.password === 'string' && body.password
+				? body.password
+				: typeof body.code === 'string'
+					? body.code
+					: '';
+		if (configuredPassword && providedPassword) {
+			const providedHash = await sha256Hex(providedPassword);
+			const expectedHash = await sha256Hex(configuredPassword);
+			if (timingSafeEqual(providedHash, expectedHash)) verified = true;
+		}
+		if (!verified && row?.confirmed && body.code) {
 			const code = String(body.code).trim();
 			if (/^\d{6}$/.test(code)) {
 				verified = await verifyTotp(row.secret, code);
@@ -363,10 +388,8 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 
 	if (action === 'role-grant' || action === 'role-revoke') {
 		if (!roles.has('owner')) return json({ error: 'Bu işlem yalnızca site sahibi içindir.' }, 403);
-		if (action === 'role-grant') {
-			const guard = await requireStepUp(request, env, actor.discord_id);
-			if (guard) return guard;
-		}
+		const guard = await requireStepUp(request, env, actor.discord_id);
+		if (guard) return guard;
 		const target = String(body.userId ?? '').trim().slice(0, 80);
 		const role = String(body.role ?? '').trim().toLowerCase();
 		if (!target || !['admin', 'moderator'].includes(role)) {
