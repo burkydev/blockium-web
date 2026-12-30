@@ -1000,7 +1000,16 @@ export async function onRequestPost({ request, env }) {
 		const name = text(body.name, 60);
 		const address = text(body.address, 200);
 		const description = text(body.description, 400) || null;
-		const iconUrl = text(body.iconUrl, 500) || null;
+		let iconUrl = text(body.iconUrl, 500) || null;
+		if (iconUrl) {
+			// Yalnızca https:// adresleri veya site içi "/..." yolları kabul edilir;
+			// javascript:, data:, //host gibi şemalar reddedilir.
+			const validHttps = /^https:\/\/[^\s"'<>]+$/i.test(iconUrl);
+			const validLocal = /^\/(?!\/)[^\s"'<>]*$/.test(iconUrl);
+			if (!validHttps && !validLocal) {
+				return badRequest('Sunucu ikonu https:// adresi veya site içi /yol olmalı.');
+			}
+		}
 		const tag = text(body.tag, 40) || null;
 		const sortOrder = intOrNull(body.sortOrder, 0, 9999) ?? 0;
 		const published = body.published === false || body.published === 0 ? 0 : 1;

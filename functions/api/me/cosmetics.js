@@ -1,4 +1,4 @@
-import { currentUser, json } from '../../_lib/index.js';
+import { currentUser, json, loadVipMembership } from '../../_lib/index.js';
 import { clientFingerprint, rateLimited, sameOrigin } from '../../_lib/auth.js';
 
 /**
@@ -120,6 +120,10 @@ export async function onRequestPost({ request, env }) {
 	if (body.cape !== undefined && body.cape !== null) {
 		cape = cleanCape(body.cape);
 		if (!cape) return json({ error: 'Pelerin verisi geçersiz.' }, 400);
+		if (cape.kind === 'vip') {
+			const vip = await loadVipMembership(env, user.discord_id);
+			if (!vip.vip) return json({ error: 'VIP pelerinleri yalnızca VIP üyeler içindir.' }, 403);
+		}
 	}
 
 	let wings = null;

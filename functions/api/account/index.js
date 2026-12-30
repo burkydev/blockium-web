@@ -6,8 +6,10 @@ import {
 	sha256Hex,
 } from '../../_lib/index.js';
 import {
+	clientFingerprint,
 	hashPassword,
 	normalizeUsername,
+	rateLimited,
 	sameOrigin,
 	validatePassword,
 	validateUsername,
@@ -93,6 +95,14 @@ export async function onRequestPost({ request, env }) {
 	const user = await currentUser(request, env);
 	if (!user) return json({ error: 'Giriş yapmalısın.' }, 401);
 	if (user.banned) return json({ error: 'Bu hesap yasaklandı.' }, 403);
+
+	const limited = await rateLimited(
+		env,
+		`account:${user.discord_id}:${await clientFingerprint(request)}`,
+		60,
+		600,
+	);
+	if (limited) return limited;
 
 	const body = await request.json().catch(() => null);
 	if (!body || typeof body !== 'object') return json({ error: 'Geçersiz istek.' }, 400);

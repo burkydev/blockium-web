@@ -1,4 +1,5 @@
 import { json, sha256Hex } from '../_lib/index.js';
+import { sameOrigin } from '../_lib/auth.js';
 
 /**
  * Blocky — Blockium AI destek asistanı.
@@ -69,9 +70,11 @@ function normalizeMessages(input) {
 }
 
 async function checkRateLimit(env, request) {
-	// IP yoksa (ör. yerel test) sınırlama atlanır.
-	const ip = request.headers.get('cf-connecting-ip');
-	if (!ip || !env.DB) return { ok: true };
+	const ip =
+		request.headers.get('cf-connecting-ip') ||
+		request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+		'unknown';
+	if (!env.DB) return { ok: true };
 
 	try {
 		const ipHash = await sha256Hex(`blocky:${ip}`);
@@ -142,6 +145,12 @@ async function askGroq(apiKey, model, messages) {
 }
 
 export async function onRequestPost({ request, env }) {
+	if (!sameOrigin(request)) {
+		return json({ error: 'bad_request', message: 'İstek kaynağı doğrulanamadı.' }, 403);
+	}
+	if (Number(request.headers.get('content-length') || 0) > 32768) {
+		return json({ error: 'bad_request', message: 'İstek çok büyük.' }, 413);
+	}
 	if (!env.GROQ_API_KEY) {
 		return json({ error: 'ai_unavailable', message: 'AI destek şu anda yapılandırılmamış.' }, 503);
 	}

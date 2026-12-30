@@ -6,7 +6,7 @@ import {
 	loadVipMembership,
 	publicUser,
 } from '../_lib/index.js';
-import { loadRoles } from '../_lib/auth.js';
+import { loadRoles, sameOrigin } from '../_lib/auth.js';
 
 /**
  * Returns the signed-in member (with role tags and VIP membership), or null
@@ -33,6 +33,7 @@ export async function onRequestGet({ request, env }) {
 
 /** Signs out by deleting the session row and clearing the cookie. */
 export async function onRequestDelete({ request, env }) {
+	if (!sameOrigin(request)) return json({ error: 'İstek kaynağı doğrulanamadı.' }, 403);
 	const clear = await destroySession(request, env);
 	return json({ ok: true }, 200, { 'Set-Cookie': clear });
 }

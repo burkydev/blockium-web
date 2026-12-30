@@ -268,6 +268,13 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	}
 
 	if (action === 'mfa-enable') {
+		const limited = await rateLimited(
+			env,
+			`mfa-enable:${actor.discord_id}:${await clientFingerprint(request)}`,
+			10,
+			600,
+		);
+		if (limited) return limited;
 		const row = await env.DB.prepare('SELECT secret, confirmed FROM admin_mfa WHERE user_id = ?')
 			.bind(actor.discord_id)
 			.first();

@@ -181,7 +181,12 @@ export async function clientFingerprint(request) {
 /** Aynı kökene ait JSON isteği mi? CSRF için ek savunma katmanı. */
 export function sameOrigin(request) {
 	const originHeader = request.headers.get('Origin');
-	if (!originHeader) return true; // Tarayıcı dışı istemciler (launcher) Origin göndermez.
+	if (!originHeader) {
+		// Tarayıcı dışı istemciler (launcher) Origin göndermez; ancak modern
+		// tarayıcılar çapraz siteli isteklerde Sec-Fetch-Site: cross-site yollar.
+		const fetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+		return fetchSite !== 'cross-site' && fetchSite !== 'same-site';
+	}
 	try {
 		return new URL(originHeader).origin === new URL(request.url).origin;
 	} catch {

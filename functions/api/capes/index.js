@@ -1,4 +1,5 @@
 import { currentUser, json } from '../../_lib/index.js';
+import { clientFingerprint, rateLimited, sameOrigin } from '../../_lib/auth.js';
 
 /**
  * Free cape gallery. Every list entry exposes only a stable texture URL; the
@@ -40,9 +41,13 @@ export async function onRequestGet({ request, env }) {
 
 /** Equips or clears the signed-in member's cape. */
 export async function onRequestPost({ request, env }) {
+	if (!sameOrigin(request)) return json({ error: 'İstek kaynağı doğrulanamadı.' }, 403);
 	const viewer = await currentUser(request, env);
 	if (!viewer) return json({ error: 'Giriş yapmalısın.' }, 401);
 	if (viewer.banned) return json({ error: 'Bu hesap yasaklandı.' }, 403);
+
+	const limited = await rateLimited(env, `capes:${await clientFingerprint(request)}`, 60, 600);
+	if (limited) return limited;
 
 	const body = await request.json().catch(() => null);
 	const capeId = body?.capeId === null ? null : Number(body?.capeId);

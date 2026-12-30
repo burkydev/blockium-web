@@ -1,5 +1,6 @@
 import { apiError, nowSeconds, requireServiceToken } from '../../../_lib/service.js';
 import { json, audit, randomToken, sha256Hex } from '../../../_lib/index.js';
+import { timingSafeEqual } from '../../../_lib/auth.js';
 
 const CODE_TTL_SECONDS = 600;
 const MAX_ATTEMPTS = 5;
@@ -79,7 +80,7 @@ async function verifyLink(env, discordId, rawCode) {
 	}
 
 	const hash = await sha256Hex(code);
-	if (hash !== row.code_hash) {
+	if (!timingSafeEqual(hash, String(row.code_hash || ''))) {
 		const key = `fail:${discordId}`;
 		const attempts = await env.DB.prepare(
 			'SELECT COUNT(*) AS count FROM audit_log WHERE actor_discord_id = ? AND action = ? AND created_at > ?',

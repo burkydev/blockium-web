@@ -1,5 +1,5 @@
 import { json } from '../_lib/index.js';
-import { sameOrigin } from '../_lib/auth.js';
+import { clientFingerprint, rateLimit, sameOrigin } from '../_lib/auth.js';
 import { runInBackground, trackPageView } from '../_lib/analytics.js';
 
 /**
@@ -12,6 +12,10 @@ import { runInBackground, trackPageView } from '../_lib/analytics.js';
 export async function onRequestPost(context) {
 	const { request, env } = context;
 	if (!sameOrigin(request)) return json({ ok: true });
+	const contentLength = Number(request.headers.get('content-length') || 0);
+	if (contentLength > 4096) return json({ ok: true });
+	const limit = await rateLimit(env, `track:${await clientFingerprint(request)}`, 240, 600);
+	if (!limit.ok) return json({ ok: true });
 
 	if (String(request.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
 		const body = await request.json().catch(() => null);

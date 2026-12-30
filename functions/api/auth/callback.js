@@ -10,6 +10,7 @@ import {
 } from '../../_lib/index.js';
 import { LAUNCHER_PORT_COOKIE } from './login.js';
 import { runInBackground, trackAuthEvent } from '../../_lib/analytics.js';
+import { timingSafeEqual } from '../../_lib/auth.js';
 
 /** Loopback port the launcher is listening on, or null. */
 function launcherPort(value) {
@@ -44,7 +45,7 @@ export async function onRequestGet(context) {
 		return finish(request, port, 'cancelled', null, clear);
 	}
 
-	if (!code || !state || !expectedState || state !== expectedState) {
+	if (!code || !state || !expectedState || !timingSafeEqual(state, expectedState)) {
 		return finish(request, port, 'state', null, clear);
 	}
 
