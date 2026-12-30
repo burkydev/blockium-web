@@ -260,5 +260,7 @@ export async function audit(env, actorId, action, target = null, detail = null) 
 
 export function origin(request) {
 	const url = new URL(request.url);
+	// Discord OAuth'ta yalnızca kök alan adı kayıtlı; www istekleri de kök adrese sabitlenir.
+	if (url.hostname === 'www.blockium.com.tr') return 'https://blockium.com.tr';
 	return `${url.protocol}//${url.host}`;
 }

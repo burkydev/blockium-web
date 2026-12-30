@@ -1,6 +1,5 @@
-https://www.blockium.com.tr/* https://blockium.com.tr/:splat 301
-
 # Eski indirme adresleri gerçek indirme sayfasına gider.
+# (www -> kök alan adı yönlendirmesi functions/_middleware.js içindedir.)
 /launcher /indir/ 301
 /launcher/ /indir/ 301
 /indir /indir/ 301

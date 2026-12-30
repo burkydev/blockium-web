@@ -14,6 +14,15 @@ const SECURITY_HEADERS = {
 };
 
 export async function onRequest(context) {
+	const url = new URL(context.request.url);
+	// Kanonik alan adı: www -> kök alan adı (Discord OAuth redirect_uri eşleşmesi için).
+	if (url.hostname === 'www.blockium.com.tr') {
+		const target = new URL(url.pathname + url.search, 'https://blockium.com.tr');
+		const headers = new Headers({ Location: target.toString() });
+		for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+		return new Response(null, { status: 301, headers });
+	}
+
 	const response = await context.next();
 	const headers = new Headers(response.headers);
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
