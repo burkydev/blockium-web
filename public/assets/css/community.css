@@ -28,6 +28,8 @@
 }
 
 .profile-card {
+	--profile-banner-h: clamp(190px, 26vw, 340px);
+	position: relative;
 	overflow: hidden;
 	border: 1px solid var(--line);
 	border-radius: var(--r-lg, 18px);
@@ -35,12 +37,25 @@
 	box-shadow: var(--shadow-sm);
 }
 
-/* VIP olmayan profillerde düz krem zemin; görsel yalnızca VIP üyelikte. */
+/* VIP olmayan profillerde düz krem zemin; görsel yalnızca VIP üyelikte.
+   Banner kartın arka plan katmanıdır; kimlik alanı onun üzerinde durur. */
 .profile-banner {
-	position: relative;
-	height: 168px;
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: var(--profile-banner-h);
 	overflow: hidden;
 	background: var(--cream);
+	z-index: 0;
+}
+
+.profile-banner::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(0, 0, 0, 0) 36%, var(--paper) 86%);
+	pointer-events: none;
 }
 
 .profile-banner-image {
@@ -72,8 +87,11 @@
 }
 
 .profile-body {
+	position: relative;
+	z-index: 1;
 	padding: var(--s6, 32px);
 	padding-top: 0;
+	margin-top: calc(var(--profile-banner-h) - 104px);
 }
 
 .profile-identity {
@@ -81,7 +99,7 @@
 	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: var(--s4);
-	margin-top: -40px;
+	margin-top: 0;
 }
 
 .profile-avatar {
@@ -393,6 +411,96 @@
 .banner-editor-actions .is-busy {
 	opacity: 0.6;
 	pointer-events: none;
+}
+
+/* Banner kırpıp seçme ekranı */
+.banner-crop-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 1200;
+	display: grid;
+	place-items: center;
+	padding: var(--s4);
+	overflow-y: auto;
+	background: rgba(9, 13, 24, 0.72);
+}
+
+.banner-crop-modal[hidden] {
+	display: none;
+}
+
+.banner-crop-dialog {
+	display: grid;
+	gap: var(--s3);
+	width: min(880px, 100%);
+	padding: var(--s5);
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg, 18px);
+	background: var(--paper);
+	color: var(--text);
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.banner-crop-dialog h3 {
+	margin: 0;
+	color: var(--ink);
+	font-size: 1.1rem;
+}
+
+.banner-crop-hint {
+	margin: 0;
+	color: var(--text-3);
+	font-size: 0.85rem;
+	line-height: 1.5;
+}
+
+.banner-crop-stage {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 3 / 1;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--r-md, 12px);
+	background: var(--cream);
+	touch-action: none;
+	cursor: grab;
+}
+
+.banner-crop-stage.is-dragging {
+	cursor: grabbing;
+}
+
+.banner-crop-image {
+	position: absolute;
+	top: 0;
+	left: 0;
+	max-width: none;
+	max-height: none;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-drag: none;
+	will-change: transform;
+}
+
+.banner-crop-zoom {
+	display: flex;
+	align-items: center;
+	gap: var(--s2);
+	color: var(--text-2);
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.banner-crop-zoom input[type='range'] {
+	flex: 1;
+	accent-color: var(--gold, #c5a46d);
+}
+
+.banner-crop-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--s2);
 }
 
 .theme-grid {

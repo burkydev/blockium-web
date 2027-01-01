@@ -25,6 +25,13 @@
 		bannerRemove: $('bannerRemove'),
 		bannerOk: $('bannerOk'),
 		bannerError: $('bannerError'),
+		bannerCropModal: $('bannerCropModal'),
+		bannerCropStage: $('bannerCropStage'),
+		bannerCropImage: $('bannerCropImage'),
+		bannerCropZoom: $('bannerCropZoom'),
+		bannerCropError: $('bannerCropError'),
+		bannerCropCancel: $('bannerCropCancel'),
+		bannerCropApply: $('bannerCropApply'),
 		accentGrid: $('accentGrid'),
 		showcasePicker: $('showcasePicker'),
 		profileOk: $('communityProfileOk'),
@@ -375,7 +382,7 @@
 		}
 		if (refs.bannerHint) {
 			refs.bannerHint.textContent = isVip
-				? 'Banner görselin 3:1 (1200×400) oranına kırpılır, JPEG olarak sıkıştırılır ve herkese açık profilinde görünür.'
+				? 'Görsel seçtiğinde kırpma ekranı açılır; istediğin bölümü seçip kaydedersin. Banner profil kartının arkasında 3:1 oranında görünür.'
 				: 'VIP üyeler kendi banner görsellerini yükleyebilir; profilinde düz krem zemin görünür.'
 		}
 		if (refs.bannerActions) refs.bannerActions.hidden = !isVip
@@ -383,59 +390,93 @@
 		if (refs.bannerInput && !bannerBusy) refs.bannerInput.disabled = !isVip
 	}
 
-	async function cropToBannerJpeg(file) {
-		// CSP img-src yalnızca 'self' ve data: izin verir; blob: URL engellenir.
-		const dataUrl = await new Promise((resolve, reject) => {
-			const reader = new FileReader()
-			reader.onload = () => resolve(String(reader.result || ''))
-			reader.onerror = () => reject(new Error('Görsel açılamadı.'))
-			reader.readAsDataURL(file)
-		})
-		const image = await new Promise((resolve, reject) => {
-			const node = new Image()
-			node.onload = () => resolve(node)
-			node.onerror = () => reject(new Error('Görsel açılamadı.'))
-			node.src = dataUrl
-		})
-		const width = 1200
-		const height = 400
-		const ratio = width / height
-		const naturalW = image.naturalWidth
-		const naturalH = image.naturalHeight
-		if (!naturalW || !naturalH) throw new Error('Görsel okunamadı.')
-		let cropW = naturalW
-		let cropH = Math.round(naturalW / ratio)
-		if (cropH > naturalH) {
-			cropH = naturalH
-			cropW = Math.round(naturalH * ratio)
-		}
-		const canvas = document.createElement('canvas')
-		canvas.width = width
-		canvas.height = height
-		const ctx = canvas.getContext('2d')
-		if (!ctx) throw new Error('Görsel işlenemedi.')
-		ctx.fillStyle = '#f5efe3'
-		ctx.fillRect(0, 0, width, height)
-		ctx.imageSmoothingEnabled = true
-		ctx.imageSmoothingQuality = 'high'
-		ctx.drawImage(
-			image,
-			(naturalW - cropW) / 2,
-			(naturalH - cropH) / 2,
-			cropW,
-			cropH,
-			0,
-			0,
-			width,
-			height,
-		)
-		return canvas.toDataURL('image/jpeg', 0.86)
+	const bannerCrop = { image: null, zoom: 1, x: 0, y: 0, drag: null }
+
+	function bannerCropGeometry() {
+		const image = bannerCrop.image
+		const stage = refs.bannerCropStage
+		if (!image || !stage) return null
+		const sw = stage.clientWidth
+		const sh = stage.clientHeight
+		if (!sw || !sh) return null
+		const cover = Math.max(sw / image.naturalWidth, sh / image.naturalHeight)
+		const scale = cover * bannerCrop.zoom
+		return { sw, sh, scale, dw: image.naturalWidth * scale, dh: image.naturalHeight * scale }
 	}
 
-	async function uploadBanner(file) {
+	function clampBannerCrop() {
+		const g = bannerCropGeometry()
+		if (!g) return
+		const minX = Math.min(0, g.sw - g.dw)
+		const minY = Math.min(0, g.sh - g.dh)
+		bannerCrop.x = Math.min(0, Math.max(minX, bannerCrop.x))
+		bannerCrop.y = Math.min(0, Math.max(minY, bannerCrop.y))
+	}
+
+	function renderBannerCrop() {
+		const g = bannerCropGeometry()
+		const node = refs.bannerCropImage
+		if (!g || !node) return
+		node.style.width = `${g.dw}px`
+		node.style.height = `${g.dh}px`
+		node.style.transform = `translate(${bannerCrop.x}px, ${bannerCrop.y}px)`
+	}
+
+	function centerBannerCrop() {
+		const g = bannerCropGeometry()
+		if (!g) return
+		bannerCrop.x = (g.sw - g.dw) / 2
+		bannerCrop.y = (g.sh - g.dh) / 2
+		clampBannerCrop()
+		renderBannerCrop()
+	}
+
+	function setBannerCropZoom(next, anchorX, anchorY) {
+		const g = bannerCropGeometry()
+		if (!g) return
+		const ax = typeof anchorX === 'number' ? anchorX : g.sw / 2
+		const ay = typeof anchorY === 'number' ? anchorY : g.sh / 2
+		const sourceX = (ax - bannerCrop.x) / g.scale
+		const sourceY = (ay - bannerCrop.y) / g.scale
+		bannerCrop.zoom = Math.min(3, Math.max(1, next))
+		if (refs.bannerCropZoom) refs.bannerCropZoom.value = String(bannerCrop.zoom)
+		const nextGeometry = bannerCropGeometry()
+		if (!nextGeometry) return
+		bannerCrop.x = ax - sourceX * nextGeometry.scale
+		bannerCrop.y = ay - sourceY * nextGeometry.scale
+		clampBannerCrop()
+		renderBannerCrop()
+	}
+
+	function closeBannerCrop() {
+		bannerCrop.image = null
+		bannerCrop.drag = null
+		if (refs.bannerCropModal) refs.bannerCropModal.hidden = true
+		if (refs.bannerCropImage) {
+			refs.bannerCropImage.removeAttribute('src')
+			refs.bannerCropImage.removeAttribute('style')
+		}
+		refs.bannerCropStage?.classList.remove('is-dragging')
+		showStatus(refs.bannerCropError, '')
+	}
+
+	function endBannerCropDrag(event) {
+		if (!bannerCrop.drag) return
+		if (event && event.pointerId !== undefined && event.pointerId !== bannerCrop.drag.id) return
+		try {
+			refs.bannerCropStage?.releasePointerCapture?.(bannerCrop.drag.id)
+		} catch {
+			// Pointer yakalama zaten bırakılmış olabilir.
+		}
+		bannerCrop.drag = null
+		refs.bannerCropStage?.classList.remove('is-dragging')
+	}
+
+	async function openBannerCrop(file) {
 		if (!file || !state?.vip) return
 		showStatus(refs.bannerOk, '')
 		showStatus(refs.bannerError, '')
+		showStatus(refs.bannerCropError, '')
 		if (!BANNER_TYPES.includes(file.type)) {
 			showStatus(refs.bannerError, 'Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsin.', false)
 			return
@@ -445,13 +486,91 @@
 			return
 		}
 		if (bannerBusy) return
+		let dataUrl = ''
+		let image
+		try {
+			// CSP img-src yalnızca 'self' ve data: izin verir; blob: URL engellenir.
+			dataUrl = await new Promise((resolve, reject) => {
+				const reader = new FileReader()
+				reader.onload = () => resolve(String(reader.result || ''))
+				reader.onerror = () => reject(new Error('Görsel açılamadı.'))
+				reader.readAsDataURL(file)
+			})
+			image = await new Promise((resolve, reject) => {
+				const node = new Image()
+				node.onload = () => resolve(node)
+				node.onerror = () => reject(new Error('Görsel açılamadı.'))
+				node.src = dataUrl
+			})
+			if (!image.naturalWidth || !image.naturalHeight) throw new Error('Görsel okunamadı.')
+		} catch (error) {
+			showStatus(refs.bannerError, error.message || 'Görsel açılamadı.', false)
+			return
+		}
+		bannerCrop.image = image
+		bannerCrop.zoom = 1
+		bannerCrop.drag = null
+		if (refs.bannerCropZoom) refs.bannerCropZoom.value = '1'
+		if (refs.bannerCropImage) {
+			refs.bannerCropImage.removeAttribute('style')
+			refs.bannerCropImage.src = dataUrl
+		}
+		if (refs.bannerCropModal) refs.bannerCropModal.hidden = false
+		requestAnimationFrame(() => {
+			if (!bannerCrop.image) return
+			centerBannerCrop()
+			refs.bannerCropApply?.focus()
+		})
+	}
+
+	function buildBannerJpeg() {
+		const image = bannerCrop.image
+		const g = bannerCropGeometry()
+		if (!image || !g) throw new Error('Görsel kırpılamadı.')
+		const width = 1200
+		const height = 400
+		const sourceW = g.sw / g.scale
+		const sourceH = g.sh / g.scale
+		const sourceX = Math.max(0, Math.min(image.naturalWidth - sourceW, (0 - bannerCrop.x) / g.scale))
+		const sourceY = Math.max(0, Math.min(image.naturalHeight - sourceH, (0 - bannerCrop.y) / g.scale))
+		const canvas = document.createElement('canvas')
+		canvas.width = width
+		canvas.height = height
+		const ctx = canvas.getContext('2d')
+		if (!ctx) throw new Error('Görsel işlenemedi.')
+		ctx.fillStyle = '#f5efe3'
+		ctx.fillRect(0, 0, width, height)
+		ctx.imageSmoothingEnabled = true
+		ctx.imageSmoothingQuality = 'high'
+		ctx.drawImage(image, sourceX, sourceY, sourceW, sourceH, 0, 0, width, height)
+		return canvas.toDataURL('image/jpeg', 0.86)
+	}
+
+	async function applyBannerCrop() {
+		if (!bannerCrop.image || bannerBusy) return
+		showStatus(refs.bannerCropError, '')
+		let dataUrl = ''
+		try {
+			dataUrl = buildBannerJpeg()
+		} catch (error) {
+			showStatus(refs.bannerCropError, error.message || 'Görsel kırpılamadı.', false)
+			return
+		}
+		closeBannerCrop()
+		await uploadBannerData(dataUrl)
+	}
+
+	async function uploadBannerData(dataUrl) {
+		if (!dataUrl || !state?.vip) return
+		showStatus(refs.bannerOk, '')
+		showStatus(refs.bannerError, '')
+		if (bannerBusy) return
 		bannerBusy = true
 		refs.bannerPick?.classList.add('is-busy')
 		if (refs.bannerInput) refs.bannerInput.disabled = true
 		if (refs.bannerRemove) refs.bannerRemove.disabled = true
 		try {
-			const image = await cropToBannerJpeg(file)
-			const data = await requestCommunity('POST', { action: 'banner-upload', dataUrl: image })
+			const data = await requestCommunity('POST', { action: 'banner-upload', dataUrl })
 			if (data?.state) applyState(data.state)
 			showStatus(refs.bannerOk, 'Banner görselin güncellendi.', true)
 			notifyOk('Banner görselin güncellendi.')
@@ -827,9 +946,70 @@
 	refs.bannerInput?.addEventListener('change', () => {
 		const file = refs.bannerInput.files && refs.bannerInput.files[0]
 		refs.bannerInput.value = ''
-		void uploadBanner(file)
+		void openBannerCrop(file)
 	})
 	refs.bannerRemove?.addEventListener('click', () => void clearBanner())
+	refs.bannerCropCancel?.addEventListener('click', () => closeBannerCrop())
+	refs.bannerCropApply?.addEventListener('click', () => void applyBannerCrop())
+	refs.bannerCropZoom?.addEventListener('input', () => {
+		setBannerCropZoom(Number(refs.bannerCropZoom.value) || 1)
+	})
+	refs.bannerCropModal?.addEventListener('click', (event) => {
+		if (event.target === refs.bannerCropModal) closeBannerCrop()
+	})
+	refs.bannerCropModal?.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') {
+			event.preventDefault()
+			closeBannerCrop()
+			return
+		}
+		if (!bannerCrop.image) return
+		const step = event.shiftKey ? 32 : 12
+		if (event.key === 'ArrowLeft') bannerCrop.x -= step
+		else if (event.key === 'ArrowRight') bannerCrop.x += step
+		else if (event.key === 'ArrowUp') bannerCrop.y -= step
+		else if (event.key === 'ArrowDown') bannerCrop.y += step
+		else return
+		event.preventDefault()
+		clampBannerCrop()
+		renderBannerCrop()
+	})
+	refs.bannerCropStage?.addEventListener('pointerdown', (event) => {
+		if (!bannerCrop.image || (event.button !== undefined && event.button !== 0)) return
+		refs.bannerCropStage.setPointerCapture?.(event.pointerId)
+		bannerCrop.drag = {
+			id: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			ox: bannerCrop.x,
+			oy: bannerCrop.y,
+		}
+		refs.bannerCropStage.classList.add('is-dragging')
+		event.preventDefault()
+	})
+	refs.bannerCropStage?.addEventListener('pointermove', (event) => {
+		if (!bannerCrop.drag || event.pointerId !== bannerCrop.drag.id) return
+		bannerCrop.x = bannerCrop.drag.ox + (event.clientX - bannerCrop.drag.x)
+		bannerCrop.y = bannerCrop.drag.oy + (event.clientY - bannerCrop.drag.y)
+		clampBannerCrop()
+		renderBannerCrop()
+	})
+	refs.bannerCropStage?.addEventListener('pointerup', endBannerCropDrag)
+	refs.bannerCropStage?.addEventListener('pointercancel', endBannerCropDrag)
+	refs.bannerCropStage?.addEventListener('wheel', (event) => {
+		if (!bannerCrop.image) return
+		event.preventDefault()
+		const rect = refs.bannerCropStage.getBoundingClientRect()
+		setBannerCropZoom(
+			bannerCrop.zoom - event.deltaY * 0.0015,
+			event.clientX - rect.left,
+			event.clientY - rect.top,
+		)
+	}, { passive: false })
+	window.addEventListener('resize', () => {
+		if (!bannerCrop.image || !refs.bannerCropModal || refs.bannerCropModal.hidden) return
+		centerBannerCrop()
+	})
 	refs.bannerPreviewImage?.addEventListener('error', () => {
 		if (refs.bannerPreviewImage) refs.bannerPreviewImage.hidden = true
 		if (refs.bannerPreviewEmpty) refs.bannerPreviewEmpty.hidden = false
