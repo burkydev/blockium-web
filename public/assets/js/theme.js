@@ -50,8 +50,8 @@
 			button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false')
 			const sun = button.querySelector('[data-theme-icon="sun"]')
 			const moon = button.querySelector('[data-theme-icon="moon"]')
-			if (sun) sun.hidden = theme !== 'dark'
-			if (moon) moon.hidden = theme === 'dark'
+			if (sun) sun.toggleAttribute('hidden', theme !== 'dark')
+			if (moon) moon.toggleAttribute('hidden', theme === 'dark')
 		}
 	}
 

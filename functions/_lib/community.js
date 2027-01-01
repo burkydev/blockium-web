@@ -7,20 +7,21 @@
  * serbest metin veya anahtarlar doğrudan kabul edilmez.
  */
 
-import { isAdmin, loadVipMembership, publicUser } from './index.js';
+import { detectImageMime, isAdmin, loadVipMembership, publicUser } from './index.js';
 import { loadRoles, roleLabels } from './auth.js';
 
 export const REFERRAL_REWARD_REFERRER = 100;
 export const REFERRAL_REWARD_REFERRED = 50;
 export const MAX_SHOWCASE = 3;
 export const MAX_BIO = 280;
+export const MAX_BANNER_BYTES = 2 * 1024 * 1024;
 
 export const BADGES = Object.freeze([
 	{
 		id: 'founder',
-		name: 'Kurucu Üye',
-		description: 'Blockium’un kurucu ekibinden biri.',
-		icon: 'crown',
+		name: 'Blockium Geliştiricisi',
+		description: 'Blockium’u geliştiren ekipten biri.',
+		icon: 'blockium',
 		color: 'gold',
 		auto: true,
 	},
@@ -608,8 +609,17 @@ export function validateProfileInput(input, ownedBadgeIds) {
 
 export async function saveProfile(env, userId, input, now = nowSeconds()) {
 	await evaluateBadges(env, userId, now);
-	const badges = await loadUserBadges(env, userId);
-	const validated = validateProfileInput(input, new Set(badges.map((badge) => badge.id)));
+	const [badges, current] = await Promise.all([
+		loadUserBadges(env, userId),
+		loadProfileRow(env, userId),
+	]);
+	// İstemci banner teması göndermiyorsa mevcut değer korunur (VIP banner
+	// görselleri ayrı uç noktadan yönetilir).
+	const merged = {
+		...(input && typeof input === 'object' ? input : {}),
+		banner: input?.banner ?? current.banner,
+	};
+	const validated = validateProfileInput(merged, new Set(badges.map((badge) => badge.id)));
 	if (validated.error) return validated;
 	await env.DB.prepare(
 		`INSERT INTO user_profiles (user_id, bio, banner, accent, showcase_json, updated_at)
@@ -624,6 +634,72 @@ export async function saveProfile(env, userId, input, now = nowSeconds()) {
 		.bind(userId, validated.bio, validated.banner, validated.accent, JSON.stringify(validated.showcase), now)
 		.run();
 	return { ok: true, profile: { ...validated, updatedAt: now } };
+}
+
+/* --------------------------- VIP profil banner'ı --------------------------- */
+
+export function bannerUrlFor(userId, stamp) {
+	return stamp ? `/api/banner/${encodeURIComponent(userId)}?v=${stamp}` : null;
+}
+
+async function loadBannerStamp(env, userId) {
+	try {
+		const row = await env.DB.prepare('SELECT updated_at FROM user_banners WHERE user_id = ?')
+			.bind(userId)
+			.first();
+		return row?.updated_at || null;
+	} catch {
+		// 0020 migration'ı henüz uygulanmadıysa banner yok sayılır.
+		return null;
+	}
+}
+
+export async function saveBanner(env, userId, dataUrl, now = nowSeconds()) {
+	const vip = await loadVipMembership(env, userId).catch(() => ({ vip: false }));
+	if (!vip.vip) {
+		return { error: 'Banner görseli yalnızca VIP üyelere açıktır.', code: 'vip_required', status: 403 };
+	}
+	const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(dataUrl || ''));
+	if (!match) return { error: 'Geçersiz görsel verisi.' };
+	let bytes;
+	try {
+		const binary = atob(match[1].replace(/\s+/g, ''));
+		bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+	} catch {
+		return { error: 'Görsel çözümlenemedi.' };
+	}
+	if (!bytes.length) return { error: 'Görsel boş.' };
+	if (bytes.length > MAX_BANNER_BYTES) return { error: 'Banner görseli en fazla 2 MB olabilir.' };
+	const mime = detectImageMime(bytes);
+	if (!mime) return { error: 'Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsin.' };
+	try {
+		await env.DB.prepare(
+			`INSERT INTO user_banners (user_id, mime, image, updated_at) VALUES (?, ?, ?, ?)
+			 ON CONFLICT(user_id) DO UPDATE SET
+			   mime = excluded.mime,
+			   image = excluded.image,
+			   updated_at = excluded.updated_at`,
+		)
+			.bind(userId, mime, bytes, now)
+			.run();
+	} catch {
+		return { error: 'Banner kaydedilemedi. Lütfen tekrar dene.' };
+	}
+	return { ok: true, bannerUrl: bannerUrlFor(userId, now), updatedAt: now };
+}
+
+export async function removeBanner(env, userId) {
+	const vip = await loadVipMembership(env, userId).catch(() => ({ vip: false }));
+	if (!vip.vip) {
+		return { error: 'Banner görseli yalnızca VIP üyelere açıktır.', code: 'vip_required', status: 403 };
+	}
+	try {
+		await env.DB.prepare('DELETE FROM user_banners WHERE user_id = ?').bind(userId).run();
+	} catch {
+		return { error: 'Banner kaldırılamadı. Lütfen tekrar dene.' };
+	}
+	return { ok: true };
 }
 
 /* ------------------------------ bildirimler ------------------------------ */
@@ -703,7 +779,7 @@ export async function loadPublicProfile(env, username) {
 
 	const now = nowSeconds();
 	await evaluateBadges(env, user.discord_id, now);
-	const [profile, badges, vip, streakRow, cape, roles, referrals, wallet] = await Promise.all([
+	const [profile, badges, vip, streakRow, cape, roles, referrals, wallet, bannerStamp] = await Promise.all([
 		loadProfileRow(env, user.discord_id),
 		loadUserBadges(env, user.discord_id),
 		loadVipMembership(env, user.discord_id).catch(() => ({
@@ -723,6 +799,7 @@ export async function loadPublicProfile(env, username) {
 			.bind(user.discord_id)
 			.first()
 			.catch(() => null),
+		loadBannerStamp(env, user.discord_id),
 	]);
 
 	const owned = new Set(badges.map((badge) => badge.id));
@@ -738,6 +815,7 @@ export async function loadPublicProfile(env, username) {
 			createdAt: user.created_at,
 			bio: profile.bio,
 			banner: profile.banner,
+			bannerUrl: vip.vip && bannerStamp ? bannerUrlFor(user.discord_id, bannerStamp) : null,
 			accent: profile.accent,
 			showcase,
 			badges,
@@ -759,7 +837,7 @@ export async function loadPublicProfile(env, username) {
 
 export async function loadCommunityState(env, user, now = nowSeconds()) {
 	await evaluateBadges(env, user.discord_id, now);
-	const [profile, badges, streak, wallet, referral, notifications, cape, roles] = await Promise.all([
+	const [profile, badges, streak, wallet, referral, notifications, cape, roles, vip, bannerStamp] = await Promise.all([
 		loadProfileRow(env, user.discord_id),
 		loadUserBadges(env, user.discord_id),
 		loadStreak(env, user.discord_id, now),
@@ -768,11 +846,19 @@ export async function loadCommunityState(env, user, now = nowSeconds()) {
 		loadNotifications(env, user.discord_id, user.created_at, 40),
 		loadEquippedCape(env, user.discord_id),
 		loadRoles(env, user.discord_id).catch(() => new Set()),
+		loadVipMembership(env, user.discord_id).catch(() => ({
+			vip: false,
+			vipTier: null,
+			vipUntil: null,
+			vipLifetime: false,
+		})),
+		loadBannerStamp(env, user.discord_id),
 	]);
 	const owned = new Set(badges.map((badge) => badge.id));
 	return {
 		profile: {
 			...profile,
+			bannerUrl: vip.vip && bannerStamp ? bannerUrlFor(user.discord_id, bannerStamp) : null,
 			showcase: profile.showcase.filter((id) => owned.has(id)),
 			showcaseRaw: profile.showcase,
 		},
@@ -789,6 +875,11 @@ export async function loadCommunityState(env, user, now = nowSeconds()) {
 		roles: [...roles],
 		roleLabels: roleLabels(roles),
 		profilePath: `/u/${encodeURIComponent(user.username)}/`,
+		vip: Boolean(vip.vip),
+		vipTier: vip.vipTier,
+		vipUntil: vip.vipUntil,
+		vipLifetime: vip.vipLifetime,
+		hasBanner: Boolean(vip.vip && bannerStamp),
 		serverTime: now,
 	};
 }

@@ -15,7 +15,16 @@
 		form: $('communityProfileForm'),
 		bio: $('communityBio'),
 		bioCount: $('bioCount'),
-		bannerGrid: $('bannerGrid'),
+		bannerPreview: $('bannerPreview'),
+		bannerPreviewImage: $('bannerPreviewImage'),
+		bannerPreviewEmpty: $('bannerPreviewEmpty'),
+		bannerHint: $('bannerHint'),
+		bannerActions: $('bannerActions'),
+		bannerPick: $('bannerPick'),
+		bannerInput: $('bannerInput'),
+		bannerRemove: $('bannerRemove'),
+		bannerOk: $('bannerOk'),
+		bannerError: $('bannerError'),
 		accentGrid: $('accentGrid'),
 		showcasePicker: $('showcasePicker'),
 		profileOk: $('communityProfileOk'),
@@ -46,16 +55,9 @@
 		notifNavCount: $('notifNavCount'),
 	}
 
-	const BADGE_GLYPHS = {
-		crown: '👑',
-		star: '⭐',
-		ticket: '🎟️',
-		fire: '🔥',
-		flame: '🔥',
-		users: '👥',
-		megaphone: '📣',
-	}
 	const BADGE_COLORS = new Set(['gold', 'navy', 'rose', 'amber', 'red', 'green', 'violet'])
+	const BANNER_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+	const BANNER_MAX_INPUT_BYTES = 8 * 1024 * 1024
 	const KIND_LABELS = {
 		info: 'Bilgi',
 		success: 'Başarılı',
@@ -73,6 +75,7 @@
 	let state = null
 	let profileLoading = false
 	let busy = false
+	let bannerBusy = false
 	let claimBusy = false
 	let notifBusy = false
 
@@ -83,6 +86,11 @@
 		if (className) node.className = className
 		if (text !== undefined && text !== null) node.textContent = text
 		return node
+	}
+
+	function badgeIcon(icon) {
+		if (window.BlockiumBadgeIcons?.create) return window.BlockiumBadgeIcons.create(icon)
+		return el('span', 'badge-inline-icon')
 	}
 
 	function clear(node) {
@@ -184,6 +192,7 @@
 			refs.publicProfileLink.textContent = state.profilePath
 		}
 		renderProfileForm()
+		renderBannerEditor()
 		renderBadges()
 		renderStreak()
 		renderWallet()
@@ -194,12 +203,21 @@
 	function resetCommunity() {
 		state = null
 		clearProfileMsgs()
+		showStatus(refs.bannerOk, '')
+		showStatus(refs.bannerError, '')
 		showStatus(refs.streakStatus, '')
 		showStatus(refs.referralStatus, '')
 		showStatus(refs.notificationStatus, '')
 		if (refs.bio) refs.bio.value = ''
 		if (refs.bioCount) refs.bioCount.textContent = '0'
-		clear(refs.bannerGrid)
+		if (refs.bannerPreviewImage) {
+			refs.bannerPreviewImage.hidden = true
+			refs.bannerPreviewImage.removeAttribute('src')
+		}
+		if (refs.bannerPreviewEmpty) refs.bannerPreviewEmpty.hidden = false
+		if (refs.bannerActions) refs.bannerActions.hidden = true
+		if (refs.bannerInput) refs.bannerInput.disabled = true
+		if (refs.bannerRemove) refs.bannerRemove.hidden = true
 		clear(refs.accentGrid)
 		clear(refs.showcasePicker)
 		clear(refs.badgeGrid)
@@ -252,22 +270,6 @@
 			if (refs.bioCount) refs.bioCount.textContent = String(refs.bio.value.length)
 		}
 
-		if (refs.bannerGrid) {
-			clear(refs.bannerGrid)
-			for (const theme of state.bannerThemes || []) {
-				const label = el('label', 'theme-option')
-				const input = document.createElement('input')
-				input.type = 'radio'
-				input.name = 'profileBanner'
-				input.value = theme.id
-				input.checked = theme.id === profile.banner
-				const swatch = el('span', `theme-swatch theme-swatch--${theme.id}`)
-				swatch.setAttribute('aria-hidden', 'true')
-				label.append(input, swatch, el('span', null, theme.label))
-				refs.bannerGrid.appendChild(label)
-			}
-		}
-
 		if (refs.accentGrid) {
 			clear(refs.accentGrid)
 			for (const theme of state.accentThemes || []) {
@@ -299,8 +301,10 @@
 					input.type = 'checkbox'
 					input.value = badge.id
 					input.checked = showcase.has(badge.id)
-					const glyph = BADGE_GLYPHS[badge.icon] || '🏅'
-					label.append(input, el('span', null, `${glyph} ${badge.name || badge.id}`))
+					const iconWrap = el('span', 'badge-inline-icon')
+					iconWrap.setAttribute('aria-hidden', 'true')
+					iconWrap.appendChild(badgeIcon(badge.icon))
+					label.append(input, iconWrap, el('span', null, badge.name || badge.id))
 					refs.showcasePicker.appendChild(label)
 				}
 				syncShowcasePicker()
@@ -319,10 +323,6 @@
 			showStatus(refs.profileError, 'Biyografi en fazla 280 karakter olabilir.', false)
 			return
 		}
-		const banner =
-			refs.bannerGrid?.querySelector('input[name="profileBanner"]:checked')?.value ||
-			state.profile.banner ||
-			'navy'
 		const accent =
 			refs.accentGrid?.querySelector('input[name="profileAccent"]:checked')?.value ||
 			state.profile.accent ||
@@ -334,7 +334,7 @@
 		try {
 			const data = await requestCommunity('POST', {
 				action: 'profile-save',
-				profile: { bio, banner, accent, showcase },
+				profile: { bio, accent, showcase },
 			})
 			if (data?.state) applyState(data.state)
 			else if (data?.profile && state) {
@@ -352,13 +352,150 @@
 		}
 	}
 
+	/* --------------------------- VIP banner düzenleyici --------------------------- */
+
+	function renderBannerEditor() {
+		if (!state) return
+		const isVip = Boolean(state.vip)
+		const bannerUrl = state.profile?.bannerUrl || null
+		if (refs.bannerPreviewImage) {
+			if (isVip && bannerUrl) {
+				refs.bannerPreviewImage.src = bannerUrl
+				refs.bannerPreviewImage.hidden = false
+			} else {
+				refs.bannerPreviewImage.hidden = true
+				refs.bannerPreviewImage.removeAttribute('src')
+			}
+		}
+		if (refs.bannerPreviewEmpty) {
+			refs.bannerPreviewEmpty.hidden = isVip && Boolean(bannerUrl)
+			refs.bannerPreviewEmpty.textContent = isVip
+				? 'Henüz banner görseli seçmedin.'
+				: 'Banner görseli yalnızca VIP üyelere açıktır.'
+		}
+		if (refs.bannerHint) {
+			refs.bannerHint.textContent = isVip
+				? 'Banner görselin 3:1 (1200×400) oranına kırpılır, JPEG olarak sıkıştırılır ve herkese açık profilinde görünür.'
+				: 'VIP üyeler kendi banner görsellerini yükleyebilir; profilinde düz krem zemin görünür.'
+		}
+		if (refs.bannerActions) refs.bannerActions.hidden = !isVip
+		if (refs.bannerRemove) refs.bannerRemove.hidden = !(isVip && bannerUrl)
+		if (refs.bannerInput && !bannerBusy) refs.bannerInput.disabled = !isVip
+	}
+
+	async function cropToBannerJpeg(file) {
+		// CSP img-src yalnızca 'self' ve data: izin verir; blob: URL engellenir.
+		const dataUrl = await new Promise((resolve, reject) => {
+			const reader = new FileReader()
+			reader.onload = () => resolve(String(reader.result || ''))
+			reader.onerror = () => reject(new Error('Görsel açılamadı.'))
+			reader.readAsDataURL(file)
+		})
+		const image = await new Promise((resolve, reject) => {
+			const node = new Image()
+			node.onload = () => resolve(node)
+			node.onerror = () => reject(new Error('Görsel açılamadı.'))
+			node.src = dataUrl
+		})
+		const width = 1200
+		const height = 400
+		const ratio = width / height
+		const naturalW = image.naturalWidth
+		const naturalH = image.naturalHeight
+		if (!naturalW || !naturalH) throw new Error('Görsel okunamadı.')
+		let cropW = naturalW
+		let cropH = Math.round(naturalW / ratio)
+		if (cropH > naturalH) {
+			cropH = naturalH
+			cropW = Math.round(naturalH * ratio)
+		}
+		const canvas = document.createElement('canvas')
+		canvas.width = width
+		canvas.height = height
+		const ctx = canvas.getContext('2d')
+		if (!ctx) throw new Error('Görsel işlenemedi.')
+		ctx.fillStyle = '#f5efe3'
+		ctx.fillRect(0, 0, width, height)
+		ctx.imageSmoothingEnabled = true
+		ctx.imageSmoothingQuality = 'high'
+		ctx.drawImage(
+			image,
+			(naturalW - cropW) / 2,
+			(naturalH - cropH) / 2,
+			cropW,
+			cropH,
+			0,
+			0,
+			width,
+			height,
+		)
+		return canvas.toDataURL('image/jpeg', 0.86)
+	}
+
+	async function uploadBanner(file) {
+		if (!file || !state?.vip) return
+		showStatus(refs.bannerOk, '')
+		showStatus(refs.bannerError, '')
+		if (!BANNER_TYPES.includes(file.type)) {
+			showStatus(refs.bannerError, 'Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsin.', false)
+			return
+		}
+		if (file.size > BANNER_MAX_INPUT_BYTES) {
+			showStatus(refs.bannerError, 'Seçtiğin dosya 8 MB sınırını aşıyor.', false)
+			return
+		}
+		if (bannerBusy) return
+		bannerBusy = true
+		refs.bannerPick?.classList.add('is-busy')
+		if (refs.bannerInput) refs.bannerInput.disabled = true
+		if (refs.bannerRemove) refs.bannerRemove.disabled = true
+		try {
+			const image = await cropToBannerJpeg(file)
+			const data = await requestCommunity('POST', { action: 'banner-upload', dataUrl: image })
+			if (data?.state) applyState(data.state)
+			showStatus(refs.bannerOk, 'Banner görselin güncellendi.', true)
+			notifyOk('Banner görselin güncellendi.')
+		} catch (error) {
+			showStatus(refs.bannerError, error.message || 'Banner yüklenemedi.', false)
+			notifyErr(error.message || 'Banner yüklenemedi.')
+			if (error?.code === 'vip_required') void loadCommunity(true)
+		} finally {
+			bannerBusy = false
+			refs.bannerPick?.classList.remove('is-busy')
+			if (refs.bannerRemove) refs.bannerRemove.disabled = false
+			renderBannerEditor()
+		}
+	}
+
+	async function clearBanner() {
+		if (bannerBusy || !state?.vip || !state.profile?.bannerUrl) return
+		showStatus(refs.bannerOk, '')
+		showStatus(refs.bannerError, '')
+		bannerBusy = true
+		if (refs.bannerRemove) refs.bannerRemove.disabled = true
+		try {
+			const data = await requestCommunity('POST', { action: 'banner-remove' })
+			if (data?.state) applyState(data.state)
+			showStatus(refs.bannerOk, 'Banner görselin kaldırıldı.', true)
+			notifyOk('Banner görselin kaldırıldı.')
+		} catch (error) {
+			showStatus(refs.bannerError, error.message || 'Banner kaldırılamadı.', false)
+			notifyErr(error.message || 'Banner kaldırılamadı.')
+		} finally {
+			bannerBusy = false
+			if (refs.bannerRemove) refs.bannerRemove.disabled = false
+			renderBannerEditor()
+		}
+	}
+
 	/* -------------------------------- rozetler -------------------------------- */
 
 	function badgeCard(badge, owned) {
 		const color = BADGE_COLORS.has(badge.color) ? badge.color : 'gold'
 		const card = el('article', `badge-card badge-card--${color}${owned ? '' : ' is-locked'}`)
-		const icon = el('span', 'badge-card-icon', BADGE_GLYPHS[badge.icon] || '🏅')
+		const icon = el('span', 'badge-card-icon')
 		icon.setAttribute('aria-hidden', 'true')
+		icon.appendChild(badgeIcon(badge.icon))
 		card.appendChild(icon)
 		const body = el('div', 'badge-card-body')
 		body.appendChild(el('strong', null, badge.name || badge.id))
@@ -687,6 +824,16 @@
 		if (refs.bioCount) refs.bioCount.textContent = String(refs.bio.value.length)
 	})
 	refs.showcasePicker?.addEventListener('change', syncShowcasePicker)
+	refs.bannerInput?.addEventListener('change', () => {
+		const file = refs.bannerInput.files && refs.bannerInput.files[0]
+		refs.bannerInput.value = ''
+		void uploadBanner(file)
+	})
+	refs.bannerRemove?.addEventListener('click', () => void clearBanner())
+	refs.bannerPreviewImage?.addEventListener('error', () => {
+		if (refs.bannerPreviewImage) refs.bannerPreviewImage.hidden = true
+		if (refs.bannerPreviewEmpty) refs.bannerPreviewEmpty.hidden = false
+	})
 	refs.streakClaim?.addEventListener('click', () => void claimStreak())
 	refs.referralCopy?.addEventListener('click', () => void copyReferral())
 	refs.notifReadAll?.addEventListener('click', () => void markAllRead())

@@ -1,11 +1,14 @@
 import {
 	audit,
 	badRequest,
-	isAdmin,
 	json,
 	publicUser,
 } from '../_lib/index.js';
-import { normalizeUsername, requireAdmin as requireAdminRole } from '../_lib/auth.js';
+import {
+	normalizeUsername,
+	outranksTarget,
+	requireAdmin as requireAdminRole,
+} from '../_lib/auth.js';
 import { handleAdminExtGet, handleAdminExtPost } from '../_lib/admin-updates.js';
 import { handleCommunityAdminGet, handleCommunityAdminPost } from '../_lib/admin-community.js';
 import {
@@ -48,7 +51,7 @@ const VIEW_PERMISSIONS = Object.freeze({
 	servers: 'content',
 	ingame: 'content',
 	discord: 'content',
-	settings: 'content',
+	settings: 'settings',
 	capes: 'cosmetics',
 	audit: 'audit',
 	'site-updates': 'updates',
@@ -79,7 +82,7 @@ const ACTION_PERMISSIONS = Object.freeze({
 	'queue-cancel': 'content',
 	'queue-send': 'content',
 	'queue-delete': 'content',
-	'save-settings': 'content',
+	'save-settings': 'settings',
 	'add-cape': 'cosmetics',
 	'update-cape': 'cosmetics',
 	'delete-cape': 'cosmetics',
@@ -1048,7 +1051,9 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'ban' || body.action === 'unban') {
 		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
-		if (isAdmin(target)) return badRequest('Başka bir yöneticiyi yasaklayamazsın.');
+		if (!(await outranksTarget(env, guard.roles || new Set(), target))) {
+			return json({ error: 'Eşit veya daha üst yetkideki bir hesaba işlem yapamazsın.' }, 403);
+		}
 
 		const banned = body.action === 'ban' ? 1 : 0;
 		const reason = body.action === 'ban' ? text(body.reason, 300) : null;
@@ -1071,6 +1076,9 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'kill-sessions') {
 		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
+		if (!(await outranksTarget(env, guard.roles || new Set(), target))) {
+			return json({ error: 'Eşit veya daha üst yetkideki bir hesaba işlem yapamazsın.' }, 403);
+		}
 
 		const result = await env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(target).run();
 		await audit(env, actorId, 'kill-sessions', target);
@@ -1086,8 +1094,10 @@ export async function onRequestPost({ request, env }) {
 
 		const statements = [];
 		const affected = [];
+		const actorRoles = guard.roles || new Set();
 		for (const id of ids) {
-			if (op !== 'kill-sessions' && isAdmin(id)) continue;
+			// Eşit/üst rütbeli hedefler (kurucu, diğer yönetici/personel) atlanır.
+			if (!(await outranksTarget(env, actorRoles, id))) continue;
 			affected.push(id);
 			if (op === 'kill-sessions') {
 				statements.push(env.DB.prepare('DELETE FROM sessions WHERE discord_id = ?').bind(id));
@@ -1110,6 +1120,9 @@ export async function onRequestPost({ request, env }) {
 	if (body.action === 'kill-user-tokens') {
 		const target = accountId(body.discordId);
 		if (!target) return badRequest('Hedef kullanıcı yok.');
+		if (!(await outranksTarget(env, guard.roles || new Set(), target))) {
+			return json({ error: 'Eşit veya daha üst yetkideki bir hesaba işlem yapamazsın.' }, 403);
+		}
 
 		const result = await env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?').bind(target).run();
 		await audit(env, actorId, 'kill-tokens', target);
@@ -1636,11 +1649,17 @@ export async function onRequestPost({ request, env }) {
 		const id = text(body.id, 64);
 		if (!id) return badRequest('Duyuru belirtilmedi.');
 		const row = await env.DB.prepare(
-			`SELECT id, kind, title, body, fields, url, version FROM discord_announcements WHERE id = ?`,
+			`SELECT id, kind, title, body, fields, url, version, approved, cancelled, sent
+			 FROM discord_announcements WHERE id = ?`,
 		)
 			.bind(id)
 			.first();
 		if (!row) return json({ error: 'Duyuru bulunamadı.' }, 404);
+		if (row.sent) return badRequest('Bu duyuru zaten gönderildi.');
+		if (row.cancelled) return badRequest('İptal edilmiş duyuru gönderilemez.');
+		if (!row.approved) {
+			return badRequest('Duyuru önce onaylanmalı.');
+		}
 
 		const ids = await resolveIds(env);
 		if (!botConfigured(env)) return json({ ok: false, error: 'Discord bot tokeni tanımlı değil.' });

@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env }) {
 
 	const limit = await rateLimited(
 		env,
-		`cosmetics:${await clientFingerprint(request)}`,
+		`cosmetics:${user.discord_id}:${await clientFingerprint(request)}`,
 		60,
 		600,
 	);

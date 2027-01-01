@@ -46,7 +46,12 @@ export async function onRequestPost({ request, env }) {
 	if (!viewer) return json({ error: 'Giriş yapmalısın.' }, 401);
 	if (viewer.banned) return json({ error: 'Bu hesap yasaklandı.' }, 403);
 
-	const limited = await rateLimited(env, `capes:${await clientFingerprint(request)}`, 60, 600);
+	const limited = await rateLimited(
+		env,
+		`capes:${viewer.discord_id}:${await clientFingerprint(request)}`,
+		60,
+		600,
+	);
 	if (limited) return limited;
 
 	const body = await request.json().catch(() => null);

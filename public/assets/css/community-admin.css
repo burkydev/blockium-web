@@ -113,8 +113,22 @@
 	height: 40px;
 	border-radius: 12px;
 	background: var(--gold-soft, rgba(197, 164, 109, 0.16));
+	color: var(--gold-ink, #8a6a3a);
 	font-size: 1.2rem;
 	line-height: 1;
+}
+
+.badge-lib-icon .badge-icon-svg {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+
+.badge-lib-icon .badge-icon-img {
+	display: block;
+	width: 26px;
+	height: 26px;
+	object-fit: contain;
 }
 
 .badge-lib-body {

@@ -94,7 +94,7 @@
 	window.adminSecurePost = securePost
 
 	const ROLE_LABELS = {
-		owner: 'Kurucu',
+		owner: 'Blockium Geliştiricisi',
 		admin: 'Yönetici',
 		developer: 'Geliştirici',
 		moderator: 'Moderatör',

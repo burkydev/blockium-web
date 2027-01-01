@@ -24,9 +24,9 @@ function launcherPort(value) {
  */
 export async function onRequestGet({ request, env }) {
 	const url = new URL(request.url);
-	const port =
-		launcherPort(url.searchParams.get('port') ?? '') ??
-		launcherPort(readCookie(request, PENDING_COOKIE) ?? '');
+	// Port yalnızca sunucunun yazdığı HttpOnly çerezden okunur; adres
+	// çubuğundaki ?port= parametresi kabul edilmez (oturum kodu sızıntısı).
+	const port = launcherPort(readCookie(request, PENDING_COOKIE) ?? '');
 
 	if (!port) return redirect(request, null, 'ok');
 

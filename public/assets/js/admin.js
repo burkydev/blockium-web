@@ -33,7 +33,7 @@ const titles = {
 	notifications: ['Bildirimler', 'Hesap paneli bildirim merkezine duyuru veya hedefli mesaj gönder.'],
 	badges: ['Rozetler', 'Rozet kataloğu, elle rozet verme ve verilen rozetler.'],
 	maintenance: ['Bakım Modu', 'Siteyi geçici olarak bakım altına al ve mesajı yönet.'],
-	roles: ['Roller & Yetkiler', 'v3 rol tanımları, izin matrisi, kurucu hesaplar ve rol atamaları.'],
+	roles: ['Roller & Yetkiler', 'v3 rol tanımları, izin matrisi, Blockium Geliştiricisi hesaplar ve rol atamaları.'],
 }
 
 /**
@@ -56,6 +56,7 @@ const VIEW_PERMISSIONS = Object.freeze({
 	servers: 'content',
 	ingame: 'content',
 	discord: 'content',
+	settings: 'settings',
 	capes: 'cosmetics',
 	audit: 'audit',
 	'site-updates': 'updates',
@@ -367,7 +368,11 @@ function renderSideUser(viewer) {
 	const sideUser = $('sideUser')
 	const name = viewer.globalName || viewer.username || 'Yönetici'
 	const roles = Array.isArray(viewer.roles) && viewer.roles.length ? viewer.roles : viewer.admin ? ['admin'] : []
-	const roleLabel = roles.includes('owner') ? 'Kurucu' : roles.includes('admin') ? 'Yönetici' : roles[0] || 'Yönetici'
+	const roleLabel = roles.includes('owner')
+		? 'Blockium Geliştiricisi'
+		: roles.includes('admin')
+			? 'Yönetici'
+			: roles[0] || 'Yönetici'
 	const initialText = initialFor(name)
 
 	if ($('sideName')) $('sideName').textContent = name
@@ -1348,6 +1353,9 @@ async function loadQueue() {
 		return
 	}
 	const settings = await api('/api/admin?view=settings').catch(() => null)
+	// Discord ayarları yalnızca 'settings' izni olan rollere açıktır.
+	if ($('queueSettingsToggle')) $('queueSettingsToggle').hidden = !settings
+	if ($('queueSettingsForm') && !settings) $('queueSettingsForm').hidden = true
 
 	if ($('queueChannel')) $('queueChannel').textContent = data.channelId ? `#${data.channelId}` : 'ayarlanmadı'
 

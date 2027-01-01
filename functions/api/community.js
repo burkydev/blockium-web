@@ -6,15 +6,17 @@ import {
 	markAllNotificationsRead,
 	markNotificationRead,
 	nowSeconds,
+	removeBanner,
+	saveBanner,
 	saveProfile,
 } from '../_lib/community.js';
 
 /**
  * Hesap içi topluluk uç noktası.
  *  GET  /api/community → giriş yapan kullanıcının profil, rozet, seri, cüzdan,
- *                        davet ve bildirim durumu.
- *  POST /api/community → profile-save, notification-read, notification-read-all,
- *                        streak-claim.
+ *                        davet, VIP ve bildirim durumu.
+ *  POST /api/community → profile-save, banner-upload, banner-remove,
+ *                        notification-read, notification-read-all, streak-claim.
  */
 export async function onRequestGet({ request, env }) {
 	const user = await currentUser(request, env);
@@ -46,6 +48,33 @@ export async function onRequestPost({ request, env }) {
 		const result = await saveProfile(env, user.discord_id, input, now);
 		if (result.error) return json({ error: result.error }, 400);
 		return json({ ok: true, profile: result.profile, state: await loadCommunityState(env, user, now) });
+	}
+
+	if (action === 'banner-upload') {
+		const dataUrl = body.dataUrl || body.image;
+		const result = await saveBanner(env, user.discord_id, dataUrl, now);
+		if (result.error) {
+			return json(
+				{ error: result.error, ...(result.code ? { code: result.code } : {}) },
+				result.status || 400,
+			);
+		}
+		return json({
+			ok: true,
+			bannerUrl: result.bannerUrl,
+			state: await loadCommunityState(env, user, now),
+		});
+	}
+
+	if (action === 'banner-remove') {
+		const result = await removeBanner(env, user.discord_id);
+		if (result.error) {
+			return json(
+				{ error: result.error, ...(result.code ? { code: result.code } : {}) },
+				result.status || 400,
+			);
+		}
+		return json({ ok: true, state: await loadCommunityState(env, user, now) });
 	}
 
 	if (action === 'notification-read') {

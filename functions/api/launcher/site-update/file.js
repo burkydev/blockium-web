@@ -8,6 +8,14 @@ export async function onRequestGet(context) {
 	const id = Number(url.searchParams.get('id'));
 	const sha = (url.searchParams.get('sha') || '').trim().toLowerCase();
 
+	// Bütünlük/IDOR savunması: istek mutlaka 64 haneli SHA-256 taşımalı.
+	if (!/^[a-f0-9]{64}$/.test(sha)) {
+		return new Response('Eksik veya geçersiz dosya özeti.', {
+			status: 400,
+			headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+		});
+	}
+
 	const row = Number.isInteger(id) && id > 0
 		? await env.DB.prepare(
 				'SELECT id, version, filename, size_bytes, sha256, parts FROM site_releases WHERE id = ? AND active = 1 AND deleted_at IS NULL',
@@ -17,7 +25,7 @@ export async function onRequestGet(context) {
 			).first();
 
 	if (!row) return new Response('Dosya bulunamadı.', { status: 404 });
-	if ((Number.isInteger(id) && id > 0 && row.id !== id) || (sha && sha !== row.sha256)) {
+	if ((Number.isInteger(id) && id > 0 && row.id !== id) || sha !== row.sha256) {
 		return new Response('Dosya bu sırada güncellendi; lütfen tekrar dene.', {
 			status: 409,
 			headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },

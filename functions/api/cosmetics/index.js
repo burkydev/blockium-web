@@ -1,4 +1,4 @@
-import { avatarUrl, json, loadVipMembership } from '../../_lib/index.js';
+import { json, loadVipMembership } from '../../_lib/index.js';
 
 /**
  * Launcher oyuncu listesi: görünümünü yayınlamış hesaplar.
@@ -23,7 +23,8 @@ export async function onRequestGet({ env, request }) {
 	const { results } = await env.DB.prepare(
 		`SELECT c.rowid AS public_id, c.user_id, c.player, c.skin IS NOT NULL AND c.skin != '' AS has_skin,
 		        c.slim, c.cape_json, c.wings_json, c.updated_at,
-		        u.username, u.global_name, u.avatar, COALESCE(u.provider, 'discord') AS provider
+		        u.username, u.global_name, u.avatar, COALESCE(u.provider, 'discord') AS provider,
+		        (SELECT updated_at FROM user_avatars a WHERE a.user_id = u.discord_id) AS avatar_updated_at
 		 FROM cosmetics_profiles c
 		 JOIN users u ON u.discord_id = c.user_id
 		 WHERE u.banned = 0
@@ -38,10 +39,14 @@ export async function onRequestGet({ env, request }) {
 			id: String(row.public_id),
 			username: row.username || '',
 			name: row.player || row.global_name || row.username || '',
-			avatarUrl: avatarUrl({
-				discord_id: row.user_id,
-				avatar: row.avatar,
-			}),
+			// Discord CDN adresi yerine kendi proxy'miz: yanıtta ham Discord ID'si
+			// ve avatar hash'i görünmez.
+			avatarUrl:
+				row.avatar_updated_at || row.avatar
+					? `${origin}/api/cosmetics/${row.public_id}/avatar.png?v=${
+							row.avatar_updated_at || row.updated_at
+						}`
+					: null,
 			provider: row.provider,
 			vip: vip.vip,
 			vipTier: vip.vipTier,

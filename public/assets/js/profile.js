@@ -15,17 +15,7 @@
 	const pageLead = $('profilePageLead')
 
 	const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/
-	const BADGE_GLYPHS = {
-		crown: '👑',
-		star: '⭐',
-		ticket: '🎟️',
-		fire: '🔥',
-		flame: '🔥',
-		users: '👥',
-		megaphone: '📣',
-	}
 	const BADGE_COLORS = new Set(['gold', 'navy', 'rose', 'amber', 'red', 'green', 'violet'])
-	const BANNERS = new Set(['navy', 'gold', 'crimson', 'forest', 'ocean', 'sunset', 'violet'])
 	const ACCENTS = new Set(['gold', 'sky', 'rose', 'emerald', 'violet', 'amber'])
 	const NOTICES = new Set(['info', 'success', 'warning', 'event'])
 
@@ -60,15 +50,17 @@
 		}
 	}
 
-	function badgeGlyph(icon) {
-		return BADGE_GLYPHS[icon] || '🏅'
+	function badgeIcon(icon) {
+		if (window.BlockiumBadgeIcons?.create) return window.BlockiumBadgeIcons.create(icon)
+		return el('span', 'badge-inline-icon')
 	}
 
 	function badgeCard(badge, big) {
 		const card = el('article', `badge-card badge-card--${BADGE_COLORS.has(badge.color) ? badge.color : 'gold'}`)
 		if (big) card.classList.add('badge-card--showcase')
-		const ico = el('span', 'badge-card-icon', badgeGlyph(badge.icon))
+		const ico = el('span', 'badge-card-icon')
 		ico.setAttribute('aria-hidden', 'true')
+		ico.appendChild(badgeIcon(badge.icon))
 		card.appendChild(ico)
 		const body = el('div', 'badge-card-body')
 		body.appendChild(el('strong', null, badge.name || badge.id))
@@ -88,7 +80,6 @@
 	function render(profile, meta) {
 		const name = profile.globalName || profile.username || 'Blockium kullanıcısı'
 		const username = profile.username || ''
-		const banner = BANNERS.has(profile.banner) ? profile.banner : 'navy'
 		const accent = ACCENTS.has(profile.accent) ? profile.accent : 'gold'
 
 		document.title = `${name} (@${username}) — Blockium`
@@ -96,10 +87,18 @@
 		if (pageLead) pageLead.textContent = `@${username} · Blockium topluluk profili`
 
 		const wrap = el('div', 'profile-page')
-		const card = el('article', `profile-card banner-${banner} accent-${accent}`)
+		const card = el('article', `profile-card accent-${accent}`)
 
+		// VIP olmayan profillerde düz krem zemin; görsel yalnızca VIP üyelikte.
 		const cover = el('div', 'profile-banner')
-		cover.appendChild(el('span', 'profile-banner-glow'))
+		if (profile.vip && profile.bannerUrl) {
+			const bannerImage = el('img', 'profile-banner-image')
+			bannerImage.alt = ''
+			bannerImage.decoding = 'async'
+			bannerImage.addEventListener('error', () => bannerImage.remove())
+			bannerImage.src = profile.bannerUrl
+			cover.appendChild(bannerImage)
+		}
 		card.appendChild(cover)
 
 		const body = el('div', 'profile-body')

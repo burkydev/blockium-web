@@ -98,6 +98,10 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost(context) {
 	const { request, env } = context;
 	if (!sameOrigin(request)) return json({ error: 'İstek kaynağı doğrulanamadı.' }, 403);
+	const contentType = String(request.headers.get('Content-Type') || '').toLowerCase();
+	if (!contentType.startsWith('application/json')) {
+		return json({ error: 'İstek application/json olmalı.' }, 415);
+	}
 
 	const fingerprint = await clientFingerprint(request);
 	const limited = await rateLimited(env, `login:${fingerprint}`, 12, 600);

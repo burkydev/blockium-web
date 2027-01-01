@@ -12,14 +12,10 @@
 	const byId = (id) => document.getElementById(id)
 	const SVG_NS = 'http://www.w3.org/2000/svg'
 
-	const BADGE_GLYPHS = {
-		crown: '👑',
-		star: '⭐',
-		ticket: '🎟️',
-		fire: '🔥',
-		flame: '🔥',
-		users: '👥',
-		megaphone: '📣',
+	function badgeIcon(icon) {
+		if (window.BlockiumBadgeIcons?.create) return window.BlockiumBadgeIcons.create(icon)
+		const fallback = el('span', 'badge-inline-icon')
+		return fallback
 	}
 
 	const NOTIFICATION_KINDS = {
@@ -30,7 +26,7 @@
 	}
 
 	const ROLE_LABELS = {
-		owner: 'Kurucu',
+		owner: 'Blockium Geliştiricisi',
 		admin: 'Yönetici',
 		developer: 'Geliştirici',
 		moderator: 'Moderatör',
@@ -163,8 +159,9 @@
 			catalogNode.replaceChildren()
 			for (const item of badgeCatalogCache) {
 				const card = el('article', 'badge-lib-card')
-				const icon = el('span', 'badge-lib-icon', BADGE_GLYPHS[item.icon] || '🏅')
+				const icon = el('span', 'badge-lib-icon')
 				icon.setAttribute('aria-hidden', 'true')
+				icon.appendChild(badgeIcon(item.icon))
 				card.appendChild(icon)
 				const body = el('div', 'badge-lib-body')
 				const head = el('div', 'badge-lib-head')
@@ -350,14 +347,14 @@
 			ownersNode.replaceChildren()
 			const owners = Array.isArray(data.owners) ? data.owners : []
 			if (!owners.length) {
-				ownersNode.appendChild(el('p', 'admin-empty', 'Kurucu hesap listelenemedi.'))
+				ownersNode.appendChild(el('p', 'admin-empty', 'Blockium Geliştiricisi hesap listelenemedi.'))
 			} else {
 				for (const owner of owners) {
 					const card = el('div', 'roles-owner')
 					card.appendChild(el('strong', null, owner.globalName || owner.username || owner.id))
 					const sub = [owner.username ? `@${owner.username}` : null, owner.id].filter(Boolean).join(' · ')
 					card.appendChild(el('small', null, sub))
-					card.appendChild(badge('Kurucu', 'vip'))
+					card.appendChild(badge('Blockium Geliştiricisi', 'vip'))
 					ownersNode.appendChild(card)
 				}
 			}
@@ -369,7 +366,7 @@
 						Array.isArray(data.actorRoles) && data.actorRoles.length
 							? data.actorRoles.map(roleLabel).join(', ')
 							: '—'
-					}. Rol verme/kaldırma yalnızca kurucu hesapta görünür ve adım şifresi ister.`,
+					}. Rol verme/kaldırma yalnızca Blockium Geliştiricisi hesabında görünür ve adım şifresi ister.`,
 				),
 			)
 		}
@@ -408,7 +405,7 @@
 		const admins = Array.isArray(data.admins) ? data.admins : []
 		rows.replaceChildren()
 		if (!admins.length) {
-			rows.appendChild(emptyRow(5, 'Veritabanında ek rol kaydı yok; kurucu hesaplar her zaman yetkilidir.'))
+			rows.appendChild(emptyRow(5, 'Veritabanında ek rol kaydı yok; Blockium Geliştiricisi hesaplar her zaman yetkilidir.'))
 			return
 		}
 		for (const row of admins) {
@@ -433,10 +430,11 @@
 
 	/* ============================ TREND GRAFİĞİ ============================ */
 
+	// Tema duyarlı renkler: tema.css dark modda bu değişkenleri günceller.
 	const TREND_SERIES = [
-		{ key: 'logins', label: 'Giriş', color: '#1e293b' },
+		{ key: 'logins', label: 'Giriş', color: 'var(--ink)' },
 		{ key: 'newUsers', label: 'Yeni kullanıcı', color: '#c5a46d' },
-		{ key: 'downloads', label: 'İndirme', color: '#64748b' },
+		{ key: 'downloads', label: 'İndirme', color: 'var(--text-3)' },
 	]
 
 	function formatNumber(value) {
@@ -530,7 +528,7 @@
 					x2: width - pad.right,
 					y1: y,
 					y2: y,
-					stroke: '#e2dccf',
+					stroke: 'var(--line, #e2dccf)',
 					'stroke-width': 1,
 				}),
 			)
@@ -539,7 +537,7 @@
 				y: y + 4,
 				'text-anchor': 'end',
 				'font-size': 10,
-				fill: '#6b7688',
+				fill: 'var(--text-3, #6b7688)',
 			})
 			label.textContent = formatNumber(value)
 			svg.appendChild(label)
@@ -553,7 +551,7 @@
 				y: height - 12,
 				'text-anchor': 'middle',
 				'font-size': 10,
-				fill: '#6b7688',
+				fill: 'var(--text-3, #6b7688)',
 			})
 			label.textContent = day.label || String(day.day || '').slice(5)
 			svg.appendChild(label)
@@ -584,7 +582,7 @@
 					cx: point.x.toFixed(1),
 					cy: point.y.toFixed(1),
 					r: 3,
-					fill: '#fffdf9',
+					fill: 'var(--paper, #fffdf9)',
 					stroke: series.color,
 					'stroke-width': 2,
 				})

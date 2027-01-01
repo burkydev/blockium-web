@@ -16,9 +16,28 @@ import { sameOrigin } from '../../_lib/auth.js';
 export async function onRequestPost({ request, env }) {
 	if (!sameOrigin(request)) return json({ error: 'İstek kaynağı doğrulanamadı.' }, 403);
 
-	const user = (await currentUser(request, env)) || (await bearerUser(request, env));
 	const secure = new URL(request.url).protocol === 'https:';
 	const clear = cookie(SESSION_COOKIE, '', { maxAge: 0, secure });
+
+	// Launcher bir bearer token ile çıkış yapar: yalnızca launcher tokenleri
+	// iptal edilir, tarayıcıdaki website oturumlarına dokunulmaz.
+	const header = request.headers.get('Authorization') || '';
+	const bearerToken = /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1] || null;
+	if (bearerToken && !(await currentUser(request, env))) {
+		const launcherUser = await bearerUser(request, env);
+		if (launcherUser) {
+			await env.DB.prepare('DELETE FROM launcher_tokens WHERE discord_id = ?')
+				.bind(launcherUser.discord_id)
+				.run();
+		} else {
+			await env.DB.prepare('DELETE FROM launcher_tokens WHERE token_hash = ?')
+				.bind(await sha256Hex(bearerToken))
+				.run();
+		}
+		return json({ ok: true, scope: 'launcher' });
+	}
+
+	const user = (await currentUser(request, env)) || (await bearerUser(request, env));
 
 	if (user) {
 		await env.DB.batch([

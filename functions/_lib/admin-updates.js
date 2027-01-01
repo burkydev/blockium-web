@@ -251,6 +251,13 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	/* --------------------------- güvenlik: MFA --------------------------- */
 
 	if (action === 'mfa-setup') {
+		const limitedSetup = await rateLimited(
+			env,
+			`mfa-setup:${actor.discord_id}:${await clientFingerprint(request)}`,
+			10,
+			600,
+		);
+		if (limitedSetup) return limitedSetup;
 		const existing = await env.DB.prepare('SELECT confirmed FROM admin_mfa WHERE user_id = ?')
 			.bind(actor.discord_id)
 			.first();
@@ -353,11 +360,15 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 					hashes = [];
 				}
 				if (hashes.some((item) => timingSafeEqual(item, hash))) {
-					verified = true;
+					// Atomik tüketim: yalnızca okunan liste hâlâ aynıysa güncelle.
+					// Eşzamanlı iki istekten yalnızca biri kodu kullanabilir.
 					const remaining = hashes.filter((item) => !timingSafeEqual(item, hash));
-					await env.DB.prepare('UPDATE admin_mfa SET recovery_hashes = ? WHERE user_id = ?')
-						.bind(JSON.stringify(remaining), actor.discord_id)
+					const consumed = await env.DB.prepare(
+						'UPDATE admin_mfa SET recovery_hashes = ? WHERE user_id = ? AND recovery_hashes = ?',
+					)
+						.bind(JSON.stringify(remaining), actor.discord_id, row.recovery_hashes || '[]')
 						.run();
+					if ((consumed.meta?.changes ?? 0) === 1) verified = true;
 				}
 			}
 		}
@@ -397,7 +408,7 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	/* ------------------------ rol yönetimi (owner) ------------------------ */
 
 	if (action === 'role-grant' || action === 'role-revoke') {
-		if (!roles.has('owner')) return json({ error: 'Bu işlem yalnızca site sahibi içindir.' }, 403);
+		if (!roles.has('owner')) return json({ error: 'Bu işlem yalnızca Blockium Geliştiricisi içindir.' }, 403);
 		const guard = await requireStepUp(request, env, actor.discord_id);
 		if (guard) return guard;
 		const target = String(body.userId ?? '').trim().slice(0, 80);
@@ -408,7 +419,7 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 		}
 		// Yerleşik kurucuların/yöneticilerin rolleri panelden değiştirilemez.
 		if (isAdmin(target)) {
-			return json({ error: 'Kurucu hesapların rolleri değiştirilemez.' }, 400);
+			return json({ error: 'Blockium Geliştiricisi hesaplarının rolleri değiştirilemez.' }, 400);
 		}
 		const exists = await env.DB.prepare('SELECT discord_id FROM users WHERE discord_id = ?')
 			.bind(target)

@@ -32,6 +32,7 @@ export const ALL_PERMISSIONS = Object.freeze([
 	'shop',
 	'membership',
 	'content',
+	'settings',
 	'releases',
 	'cosmetics',
 	'notifications',
@@ -46,7 +47,7 @@ export const ALL_PERMISSIONS = Object.freeze([
 
 export const ROLE_DEFINITIONS = Object.freeze({
 	owner: {
-		label: 'Kurucu',
+		label: 'Blockium Geliştiricisi',
 		rank: 5,
 		permissions: ['*'],
 	},
@@ -61,6 +62,7 @@ export const ROLE_DEFINITIONS = Object.freeze({
 			'shop',
 			'membership',
 			'content',
+			'settings',
 			'releases',
 			'cosmetics',
 			'notifications',
@@ -72,7 +74,7 @@ export const ROLE_DEFINITIONS = Object.freeze({
 	developer: {
 		label: 'Developer',
 		rank: 3,
-		permissions: ['dashboard', 'analytics', 'health', 'updates', 'maintenance', 'audit', 'security'],
+		permissions: ['dashboard', 'analytics', 'health', 'updates', 'maintenance', 'audit', 'security', 'settings'],
 	},
 	moderator: {
 		label: 'Moderatör',
@@ -118,6 +120,31 @@ export function permissionsForRoles(roles) {
 export function hasPermission(roles, permission) {
 	if (!permission) return true;
 	return permissionsForRoles(roles).has(permission);
+}
+
+/** Rollerin en yǬksek r��n�� (owner 5 ... edit��r 1; personel de�Yilse 0). */
+export function highestRank(roles) {
+	const list = roles instanceof Set ? roles : new Set(roles || []);
+	let rank = 0;
+	for (const role of list) {
+		const def = ROLE_DEFINITIONS[role];
+		if (def && def.rank > rank) rank = def.rank;
+	}
+	return rank;
+}
+
+/**
+ * Akt��rǬn hedef Ǭzerinde i�Ylem yapma yetkisi var m��? Yaln��zca daha yǬksek
+ * r��n��daki akt��rler daha d����k r��n��l�� hedeflere dokunabilir; e�Yit r��n�� (��rne�Yin
+ * bir y��neticinin ba�Yka bir y��neticiyi yasaklamas��) engellenir.
+ */
+export async function outranksTarget(env, actorRoles, targetId) {
+	if (!targetId || targetId === null) return false;
+	if (isAdmin(targetId)) return false;
+	const actorRank = highestRank(actorRoles);
+	if (actorRank <= 0) return false;
+	const targetRoles = await loadRoles(env, targetId);
+	return actorRank > highestRank(targetRoles);
 }
 
 export function roleLabels(roles) {

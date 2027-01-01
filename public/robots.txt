@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /hesap
-Disallow: /admin
 
-Sitemap: https://blockium-web.pages.dev/sitemap.xml
+Sitemap: https://blockium.com.tr/sitemap.xml
