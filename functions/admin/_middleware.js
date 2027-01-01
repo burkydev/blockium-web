@@ -27,6 +27,7 @@ export async function onRequest(context) {
 			headers: {
 				Location: target.toString(),
 				'cache-control': 'no-store',
+				'x-robots-tag': 'noindex, nofollow',
 			},
 		});
 	}
