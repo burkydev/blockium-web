@@ -91,6 +91,26 @@ function cleanSha(value) {
 	return /^[a-f0-9]{64}$/.test(sha) ? sha : null;
 }
 
+/** Boş değer hedef yok (herkes) demektir; geçersiz IP null döner. */
+function cleanIp(value) {
+	const raw = String(value ?? '').trim().toLowerCase();
+	if (!raw) return null;
+	if (/^\d{1,3}(\.\d{1,3}){3}$/.test(raw)) {
+		return raw.split('.').every((part) => Number(part) <= 255) ? raw : null;
+	}
+	if (raw.length <= 45 && raw.includes(':') && /^[0-9a-f:.]+$/.test(raw)) return raw;
+	return null;
+}
+
+function requesterIp(request) {
+	if (!request) return '';
+	const direct = request.headers.get('cf-connecting-ip');
+	if (direct) return direct.trim().toLowerCase();
+	const forwarded = request.headers.get('x-forwarded-for');
+	if (forwarded) return forwarded.split(',')[0].trim().toLowerCase();
+	return '';
+}
+
 async function readPartsHash(env, partsTable, idColumn, id, parts, sizeBytes) {
 	const supportsDigest = typeof crypto.DigestStream === 'function';
 	const digestStream = supportsDigest ? new crypto.DigestStream('SHA-256') : null;
@@ -145,7 +165,7 @@ async function requireStepUp(request, env, actorId) {
 
 /* --------------------------------- GET --------------------------------- */
 
-export async function handleAdminExtGet(env, url, actorId) {
+export async function handleAdminExtGet(env, url, actorId, request = null) {
 	const view = url.searchParams.get('view');
 
 	if (view === 'site-updates') {
@@ -178,7 +198,7 @@ export async function handleAdminExtGet(env, url, actorId) {
 	if (view === 'launcher-updates') {
 		const { results } = await env.DB.prepare(
 			`SELECT id, version, notes, filename, size_bytes, sha256, parts, manifest, signature,
-			        key_id, uploaded_by, uploaded_at, published_at, published_by, active
+			        key_id, target_ip, uploaded_by, uploaded_at, published_at, published_by, active
 			 FROM launcher_updates WHERE deleted_at IS NULL
 			 ORDER BY uploaded_at DESC LIMIT 100`,
 		).all();
@@ -188,6 +208,7 @@ export async function handleAdminExtGet(env, url, actorId) {
 			signingReady,
 			publicKey: typeof env.UPDATE_PUBLIC_KEY === 'string' ? env.UPDATE_PUBLIC_KEY : null,
 			keyId: env.UPDATE_KEY_ID || 'v1',
+			requestIp: requesterIp(request) || null,
 			updates: (results || []).map((row) => ({
 				id: row.id,
 				version: row.version,
@@ -199,6 +220,7 @@ export async function handleAdminExtGet(env, url, actorId) {
 				manifest: row.manifest,
 				signature: row.signature,
 				keyId: row.key_id,
+				targetIp: row.target_ip || null,
 				uploadedBy: row.uploaded_by,
 				uploadedAt: row.uploaded_at,
 				publishedAt: row.published_at,
@@ -616,11 +638,16 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 			return json({ error: 'Parça sayısı geçersiz.' }, 400);
 		}
 		const notes = String(body.notes ?? '').trim().slice(0, 4000);
+		const rawTarget = String(body.targetIp ?? '').trim();
+		const targetIp = cleanIp(rawTarget);
+		if (rawTarget && !targetIp) {
+			return json({ error: 'Test hedefi IP adresi geçersiz (ör. 149.86.141.103).' }, 400);
+		}
 		const result = await env.DB.prepare(
-			`INSERT INTO launcher_updates (version, notes, filename, size_bytes, sha256, parts, manifest, signature, uploaded_by, uploaded_at)
-			 VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?)`,
+			`INSERT INTO launcher_updates (version, notes, filename, size_bytes, sha256, parts, manifest, signature, target_ip, uploaded_by, uploaded_at)
+			 VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?, ?)`,
 		)
-			.bind(version, notes, filename, sizeBytes, sha256, parts, actor.discord_id, now)
+			.bind(version, notes, filename, sizeBytes, sha256, parts, targetIp, actor.discord_id, now)
 			.run();
 		return json({ ok: true, id: result.meta?.last_row_id });
 	}

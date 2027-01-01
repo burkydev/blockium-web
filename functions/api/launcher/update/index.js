@@ -10,6 +10,14 @@ import { runInBackground, trackUpdateCheck } from '../../../_lib/analytics.js';
  * Yalnızca yayında (active = 1) ve doğrulanmış paket sunulur. İmza anahtarı
  * tanımlıysa imzalı, değilse SHA-256 bütünlük doğrulamalı imzasız paket döner.
  */
+function requesterIp(request) {
+	const direct = request.headers.get('cf-connecting-ip');
+	if (direct) return direct.trim().toLowerCase();
+	const forwarded = request.headers.get('x-forwarded-for');
+	if (forwarded) return forwarded.split(',')[0].trim().toLowerCase();
+	return '';
+}
+
 export async function onRequestGet(context) {
 	const { request, env } = context;
 	const url = new URL(request.url);
@@ -18,13 +26,18 @@ export async function onRequestGet(context) {
 
 	const row = await env.DB.prepare(
 		`SELECT id, version, notes, filename, size_bytes, sha256, parts, uploaded_at,
-		        manifest, signature, key_id
+		        manifest, signature, key_id, target_ip
 		 FROM launcher_updates
 		 WHERE active = 1 AND deleted_at IS NULL
 		 ORDER BY published_at DESC LIMIT 1`,
 	).first();
 
 	if (!row) {
+		runInBackground(context, () => trackUpdateCheck(env, { current, result: 'none' }));
+		return json({ available: false, current, update: null });
+	}
+	// Test hedefi girilmişse güncelleme yalnızca o internet IP'sine sunulur.
+	if (row.target_ip && requesterIp(request) !== String(row.target_ip).trim().toLowerCase()) {
 		runInBackground(context, () => trackUpdateCheck(env, { current, result: 'none' }));
 		return json({ available: false, current, update: null });
 	}

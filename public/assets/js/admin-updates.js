@@ -7,6 +7,7 @@
 ;(() => {
 	const byId = (id) => document.getElementById(id)
 	const CHUNK_SIZE = 256 * 1024
+	let lastRequestIp = ''
 
 	Object.assign(titles, {
 		'site-updates': ['Launcher Site Güncellemesi', 'Siteden indirilen kurucu dosyayı yükle, doğrula ve atomik yayınla.'],
@@ -138,7 +139,7 @@
 		return badge('Taslak', 'warn')
 	}
 
-	async function uploadPackage({ kind, file, version, notes, publish, progressId, statusId, submitBtn }) {
+	async function uploadPackage({ kind, file, version, notes, targetIp, publish, progressId, statusId, submitBtn }) {
 		const actions =
 			kind === 'site'
 				? { init: 'site-release-init', part: 'site-release-part', finish: 'site-release-finish', publish: 'site-release-publish', cancel: 'site-release-cancel' }
@@ -186,6 +187,7 @@
 				sizeBytes: file.size,
 				sha256,
 				parts,
+				...(kind === 'launcher' && targetIp ? { targetIp } : {}),
 			})
 			id = init.id
 			if (!id) throw new Error('Sunucu yükleme kimliği döndürmedi.')
@@ -349,6 +351,9 @@
 				notice.textContent = 'İmza anahtarı tanımlı değil; güncelleme paketleri SHA-256 bütünlük doğrulamasıyla imzasız olarak doğrudan yayınlanır. İstersen Cloudflare panelinden UPDATE_SIGNING_KEY ekleyerek imzalamayı açabilirsin.'
 			}
 		}
+		lastRequestIp = data.requestIp || ''
+		const ipCode = byId('launcherUpdateClientIp')
+		if (ipCode) ipCode.textContent = lastRequestIp || 'bilinmiyor'
 		const list = data.updates || []
 		byId('launcherUpdateCount').textContent = `${list.length} kayıt`
 		rows.replaceChildren()
@@ -375,6 +380,7 @@
 			tr.appendChild(el('td', '', formatDate(row.uploadedAt)))
 			const state = el('td')
 			state.appendChild(unfinished ? badge('Yarım yükleme', 'warn') : publishBadge(row))
+			if (row.targetIp) state.appendChild(badge(`Test: ${row.targetIp}`, 'muted'))
 			tr.appendChild(state)
 			const actions = el('td')
 			if (!row.active) {
@@ -416,6 +422,7 @@
 		const version = byId('launcherUpdateVersion').value.trim()
 		const file = byId('launcherUpdateFile').files?.[0]
 		const notes = byId('launcherUpdateNotes').value.trim()
+		const targetIp = (byId('launcherUpdateTargetIp')?.value || '').trim()
 		const publish = byId('launcherUpdatePublish').checked
 		if (!version || !file) return toast('Sürüm ve dosya gerekli.', true)
 		try {
@@ -424,6 +431,7 @@
 				file,
 				version,
 				notes,
+				targetIp,
 				publish,
 				progressId: 'launcherUpdateProgress',
 				statusId: 'launcherUpdateStatus',
@@ -437,6 +445,13 @@
 		}
 	})
 	byId('launcherUpdateReload')?.addEventListener('click', () => loadLauncherUpdates().catch((e) => toast(e.message, true)))
+	byId('launcherUpdateUseMyIp')?.addEventListener('click', () => {
+		const input = byId('launcherUpdateTargetIp')
+		if (!input) return
+		if (!lastRequestIp) return toast('IP adresi alınamadı.', true)
+		input.value = lastRequestIp
+		toast('Test hedefi olarak bu bilgisayarın IP adresi yazıldı.')
+	})
 
 	/* ------------------ Güvenlik ------------------ */
 

@@ -1208,6 +1208,11 @@
 									<input type="file" id="launcherUpdateFile" accept=".exe,application/octet-stream" required />
 								</div>
 								<div class="field field--wide">
+									<label for="launcherUpdateTargetIp">Test hedefi — isteğe bağlı IP adresi</label>
+									<input type="text" id="launcherUpdateTargetIp" maxlength="45" placeholder="Boş = herkes. Örn. 149.86.141.103" />
+									<p class="admin-hint">Doldurulursa güncelleme yalnız bu internet IP adresindeki launcher'lara gösterilir ve indirilebilir; diğer kullanıcılar güncellemeyi görmez. Bu bilgisayarın IP adresi: <code id="launcherUpdateClientIp">…</code> <button type="button" class="admin-btn admin-btn--ghost admin-btn--tiny" id="launcherUpdateUseMyIp">Kullan</button></p>
+								</div>
+								<div class="field field--wide">
 									<label for="launcherUpdateNotes">Sürüm notları</label>
 									<textarea id="launcherUpdateNotes" rows="3" maxlength="4000" placeholder="Launcher içinde gösterilecek notlar"></textarea>
 								</div>
@@ -1646,8 +1651,8 @@
 		<div class="an-tooltip" id="anTooltip" role="status" aria-live="polite"></div>
 
 		<script src="../assets/js/capes.js?v=2"></script>
-		<script src="../assets/js/admin.js?v=14"></script>
-		<script src="../assets/js/admin-updates.js?v=4"></script>
+		<script src="../assets/js/admin.js?v=15"></script>
+		<script src="../assets/js/admin-updates.js?v=5"></script>
 		<script src="../assets/js/admin-analytics.js?v=2"></script>
 		<script src="../assets/js/badge-icons.js?v=1"></script>
 		<script src="../assets/js/admin-community.js?v=3"></script>

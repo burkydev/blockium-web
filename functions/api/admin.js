@@ -377,7 +377,7 @@ export async function onRequestGet({ request, env }) {
 	const guard = await requireAdmin(request, env, permission ? { permission } : {});
 	if (guard.error) return guard.error;
 
-	const ext = await handleAdminExtGet(env, url, guard.user.discord_id);
+	const ext = await handleAdminExtGet(env, url, guard.user.discord_id, request);
 	if (ext) return ext;
 
 	const community = await handleCommunityAdminGet(env, url, guard.user, guard.roles || new Set());

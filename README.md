@@ -87,7 +87,9 @@ sayfalar, hesap paneli ve yönetim paneli aynı token'ları kullanır.
    en az 1 MB); launcher indirdiği dosyayı çalışan uygulamasının yerine koyup
    yeniden başlar. Girilen sürüm, kullanıcılardaki launcher sürümünden büyük
    olmalıdır (ör. 2.0.0 → 2.0.1), aksi halde güncelleme önerilmez. Paket yüklenince SHA-256 doğrulanır ve manifest
-   oluşturulur. `UPDATE_SIGNING_KEY` tanımlıysa manifest ayrıca Ed25519 ile
+   oluşturulur. İsteğe bağlı **Test hedefi IP** girilirse paket yalnızca o
+   internet IP'sinden gelen launcher'lara gösterilir ve indirilebilir; diğer
+   kullanıcılar güncellemeyi görmez. `UPDATE_SIGNING_KEY` tanımlıysa manifest ayrıca Ed25519 ile
    imzalanır; tanımlı değilse paket imzasız olarak doğrudan yayınlanabilir.
    Yayın, sürüm önceki yayından büyükse ve SHA-256 doğrulandıktan sonra yapılır.
 
