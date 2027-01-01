@@ -2,7 +2,8 @@
 
 /**
  * Storefront: loads the public catalogue from /api/shop, filters by category
- * and search, and sends buyers to the Discord server to open a ticket.
+ * and search. Free products are claimed straight into the signed-in account
+ * via /api/shop/claim; paid products send buyers to the Discord server.
  */
 const DISCOUNT_URL = 'https://discord.gg/blockium'
 
@@ -15,12 +16,22 @@ const buyProduct = document.getElementById('buyProduct')
 const buyTitle = document.getElementById('buyTitle')
 const buyDiscord = document.getElementById('buyDiscord')
 const buyDiscordPreview = document.getElementById('buyDiscordPreview')
+const buyKicker = document.getElementById('buyKicker')
+const buyText = document.getElementById('buyText')
+const buyClaimText = document.getElementById('buyClaimText')
+const buyClaim = document.getElementById('buyClaim')
+const buyLogin = document.getElementById('buyLogin')
+const buyStatus = document.getElementById('buyStatus')
 
 let catalogue = { categories: [], products: [], discordUrl: DISCOUNT_URL }
 let discordInvite = null
 let discordInviteLoading = null
 let activeCategory = 'all'
 let activeQuery = ''
+let signedIn = false
+let claimedIds = new Set()
+let claimBusy = false
+let modalProduct = null
 
 function el(tag, className, text) {
 	const node = document.createElement(tag)
@@ -145,9 +156,41 @@ function loadDiscordPreview() {
 	return discordInviteLoading
 }
 
+function setModalStatus(message, isError) {
+	if (!buyStatus) return
+	buyStatus.textContent = message || ''
+	buyStatus.hidden = !message
+	buyStatus.classList.toggle('is-error', Boolean(message && isError))
+	buyStatus.classList.toggle('is-ok', Boolean(message && !isError))
+}
+
+function updateClaimControls(product) {
+	const claimed = claimedIds.has(Number(product.id))
+	if (buyKicker) buyKicker.textContent = 'Ücretsiz ürün'
+	if (buyDiscord) buyDiscord.hidden = true
+	if (buyDiscordPreview) buyDiscordPreview.hidden = true
+	if (buyText) buyText.hidden = true
+	if (buyClaimText) {
+		buyClaimText.hidden = false
+		buyClaimText.textContent = claimed
+			? 'Bu ürün zaten hesabına tanımlı.'
+			: signedIn
+				? 'Bu ürün ücretsiz. Onayladığında doğrudan hesabına tanımlanır.'
+				: 'Bu ücretsiz ürünü hesabına eklemek için Blockium hesabına giriş yap.'
+	}
+	if (buyClaim) {
+		buyClaim.hidden = !signedIn || claimed
+		buyClaim.disabled = claimBusy
+		buyClaim.textContent = claimBusy ? 'Ekleniyor…' : 'Hesabıma ekle'
+	}
+	if (buyLogin) buyLogin.hidden = signedIn || claimed
+}
+
 function openBuyModal(product) {
 	if (!buyModal) return
+	modalProduct = product
 	const prices = effectivePrices(product)
+	const free = prices.current <= 0
 	buyTitle.textContent = product.name
 	buyProduct.replaceChildren()
 
@@ -164,9 +207,20 @@ function openBuyModal(product) {
 	info.appendChild(el('span', null, `${product.categoryName || 'Ürün'} · ${priceText}`))
 	buyProduct.appendChild(info)
 
-	buyDiscord.href = catalogue.discordUrl || DISCOUNT_URL
-	renderDiscordPreview()
-	void loadDiscordPreview()
+	setModalStatus('')
+	if (free) {
+		updateClaimControls(product)
+	} else {
+		if (buyKicker) buyKicker.textContent = 'Satın alma'
+		if (buyDiscord) buyDiscord.hidden = false
+		if (buyClaim) buyClaim.hidden = true
+		if (buyLogin) buyLogin.hidden = true
+		if (buyText) buyText.hidden = false
+		if (buyClaimText) buyClaimText.hidden = true
+		buyDiscord.href = catalogue.discordUrl || DISCOUNT_URL
+		renderDiscordPreview()
+		void loadDiscordPreview()
+	}
 	buyModal.hidden = false
 	document.body.classList.add('shop-modal-open')
 }
@@ -175,6 +229,48 @@ function closeBuyModal() {
 	if (!buyModal) return
 	buyModal.hidden = true
 	document.body.classList.remove('shop-modal-open')
+}
+
+async function claimModalProduct() {
+	if (!modalProduct || claimBusy) return
+	const product = modalProduct
+	const productId = Number(product.id)
+	if (!Number.isInteger(productId) || claimedIds.has(productId)) return
+	claimBusy = true
+	setModalStatus('')
+	if (buyClaim) {
+		buyClaim.disabled = true
+		buyClaim.textContent = 'Ekleniyor…'
+	}
+	try {
+		const response = await fetch('/api/shop/claim', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'content-type': 'application/json', accept: 'application/json' },
+			body: JSON.stringify({ productId }),
+		})
+		const data = await response.json().catch(() => ({}))
+		if (response.status === 401) {
+			claimBusy = false
+			signedIn = false
+			openBuyModal(product)
+			setModalStatus('Bu ürünü hesabına eklemek için giriş yapmalısın.', true)
+			return
+		}
+		if (!response.ok) throw new Error(data.error || 'Ürün hesabına eklenemedi.')
+		claimBusy = false
+		claimedIds.add(productId)
+		renderProducts()
+		if (modalProduct && Number(modalProduct.id) === productId) openBuyModal(modalProduct)
+		setModalStatus(
+			data.alreadyClaimed ? 'Bu ürün zaten hesabındaydı.' : 'Ürün hesabına tanımlandı.',
+			false,
+		)
+	} catch (error) {
+		claimBusy = false
+		if (modalProduct && Number(modalProduct.id) === productId) openBuyModal(modalProduct)
+		setModalStatus(error.message || 'Ürün hesabına eklenemedi.', true)
+	}
 }
 
 function buildCard(product) {
@@ -208,9 +304,20 @@ function buildCard(product) {
 	}
 	foot.appendChild(priceBox)
 
-	const buy = el('button', 'shop-buy', prices.current <= 0 ? 'Ücretsiz Al' : 'Al')
+	const free = prices.current <= 0
+	const claimed = free && claimedIds.has(Number(product.id))
+	const buy = el(
+		'button',
+		`shop-buy${claimed ? ' is-claimed' : ''}`,
+		claimed ? 'Hesabında' : free ? 'Ücretsiz Al' : 'Al',
+	)
 	buy.type = 'button'
-	buy.addEventListener('click', () => openBuyModal(product))
+	if (claimed) {
+		buy.disabled = true
+		buy.setAttribute('aria-label', `${product.name} zaten hesabında`)
+	} else {
+		buy.addEventListener('click', () => openBuyModal(product))
+	}
 	foot.appendChild(buy)
 
 	body.appendChild(foot)
@@ -252,6 +359,24 @@ async function loadCatalogue() {
 	}
 }
 
+async function loadClaims() {
+	try {
+		const response = await fetch('/api/shop/claim', { credentials: 'same-origin' })
+		if (!response.ok) return
+		const data = await response.json().catch(() => null)
+		signedIn = Boolean(data?.signedIn)
+		const claims = Array.isArray(data?.claims) ? data.claims : []
+		claimedIds = new Set(
+			claims
+				.map((claim) => Number(claim.productId))
+				.filter((id) => Number.isInteger(id) && id > 0),
+		)
+	} catch {
+		return
+	}
+	renderProducts()
+}
+
 shopSearch?.addEventListener('input', () => {
 	activeQuery = shopSearch.value || ''
 	renderProducts()
@@ -259,10 +384,12 @@ shopSearch?.addEventListener('input', () => {
 
 document.getElementById('buyClose')?.addEventListener('click', closeBuyModal)
 document.getElementById('buyCancel')?.addEventListener('click', closeBuyModal)
+document.getElementById('buyClaim')?.addEventListener('click', () => void claimModalProduct())
 document.getElementById('buyBackdrop')?.addEventListener('click', closeBuyModal)
 document.addEventListener('keydown', (event) => {
 	if (event.key === 'Escape' && buyModal?.hidden === false) closeBuyModal()
 })
 
 void loadCatalogue()
+void loadClaims()
 void loadDiscordPreview()

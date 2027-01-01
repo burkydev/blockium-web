@@ -41,6 +41,9 @@
 	const capeStatus = $('capeStatus')
 	const clearCapeButton = $('clearCape')
 	const capesCount = $('capesCount')
+	const shopClaimsList = $('shopClaims')
+	const shopClaimsEmpty = $('shopClaimsEmpty')
+	const shopClaimsCount = $('shopClaimsCount')
 
 	const avatarInput = $('avatarInput')
 	const avatarPick = $('avatarPick')
@@ -738,6 +741,38 @@
 		renderCapes(capes)
 	}
 
+	async function loadShopClaims() {
+		if (!shopClaimsList) return
+		try {
+			const data = await B.fetchJsonRetry('/api/shop/claim')
+			const claims = Array.isArray(data?.claims) ? data.claims : []
+			shopClaimsList.replaceChildren(
+				...claims.map((claim) => {
+					const item = el('li', 'community-list-item')
+					const main = el('div', 'community-list-item-main')
+					main.appendChild(el('strong', null, claim.name || 'Ürün'))
+					const meta = [claim.categoryName, claim.claimedAt ? B.formatDate(claim.claimedAt) : null]
+						.filter(Boolean)
+						.join(' · ')
+					main.appendChild(el('small', null, meta || 'Mağaza ürünü'))
+					item.appendChild(main)
+					item.appendChild(el('span', 'community-list-item-side', 'Ücretsiz'))
+					return item
+				}),
+			)
+			if (shopClaimsEmpty) {
+				shopClaimsEmpty.textContent = 'Henüz mağazadan ürün eklemedin.'
+				shopClaimsEmpty.hidden = claims.length > 0
+			}
+			if (shopClaimsCount) shopClaimsCount.textContent = claims.length ? `${claims.length} ürün` : ''
+		} catch {
+			if (shopClaimsEmpty) {
+				shopClaimsEmpty.textContent = 'Ürünler şu an alınamıyor.'
+				shopClaimsEmpty.hidden = false
+			}
+		}
+	}
+
 	async function saveCape(capeId, okMessage, pendingMessage) {
 		if (capeBusy) return
 		capeBusy = true
@@ -826,6 +861,7 @@
 		renderUser()
 		focusHashSection()
 		void loadAccount()
+		void loadShopClaims()
 
 		try {
 			if (capesEmpty) {

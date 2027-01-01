@@ -31,8 +31,8 @@
 				<button class="bx-x" id="bxTeaserClose" type="button" aria-label="Tanıtımı kapat">×</button>
 				<span class="bx-live">Canlı Destek</span>
 			</div>
-			<p class="bx-hello">Merhaba, ben Blocky <span aria-hidden="true">👋</span></p>
-			<p class="bx-sub">Size nasıl yardımcı olabilirim?</p>
+			<p class="bx-hello">Blockium hakkında soru sor</p>
+			<p class="bx-sub">Kurulum, modpack, hesap ve pelerin için buradayım.</p>
 		</div>
 		<button class="bx-fab" id="bxFab" type="button" aria-label="Blocky AI destek sohbetini aç" aria-haspopup="dialog" aria-expanded="false">
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.9 3 2.8 6.5 2.8 10.8c0 2.3 1.2 4.4 3.1 5.8-.2 1.2-.8 2.3-1.6 3.1-.2.2 0 .6.3.5 2.1-.3 3.9-1.1 5.2-2.1.7.1 1.4.2 2.2.2 5.1 0 9.2-3.5 9.2-7.5S17.1 3 12 3Z"/></svg>
@@ -105,7 +105,7 @@
 	/* — Görsel — */
 
 	function greeting() {
-		return 'Merhaba, ben Blocky 👋 Blockium hakkında ne öğrenmek istersin?'
+		return 'Merhaba. Blockium hakkında ne öğrenmek istersin?'
 	}
 
 	function addBubble(role, text, isError = false) {

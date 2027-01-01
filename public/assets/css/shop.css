@@ -540,6 +540,26 @@ body.shop-modal-open {
 	width: 100%;
 }
 
+.shop-modal-status {
+	margin: 0;
+	color: var(--ok);
+	font-size: 0.86rem;
+	font-weight: 600;
+}
+
+.shop-modal-status.is-error {
+	color: var(--err);
+}
+
+.shop-buy:disabled,
+.shop-buy.is-claimed {
+	background: var(--paper);
+	color: var(--text-3);
+	cursor: default;
+	box-shadow: none;
+	transform: none;
+}
+
 @media (max-width: 980px) {
 	.shop-layout {
 		grid-template-columns: minmax(0, 1fr);
