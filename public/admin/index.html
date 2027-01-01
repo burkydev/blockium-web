@@ -1194,18 +1194,18 @@
 							<div class="admin-card-head">
 								<div>
 									<h2>Launcher Otomatik Güncelleme</h2>
-									<p>Mevcut kurulumların arka planda indirip güvenli noktada uygulayacağı güncelleme paketi. Paket parçalar hâlinde yüklenir ve SHA-256 bütünlük doğrulamasından geçer; imza anahtarı tanımlıysa ayrıca Ed25519 ile imzalanır.</p>
+									<p>Mevcut kurulumların arka planda indirip kendi yerine koyacağı launcher uygulama dosyası. Kurulum (setup) dosyası değil, <strong>Blockium Launcher.exe</strong> gibi çalışan uygulama dosyası yüklenir; sürüm, launcher'daki mevcut sürümden büyük olmalıdır (ör. 2.0.0 → 2.0.1). Paket parçalar hâlinde yüklenir ve SHA-256 bütünlük doğrulamasından geçer; imza anahtarı tanımlıysa ayrıca Ed25519 ile imzalanır.</p>
 								</div>
 							</div>
 							<div class="admin-alert" id="launcherSigningNotice" hidden></div>
 							<form class="admin-form admin-form--split" id="launcherUpdateForm">
 								<div class="field">
-									<label for="launcherUpdateVersion">Sürüm</label>
-									<input type="text" id="launcherUpdateVersion" placeholder="1.0.7" maxlength="32" required />
+									<label for="launcherUpdateVersion">Sürüm (mevcut launcher sürümünden büyük)</label>
+									<input type="text" id="launcherUpdateVersion" placeholder="2.0.1" maxlength="32" required />
 								</div>
 								<div class="field">
-									<label for="launcherUpdateFile">Güncelleme paketi (.exe / .msi / .zip)</label>
-									<input type="file" id="launcherUpdateFile" accept=".exe,.msi,.zip,application/octet-stream" required />
+									<label for="launcherUpdateFile">Launcher uygulama dosyası (.exe, setup değil)</label>
+									<input type="file" id="launcherUpdateFile" accept=".exe,application/octet-stream" required />
 								</div>
 								<div class="field field--wide">
 									<label for="launcherUpdateNotes">Sürüm notları</label>
@@ -1647,7 +1647,7 @@
 
 		<script src="../assets/js/capes.js?v=2"></script>
 		<script src="../assets/js/admin.js?v=14"></script>
-		<script src="../assets/js/admin-updates.js?v=3"></script>
+		<script src="../assets/js/admin-updates.js?v=4"></script>
 		<script src="../assets/js/admin-analytics.js?v=2"></script>
 		<script src="../assets/js/badge-icons.js?v=1"></script>
 		<script src="../assets/js/admin-community.js?v=3"></script>

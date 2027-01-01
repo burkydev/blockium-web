@@ -82,7 +82,11 @@ sayfalar, hesap paneli ve yönetim paneli aynı token'ları kullanır.
    Eski sürümün parçaları yeni sürüm doğrulanana kadar silinmez. Genel indirme
    bağlantısı her zaman güncel aktif sürümü verir.
 2. **Launcher Güncelleme** (`launcher_updates`): mevcut kurulumlar için
-   otomatik güncelleme paketi. Paket yüklenince SHA-256 doğrulanır ve manifest
+   otomatik güncelleme paketi. Yüklenen dosya kurulum (setup) dosyası değil,
+   launcher'ın çalışan uygulama `.exe` dosyası olmalıdır (ör. `Blockium Launcher.exe`,
+   en az 1 MB); launcher indirdiği dosyayı çalışan uygulamasının yerine koyup
+   yeniden başlar. Girilen sürüm, kullanıcılardaki launcher sürümünden büyük
+   olmalıdır (ör. 2.0.0 → 2.0.1), aksi halde güncelleme önerilmez. Paket yüklenince SHA-256 doğrulanır ve manifest
    oluşturulur. `UPDATE_SIGNING_KEY` tanımlıysa manifest ayrıca Ed25519 ile
    imzalanır; tanımlı değilse paket imzasız olarak doğrudan yayınlanabilir.
    Yayın, sürüm önceki yayından büyükse ve SHA-256 doğrulandıktan sonra yapılır.

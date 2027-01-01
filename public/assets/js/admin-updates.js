@@ -149,9 +149,26 @@
 			if (status) status.textContent = text
 		}
 
-		if (!file) throw new Error('Dosya seçilmedi.')
-		if (file.size < 16 * 1024) throw new Error('Dosya çok küçük.')
-		if (file.size > 160 * 1024 * 1024) throw new Error('Dosya 160 MB sınırından büyük.')
+		let validationError = null
+		if (!file) {
+			validationError = 'Dosya seçilmedi.'
+		} else if (kind === 'launcher') {
+			if (!/\.exe$/i.test(file.name) || /(setup|installer|kurulum)/i.test(file.name)) {
+				validationError = 'Kurulum (setup) dosyası değil, launcher uygulama dosyası (.exe) seç (ör. Blockium Launcher.exe).'
+			} else if (file.size < 1024 * 1024) {
+				validationError = 'Launcher uygulama dosyası en az 1 MB olmalı.'
+			} else if (file.size > 160 * 1024 * 1024) {
+				validationError = 'Dosya 160 MB sınırından büyük.'
+			}
+		} else if (file.size < 16 * 1024) {
+			validationError = 'Dosya çok küçük.'
+		} else if (file.size > 160 * 1024 * 1024) {
+			validationError = 'Dosya 160 MB sınırından büyük.'
+		}
+		if (validationError) {
+			setStatus(`Hata: ${validationError}`)
+			throw new Error(validationError)
+		}
 
 		if (submitBtn) submitBtn.disabled = true
 		progress(progressId, 0)
@@ -344,6 +361,7 @@
 			return
 		}
 		for (const row of list) {
+			const unfinished = !row.manifest
 			const tr = el('tr')
 			const version = el('td')
 			version.appendChild(el('strong', '', row.version))
@@ -356,11 +374,11 @@
 			tr.appendChild(el('td', '', row.uploadedBy))
 			tr.appendChild(el('td', '', formatDate(row.uploadedAt)))
 			const state = el('td')
-			state.appendChild(publishBadge(row))
+			state.appendChild(unfinished ? badge('Yarım yükleme', 'warn') : publishBadge(row))
 			tr.appendChild(state)
 			const actions = el('td')
 			if (!row.active) {
-				if (!row.publishedAt) {
+				if (!row.publishedAt && !unfinished) {
 					const publishBtn = button('Yayınla', 'admin-btn admin-btn--primary admin-btn--tiny', async (event) => {
 						await busy(event.currentTarget, async () => {
 							try {

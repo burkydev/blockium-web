@@ -32,6 +32,8 @@ import { audit, isAdmin, json, randomToken, sha256Hex } from './index.js';
 const MAX_PART_BYTES = 256 * 1024;
 const MAX_PARTS = 800;
 const MIN_RELEASE_BYTES = 16 * 1024;
+// Launcher istemcisi 1 MB altındaki güncelleme paketlerini reddeder.
+const MIN_LAUNCHER_UPDATE_BYTES = 1024 * 1024;
 const MAX_RELEASE_BYTES = 160 * 1024 * 1024;
 const STEPUP_TTL_SECONDS = 600;
 
@@ -586,13 +588,26 @@ export async function handleAdminExtPost(request, env, body, actor, roles) {
 	if (action === 'launcher-update-init') {
 		const version = cleanVersion(body.version);
 		if (!version) return json({ error: 'Sürüm biçimi geçersiz (örn. 1.0.7).' }, 400);
-		const filename = cleanFilename(body.filename, `Blockium-Launcher-Setup-${version}.exe`);
-		if (!/\.(exe|msi|zip)$/i.test(filename)) {
-			return json({ error: 'Yalnızca .exe, .msi veya .zip paketi yüklenebilir.' }, 400);
+		const filename = cleanFilename(body.filename, 'Blockium Launcher.exe');
+		// Launcher kendini güncellerken indirilen dosyayı çalışan uygulama
+		// dosyasının yerine koyar; bu yüzden yalnızca uygulama .exe dosyası
+		// kabul edilir. Setup/installer veya arşiv yüklenirse kurulum bozulur.
+		if (!/\.exe$/i.test(filename) || /(setup|installer|kurulum)/i.test(filename)) {
+			return json(
+				{
+					error:
+						'Launcher güncellemesi için kurulum (setup) dosyası değil, launcher uygulama dosyası (.exe) yüklenmeli (ör. Blockium Launcher.exe).',
+				},
+				400,
+			);
 		}
 		const sizeBytes = Number(body.sizeBytes);
-		if (!Number.isInteger(sizeBytes) || sizeBytes < MIN_RELEASE_BYTES || sizeBytes > MAX_RELEASE_BYTES) {
-			return json({ error: 'Paket boyutu 16 KB - 160 MB arasında olmalı.' }, 400);
+		if (
+			!Number.isInteger(sizeBytes) ||
+			sizeBytes < MIN_LAUNCHER_UPDATE_BYTES ||
+			sizeBytes > MAX_RELEASE_BYTES
+		) {
+			return json({ error: 'Launcher uygulama dosyası 1 MB - 160 MB arasında olmalı.' }, 400);
 		}
 		const sha256 = cleanSha(body.sha256);
 		if (!sha256) return json({ error: 'SHA-256 özeti geçersiz.' }, 400);
